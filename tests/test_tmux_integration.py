@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -23,11 +24,29 @@ from pitstop.terminal import Owner
 pytestmark = pytest.mark.skipif(shutil.which("tmux") is None, reason="tmux is not installed")
 GLYPH = terminal.PROMPT_GLYPH
 
+#: A unix socket path lives in `sockaddr_un.sun_path`, which is 104 bytes on
+#: macOS and 108 on Linux. pytest's tmp_path under the macOS runner's
+#: $TMPDIR is already past that on its own, so these sockets go somewhere
+#: short instead. pitstop itself is unaffected: it takes the socket path from
+#: $TMUX rather than choosing one.
+SUN_PATH_LIMIT = 100
+
+
+def _short_socket() -> str:
+    """A socket path short enough for sun_path, wherever the tests are run."""
+    for base in ("/tmp", tempfile.gettempdir()):
+        if not Path(base).is_dir():
+            continue
+        candidate = Path(tempfile.mkdtemp(prefix="ps-", dir=base)) / f"s{uuid.uuid4().hex[:6]}"
+        if len(str(candidate)) <= SUN_PATH_LIMIT:
+            return str(candidate)
+    pytest.skip("no temp directory short enough for a unix socket path")
+
 
 @pytest.fixture
-def server(tmp_path: Path):
+def server():
     """A private tmux server running a shell with an agent-shaped prompt."""
-    socket = str(tmp_path / f"sock-{uuid.uuid4().hex[:8]}")
+    socket = _short_socket()
     subprocess.run(
         ["tmux", "-S", socket, "new-session", "-d", "-x", "120", "-y", "40", "-s", "t", "sh"],
         check=True,
@@ -57,6 +76,7 @@ def server(tmp_path: Path):
         yield owner
     finally:
         subprocess.run(["tmux", "-S", socket, "kill-server"], capture_output=True, timeout=10)
+        shutil.rmtree(Path(socket).parent, ignore_errors=True)
 
 
 def _settle(owner: Owner, expected: str, limit: float = 5.0) -> str | None:
