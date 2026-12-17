@@ -2,9 +2,12 @@
 
 # pitstop
 
-**Run a coding agent through a queue of tasks, clearing context between each one instead of compacting.**
+**Run Claude Code through a long queue of tasks without auto-compact ever firing.**
 
-Compaction is a summariser guessing what mattered. A pitstop is you deciding.
+Clears the context between tasks and resumes from disk, so the agent starts every
+task fresh instead of dragging a summary of the last twenty behind it.
+
+*Compaction is a summariser guessing what mattered. A pitstop is you deciding.*
 
 [![CI](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
@@ -22,7 +25,7 @@ You hand Claude Code forty files to migrate. It does the first few well.
 Around task six the context window fills. Auto-compact fires. The agent stops
 for [30 to 60 seconds](https://github.com/anthropics/claude-code/issues/32691)
 while a model reads the entire conversation and writes a summary of it. Then it
-carries on — with a summary that
+carries on, with a summary that
 [dropped the constraint you set at task one](https://github.com/anthropics/claude-code/issues/29890).
 
 By task fifteen it is redoing work it already finished, because the record of
@@ -61,6 +64,11 @@ The agent then reads its own brief, in a fresh context, from a file you control.
 | What survives | Whatever the summariser judged important | Exactly what you wrote down |
 | What it does to earlier work | Compresses it, then compresses the compression | Leaves it on disk, unchanged |
 | Where the record of "task 4 is done" lives | In the transcript, until it isn't | In `.pitstop/run.json`, forever |
+
+If you already write a handoff note at 70% context, run `/clear`, and paste the
+note into the fresh session, you have been doing this by hand. pitstop is that
+loop, automated, crash safe, and driven by hooks so you never have to watch the
+context meter again.
 
 ## Quickstart
 
@@ -150,7 +158,7 @@ A tool that types into a terminal has to be paranoid, so:
 | `pitstop add <title> --prompt <text>` | Append one task |
 | `pitstop load <file>` | Bulk load from JSON, JSONL, or lines + `--prompt-template` |
 | `pitstop start` | Print the first brief and begin, no clear needed |
-| `pitstop brief` | Print the current brief — this is what the agent reads |
+| `pitstop brief` | Print the current brief, which is what the agent reads |
 | `pitstop done <id> --note <text>` | Settle a task and trigger the next lap |
 | `pitstop defer <id> --reason <text>` | Park a task; the queue wraps back to it |
 | `pitstop fail <id> --note <text>` | Settle as failed and move on |
@@ -160,19 +168,31 @@ A tool that types into a terminal has to be paranoid, so:
 
 Everything the agent touches also takes `--json`.
 
+## Turn auto-compact off
+
+pitstop replaces auto-compact, so leaving both on means the compactor can still
+fire mid-task and undo the thing you installed this for.
+
+```bash
+export DISABLE_AUTO_COMPACT=1
+```
+
+Or switch Auto-compact off in `/config`. Manual `/compact` still works if you
+ever want it.
+
 ## Requirements
 
 - Python 3.10+, no dependencies
-- tmux — the agent must run inside a pane, which is how `/clear` is driven
+- tmux. The agent must run inside a pane, which is how `/clear` is driven
 - An agent CLI with hooks. Claude Code works out of the box; set
   `PITSTOP_AGENT_NAMES` for others.
 
 ## Documentation
 
-- [How it works](docs/how-it-works.md) — the lap, the phase machine, the proofs
-- [Installing](docs/install.md) — hooks, scopes, other harnesses
-- [Measuring it yourself](docs/benchmark.md) — how to get real numbers on your own queue
-- [Design notes](docs/design.md) — why a pointer, why disk, why it refuses to guess
+- [How it works](docs/how-it-works.md): the lap, the phase machine, the proofs
+- [Installing](docs/install.md): hooks, scopes, other harnesses
+- [Measuring it yourself](docs/benchmark.md): how to measure the difference on your own queue
+- [Design notes](docs/design.md): why a pointer, why disk, why it refuses to guess
 
 ## Good fits
 
@@ -180,6 +200,59 @@ Migrating a directory file by file. Adding tests package by package. Reviewing
 a backlog of PRs. Auditing every endpoint in a service. Porting a config across
 thirty repos. Anything where the list is long, the items don't depend on each
 other, and you would otherwise watch an agent slowly forget what it was doing.
+
+## FAQ
+
+### How do I stop Claude Code from auto-compacting?
+
+Set `DISABLE_AUTO_COMPACT=1` or turn Auto-compact off in `/config`. That alone
+just moves the problem: you now hit "Context limit reached" instead. pitstop is
+what makes turning it off workable, because it clears and resumes at task
+boundaries you chose rather than wherever the window happened to fill.
+
+### What actually survives a `/clear` with pitstop?
+
+The run file, which holds every task, its status, its note and your standing
+briefing. That is the whole point: the only things that survive are the things
+you wrote down, so there is no question of what the summariser kept.
+
+### Why not just write a handoff document and `/clear` myself?
+
+That works, and it is the right instinct. pitstop automates it, regenerates the
+brief from disk so it can never be stale, and survives a crash mid-handoff.
+Doing it by hand forty times is also forty chances to clear before the note was
+written.
+
+### Does this work with Codex, Gemini CLI, or other agents?
+
+Anything with turn-end and session-start hooks and a clear command. Set
+`PITSTOP_AGENT_NAMES` to your CLI's executable name. Claude Code works out of
+the box.
+
+### Will it type into the wrong terminal?
+
+It refuses to type into any pane it cannot prove is an ancestor of the agent
+process, refuses while the agent is working, and never presses Enter until the
+pane confirms the full line rendered. See
+[what it will not do](#what-it-will-not-do).
+
+### What if my tasks depend on each other?
+
+Then this is the wrong tool, or the tasks are drawn wrong. Write the shared
+result to disk in the earlier task and reference it in the later one. The queue
+is not a conversation and will not pretend to be one.
+
+### Does it cost tokens?
+
+It saves them. A compaction sends your entire conversation to a model and gets
+a summary back. A pitstop is a file read. The queue machinery itself costs
+0.150 ms per task boundary and no tokens at all.
+
+### My run is stuck. What now?
+
+`pitstop status` shows the phase and any recorded error, `pitstop doctor` checks
+each precondition separately, and `pitstop reset` re-arms. A stall is
+deliberate: pitstop stops and stays visible rather than guessing.
 
 ## License
 

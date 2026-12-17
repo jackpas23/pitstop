@@ -54,8 +54,9 @@ tmux new -s work
 claude
 ```
 
-Outside tmux everything except the automatic lap still works — the queue, the
-briefs, settling tasks — you just clear the context yourself between tasks.
+Outside tmux everything except the automatic lap still works. The queue, the
+briefs and settling tasks all behave normally; you just clear the context
+yourself between tasks.
 
 ## Other agents
 

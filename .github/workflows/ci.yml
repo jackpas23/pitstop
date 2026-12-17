@@ -20,8 +20,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Every Python on Linux, one on macOS. macOS earns its slot because the
+        # unix socket path limit is shorter there, which Linux alone never
+        # catches; a full second matrix would only re-find the same bugs.
+        os: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v4
 

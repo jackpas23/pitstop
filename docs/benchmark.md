@@ -35,7 +35,7 @@ method:
 1. Run a representative queue **without** pitstop, in one session, and let
    auto-compact fire as it will.
 2. Count the compactions and time them with a wall clock. Users report
-   [30–60 seconds each](https://github.com/anthropics/claude-code/issues/32691).
+   [30 to 60 seconds each](https://github.com/anthropics/claude-code/issues/32691).
 3. Multiply.
 
 For a forty-task run that compacts six times at forty-five seconds, that is

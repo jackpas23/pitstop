@@ -16,8 +16,8 @@ is carried.
 
 The cost is a real constraint: tasks must be independent. If task 12 needs
 something task 11 found, task 11 writes it to disk. The queue is not a
-conversation and does not pretend to be one. That constraint is the feature —
-it is what makes clearing safe.
+conversation and does not pretend to be one. That constraint is the feature,
+because it is what makes clearing safe.
 
 ## Why disk and not memory
 
@@ -48,8 +48,8 @@ means "finished".
 ## Why the hook can never fail loudly
 
 Hooks run around every turn and most tool calls. A hook that raises is not a
-bug in pitstop, it is an agent that will not start — and the person debugging
-it has no reason to suspect the queue tool they installed last week.
+bug in pitstop, it is an agent that will not start, and the person debugging it
+has no reason to suspect the queue tool they installed last week.
 
 So every failure path in `hook.py` exits 0 and writes the error into the run
 file, where `pitstop status` surfaces it. The tool degrades to doing nothing,

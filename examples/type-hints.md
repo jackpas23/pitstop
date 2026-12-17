@@ -18,8 +18,8 @@ pitstop start
 ```
 
 Each task gets a fresh context holding one file and the briefing. Nothing from
-file 1 is in the window when file 200 is worked, which is the point — none of
-it was relevant and all of it was costing you.
+file 1 is in the window when file 200 is worked, which is the point. None of it
+was relevant and all of it was costing you.
 
 Deferred files collect the real work:
 

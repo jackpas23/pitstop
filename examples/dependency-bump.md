@@ -16,7 +16,7 @@ pitstop start
 
 Thirty repositories is thirty clones, thirty test runs and thirty diffs. Under
 one context that is a guaranteed compaction loop, and the constraint that
-matters most here — *never merge* — is exactly the kind of standing instruction
+matters most here, *never merge*, is exactly the kind of standing instruction
 that gets summarised out.
 
 In the run file it is re-read at every single task.

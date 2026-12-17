@@ -23,7 +23,7 @@ is a better name than `test_send_timeout`, because the first one tells you what
 breaks for a user when it goes red.
 
 **Assertions must measure what they claim.** An early version of
-`test_list_filters_by_status` asserted `"b" not in output` — which quietly
+`test_list_filters_by_status` asserted `"b" not in output`, which quietly
 collided with hex task ids and failed for a reason that had nothing to do with
 filtering. Prefer distinctive fixtures over substrings that could match
 anything.
