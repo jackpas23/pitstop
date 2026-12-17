@@ -14,18 +14,53 @@ REPO = Path(__file__).resolve().parents[1]
 README = REPO / "README.md"
 
 
-def test_images_use_absolute_urls_so_pypi_can_render_them() -> None:
-    """A relative image is a broken image on every PyPI release page.
+def test_images_are_relative_so_a_private_repo_still_renders_them() -> None:
+    """raw.githubusercontent.com will not serve a private repository's files.
 
-    PyPI renders this README on the project page and resolves a relative src
-    against pypi.org, where nothing is. 0.1.4 shipped with exactly that.
+    An absolute raw URL renders on PyPI and on a public repository, and 404s
+    on a private one, so the banner vanishes for exactly the people reviewing
+    it before launch. A relative path renders on GitHub at every stage.
+
+    PyPI cannot resolve a relative path, so `hatch_build.py` rewrites these
+    while building the distribution. The file on disk stays relative.
     """
-    relative = [
+    import re
+
+    absolute = [
         src
-        for src in re.findall(r'src="([^"]+)"', README.read_text(encoding="utf-8"))
-        if not src.startswith(("http://", "https://"))
+        for src in re.findall(r'<img[^>]*\ssrc="([^"]+)"', README.read_text(encoding="utf-8"))
+        if src.startswith(("http://", "https://"))
     ]
-    assert not relative, "README images must be absolute URLs for PyPI:\n  " + "\n  ".join(relative)
+    assert not absolute, "images belong relative; hatch_build.py absolutises them for PyPI:\n  " + "\n  ".join(
+        absolute
+    )
+
+
+def test_the_build_hook_absolutises_every_image() -> None:
+    """The half that only matters at build time, checked without building."""
+    import sys
+
+    sys.path.insert(0, str(REPO))
+    from hatch_build import absolutise
+
+    rewritten = absolutise(README.read_text(encoding="utf-8"))
+    assert 'src="assets/demo.gif"' not in rewritten
+    assert 'src="https://raw.githubusercontent.com/jackpas23/pitstop/main/assets/demo.gif"' in rewritten
+
+
+def test_the_build_hook_leaves_absolute_urls_alone() -> None:
+    from hatch_build import absolutise
+
+    already = '<img src="https://example.com/a.png" width="10">'
+    assert absolutise(already) == already
+
+
+def test_the_build_hook_does_not_touch_markdown_links() -> None:
+    """Only images resolve differently. A relative doc link is fine on both."""
+    from hatch_build import absolutise
+
+    link = "See [design notes](docs/design.md) for why."
+    assert absolutise(link) == link
 
 
 def test_every_referenced_repository_file_exists() -> None:
