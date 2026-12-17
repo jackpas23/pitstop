@@ -172,30 +172,20 @@ def brief(run: dict[str, Any]) -> str:
         "",
         f"## {task['title']}",
         f"id: `{task['id']}`" + (f"  ·  attempt {task['attempts']}" if task["attempts"] > 1 else ""),
-        "",
-        task["prompt"],
     ]
-    if task["metadata"]:
+    if task["prompt"] != task["title"]:
+        lines += ["", task["prompt"]]
+    if task["metadata"] and task["metadata"] != {"item": task["prompt"]}:
         lines += ["", "### Task data", "```json", _pretty(task["metadata"]), "```"]
     if run.get("briefing"):
         lines += ["", "### Standing instructions for every task in this run", run["briefing"]]
     lines += [
         "",
-        "### When you finish, record it and then stop",
-        "",
-        f"    pitstop done {task['id']} --note '<one line on what you did>'",
-        "",
-        "Blocked instead of finished:",
-        "",
-        f"    pitstop defer {task['id']} --reason '<what is blocking it>'",
-        "",
-        "Then END YOUR TURN. Do not fetch another task, do not run `pitstop",
-        "brief` again, do not carry on. This context is about to be cleared",
-        "and the next task arrives in a fresh one by itself. Working ahead",
-        "keeps this context alive and defeats the point of the queue.",
-        "",
-        "Record nothing and the run stalls here on purpose, because a task",
-        "whose outcome was never recorded cannot be told from one never run.",
+        "Record one outcome, then END YOUR TURN. Do not fetch another task.",
+        f"    pitstop done {task['id']} --note '<one-line result>'",
+        "If blocked instead, run",
+        f"    pitstop defer {task['id']} --reason '<blocker>'",
+        "Wait for a fresh conversation before the next task.",
     ]
     return "\n".join(lines)
 

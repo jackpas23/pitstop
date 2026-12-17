@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "pitstop-queue"
 version = "0.1.9"
-description = "A task queue for Claude Code. Use hooks and tmux to clear context between tasks and resume from disk."
+description = "Queue tasks in Claude Code from a to-do list. Automate /clear with hooks and tmux, skip unnecessary compaction and save results locally."
 dynamic = ["readme"]
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -46,6 +46,16 @@ pitstop = "pitstop.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pitstop"]
+
+# Ship just the fictional inputs, never settings or a run created in the example folder.
+[tool.hatch.build.targets.wheel.force-include]
+"examples/everyday/email.txt" = "pitstop/everyday/email.txt"
+"examples/everyday/expenses.csv" = "pitstop/everyday/expenses.csv"
+"examples/everyday/invite.txt" = "pitstop/everyday/invite.txt"
+"examples/everyday/meeting.md" = "pitstop/everyday/meeting.md"
+"examples/everyday/quotes.csv" = "pitstop/everyday/quotes.csv"
+"examples/everyday/shipping.diff" = "pitstop/everyday/shipping.diff"
+"examples/everyday/tasks.json" = "pitstop/everyday/tasks.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

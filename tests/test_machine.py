@@ -378,3 +378,37 @@ def test_rebinding_clears_a_wait_recorded_against_the_old_pane(monkeypatch: pyte
     monkeypatch.setattr(machine, "discover_owner", lambda: real)
     machine.ensure_bound(run)
     assert "waiting_reason" not in run
+
+
+def test_completion_forgets_a_busy_marker_seen_during_the_last_task(monkeypatch):
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run(1)
+    machine.act(run, session_id="first")
+    machine.settle_current(run, queue.DONE)
+    assert machine.prepare(run) == machine.COMPLETE
+    assert "waiting_reason" not in run and "waiting_since" not in run
+
+
+def test_a_megabyte_of_previous_notes_adds_no_text_to_the_next_handoff():
+    run = make_run(6)
+    run["briefing"] = "Keep answers brief."
+    for _ in range(5):
+        machine.settle_current(run, queue.DONE)
+        machine.prepare(run)
+        queue.start(run)
+    before = machine.continuation(run), queue.brief(run)
+    for task in run["tasks"][:5]:
+        task["note"] = "x" * 200_000
+    assert (machine.continuation(run), queue.brief(run)) == before
+    assert "prompt 5" in before[1] and run["briefing"] in before[1]
+    assert "prompt 0" not in before[1]
+
+
+def test_continuation_fits_in_a_narrow_claude_prompt_without_wrapping():
+    # The real 80-column UI wrapped the last word and moved the cursor off
+    # the prompt glyph. Reserve space for the gutter and a smaller split pane.
+    import textwrap
+
+    line = machine.continuation(make_run())
+    assert textwrap.wrap(line, width=56) == [line]
+    assert "pitstop brief" in line

@@ -24,7 +24,7 @@ from pathlib import Path
 
 GLYPH = "\u276f"
 LOG = Path(os.environ["FAKE_AGENT_LOG"])
-HOOK = [sys.executable, "-m", "pitstop.hook"]
+HOOK = ["pitstop", "hook"]
 BUSY = "working... (esc to interrupt)"
 CLEAR_SCREEN = "\033[2J\033[H"
 #: Lines of transcript kept on screen. A real agent TUI owns the visible pane

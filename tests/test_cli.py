@@ -549,3 +549,270 @@ def test_everyday_queue_loads_without_git_and_hands_off_independent_files(root, 
         assert brief["task"]["metadata"] == {"file": task["metadata"]["file"]}
         assert run_cli("--root", str(root), "done", "--note", "Example reviewed") == 0
     assert state.read(root)["phase"] == machine.COMPLETE
+
+
+def test_demo_sets_up_six_real_files_and_local_hooks_without_touching_parent(root, capsys, monkeypatch):
+    from pitstop import install
+
+    parent = queue.new_run(briefing="Existing work")
+    state.write(root, parent)
+    before = state.run_path(root).read_bytes()
+    with monkeypatch.context() as patch:
+        patch.setattr(machine, "bind", lambda run: pytest.fail("demo may not attach to a pane"))
+        assert run_cli("--root", str(root), "demo", "--json") == 0
+    result = json.loads(capsys.readouterr().out)
+    demo = root / "pitstop-demo"
+    assert Path(result["root"]) == demo
+    assert result["total"] == 6
+    payload = state.read(demo)
+    assert payload["phase"] == machine.IDLE and not payload.get("owner")
+    assert len(payload["tasks"]) == 6
+    samples = Path(__file__).resolve().parents[1] / "examples" / "everyday"
+    for task in payload["tasks"]:
+        filename = task["metadata"]["file"]
+        assert task["status"] == queue.PENDING
+        assert (demo / filename).read_bytes() == (samples / filename).read_bytes()
+    assert (demo / "tasks.json").read_bytes() == (samples / "tasks.json").read_bytes()
+    assert install.plan(install.settings_path(demo, scope="local")) == []
+    assert not install.settings_path(demo, scope="project").exists()
+    assert not (root / ".claude").exists()
+    assert before == state.run_path(root).read_bytes()
+    assert run_cli("--root", str(demo), "start") == 0
+    assert "Who can print 200 menus" in capsys.readouterr().out
+
+
+def test_demo_prints_the_next_commands(root, capsys):
+    assert run_cli("--root", str(root), "demo") == 0
+    out = capsys.readouterr().out
+    assert "pitstop-demo" in out and "pitstop list" in out and "pitstop start" in out
+    assert "claude" in out and "tmux" in out
+
+
+def test_demo_refuses_existing_destination_or_symlink(root, capsys):
+    target = root / "pitstop-demo"
+    target.mkdir()
+    existing = target / "quotes.csv"
+    existing.write_text("personal data")
+    assert run_cli("--root", str(root), "demo") == 1
+    assert "already exists" in capsys.readouterr().err
+    assert existing.read_text() == "personal data"
+    assert list(target.iterdir()) == [existing]
+    target.rename(root / "other")
+    target.symlink_to(root / "other", target_is_directory=True)
+    assert run_cli("--root", str(root), "demo") == 1
+    assert existing.read_text() == "personal data"
+
+
+def test_demo_missing_input_does_not_leave_partial_setup_or_block_normal_use(root, monkeypatch, capsys):
+    from pitstop import demo
+
+    monkeypatch.setattr(demo, "SAMPLES", root / "missing")
+    assert run_cli("--root", str(root), "demo") == 1
+    assert "demo" in capsys.readouterr().err
+    assert not (root / "pitstop-demo").exists()
+    assert run_cli("--root", str(root), "init") == 0
+
+
+def test_installed_hook_uses_the_cli_in_an_isolated_tool_environment(root, monkeypatch):
+    from pitstop import hook, install
+
+    assert run_cli("--root", str(root), "install", "--scope", "local") == 0
+    settings = json.loads(install.settings_path(root, scope="local").read_text())
+    for event in install.HOOK_EVENTS:
+        assert settings["hooks"][event][0]["hooks"][0]["command"] == "pitstop hook"
+    calls = []
+    monkeypatch.setattr(hook, "main", lambda: calls.append(True) or 0)
+    assert run_cli("hook") == 0
+    assert calls == [True]
+
+
+def test_setup_one_command_from_checklist_skips_completed_tasks_and_prose(root, capsys):
+    from pitstop import install
+
+    todo = root / "todo.md"
+    todo.write_text("# Reviews\nSome background\n- [x] Already handled\n- [ ] Compare quotes\n* [ ] Write a reply\n")
+    settings = install.settings_path(root, scope="local")
+    settings.parent.mkdir()
+    settings.write_text('{"model": "test"}')
+    assert run_cli("--root", str(root), "setup", str(todo), "--briefing", "Draft only.", "--json") == 0
+    assert json.loads(capsys.readouterr().out)["total"] == 2
+    run = state.read(root)
+    assert [t["prompt"] for t in run["tasks"]] == ["Compare quotes", "Write a reply"]
+    assert run["briefing"] == "Draft only." and run["phase"] == machine.IDLE
+    assert "owner" not in run
+    assert not install.plan(settings)
+    assert json.loads(settings.read_text())["model"] == "test"
+    assert not install.settings_path(root).exists()
+    assert run_cli("--root", str(root), "setup", str(todo)) == 1
+    assert "pitstop load" in capsys.readouterr().err
+    assert state.read(root) == run
+
+
+def test_setup_accepts_tasks_without_a_file_and_explains_how_to_start(root, capsys):
+    assert run_cli("--root", str(root), "setup", "-t", "Draft an email", "-t", "Review a PR") == 0
+    out = capsys.readouterr().out
+    assert "2 tasks" in out and "pitstop list" in out and "pitstop start" in out and "tmux" in out
+    assert [t["prompt"] for t in state.read(root)["tasks"]] == ["Draft an email", "Review a PR"]
+
+
+def test_setup_dry_run_from_stdin_supports_templates_and_briefing_files(root, monkeypatch, capsys):
+    import io
+
+    guide = root / "instructions.txt"
+    guide.write_text("One paragraph each.")
+    monkeypatch.setattr("sys.stdin", io.StringIO("a.md\nb.md\n"))
+    assert (
+        run_cli(
+            "--root",
+            str(root),
+            "setup",
+            "-",
+            "--dry-run",
+            "--json",
+            "--prompt-template",
+            "Summarize {item}",
+            "--briefing-file",
+            str(guide),
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)
+    assert [t["prompt"] for t in result["tasks"]] == ["Summarize a.md", "Summarize b.md"]
+    assert result["briefing"] == "One paragraph each."
+    assert not (root / ".claude").exists()
+    assert not (root / ".pitstop").exists()
+
+
+@pytest.mark.parametrize("content", ["", " \n#comment", "{broken", '[{"title":"x"}]', "- [X] Done", None])
+def test_setup_avoids_partial_changes_for_bad_inputs(root, content, capsys):
+    path = root / "tasks.txt"
+    if content is not None:
+        path.write_text(content)
+    assert run_cli("--root", str(root), "setup", str(path)) == 1
+    err = capsys.readouterr().err
+    assert "pitstop" in err and "Traceback" not in err
+    assert not (root / ".pitstop").exists()
+    assert not (root / ".claude").exists()
+
+
+def test_setup_invalid_settings_leaves_no_new_queue(root, capsys):
+    settings = root / ".claude" / "settings.local.json"
+    settings.parent.mkdir()
+    settings.write_text("{bad")
+    assert run_cli("--root", str(root), "setup", "-t", "Compare prices") == 1
+    assert settings.read_text() == "{bad" and not state.exists(root)
+    assert "JSON" in capsys.readouterr().err
+
+
+def test_setup_preview_json_list_preserves_task_data_and_briefing(root, capsys):
+    path = Path(__file__).parents[1] / "examples" / "everyday" / "tasks.json"
+    assert run_cli("--root", str(root), "setup", str(path), "--dry-run", "--briefing", "Leave files unchanged.") == 0
+    out = capsys.readouterr().out
+    assert "quotes.csv" in out and "Who can print 200" in out
+    assert "Leave files unchanged." in out and "shipping.diff" in out
+    assert not list(root.iterdir())
+
+
+def test_plain_line_is_only_shown_once_in_brief(root):
+    task = cli._parse_tasks("Write an invitation", default_prompt=None)[0]
+    run = queue.new_run()
+    queue.add(run, task)
+    assert queue.brief(run).count("Write an invitation") == 1
+    assert task["metadata"]["item"] == "Write an invitation"
+
+
+def test_status_times_only_complete_handoffs_and_ignores_cutoff_or_reset_history(root, capsys):
+    run = queue.new_run()
+    run["laps"] = 4
+    run["history"] = [
+        {"at": at, "event": event}
+        for event, at in [
+            ("resumed", 1),
+            ("prepared", 2),
+            ("clear_sent", 2.4),
+            ("cleared", 3),
+            ("resumed", 3.5),
+            ("prepared", 4),
+            ("reset", 7),
+            ("resumed", 9),
+            ("prepared", 10),
+            ("resumed", 10.5),
+            ("prepared", 11),
+        ]
+    ]
+    state.write(root, run)
+    assert run_cli("--root", str(root), "status", "--json") == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["handoffs"] == {"samples": 2, "median_seconds": 1, "last_seconds": 0.5}
+    assert run_cli("--root", str(root), "status") == 0
+    assert "median handoff 1.00s" in capsys.readouterr().out
+
+
+def test_status_has_no_made_up_timing_before_the_first_handoff(root, capsys):
+    state.write(root, queue.new_run())
+    assert run_cli("--root", str(root), "status", "--json") == 0
+    assert json.loads(capsys.readouterr().out)["handoffs"] == {
+        "samples": 0,
+        "median_seconds": None,
+        "last_seconds": None,
+    }
+
+
+def test_preview_shows_plain_tasks_once(root, capsys):
+    assert run_cli("--root", str(root), "setup", "-t", "Draft an email", "--dry-run") == 0
+    assert capsys.readouterr().out.count("Draft an email") == 1
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_run_opens_claude_in_this_project_and_only_starts_tmux_when_needed(root, monkeypatch, inside):
+    import shutil
+    import subprocess
+    import sys
+
+    assert run_cli("--root", str(root), "setup", "-t", "Review notes") == 0
+    before = state.run_path(root).read_bytes()
+    if inside:
+        monkeypatch.setenv("TMUX", "/tmp/tmux-example/socket,123,0")
+    else:
+        monkeypatch.delenv("TMUX", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda name: f"/opt/bin/{name}")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    calls = []
+    monkeypatch.setattr(
+        subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)) or subprocess.CompletedProcess(cmd, 0)
+    )
+    assert run_cli("--root", str(root), "run") == 0
+    ((cmd, options),) = calls
+    assert options["cwd"] == root
+    assert cmd[:-2] == ([] if inside else ["/opt/bin/tmux", "new-session"])
+    assert cmd[-2] == "/opt/bin/claude" and "pitstop start" in cmd[-1]
+    assert state.run_path(root).read_bytes() == before
+
+
+def test_run_refuses_missing_hooks_empty_queue_and_running_queue(root, capsys, monkeypatch):
+    monkeypatch.setenv("HOME", str(root / "home"))
+    assert run_cli("--root", str(root), "init") == 0
+    assert run_cli("--root", str(root), "run") == 1
+    assert "empty" in capsys.readouterr().err
+    assert run_cli("--root", str(root), "add", "Test", "--prompt", "Test") == 0
+    assert run_cli("--root", str(root), "run") == 1
+    assert "pitstop install --scope local" in capsys.readouterr().err
+    assert run_cli("--root", str(root), "start") == 0
+    assert run_cli("--root", str(root), "run") == 1
+    assert "pitstop status" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("missing", ["tmux", "claude", "tty"])
+def test_run_explains_what_is_missing_before_launching(root, monkeypatch, capsys, missing):
+    import shutil
+    import sys
+
+    monkeypatch.delenv("TMUX", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda name: None if name == missing else f"/opt/bin/{name}")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: missing != "tty")
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: missing != "tty")
+    assert run_cli("--root", str(root), "setup", "-t", "Draft a reply") == 0
+    assert run_cli("--root", str(root), "run") == 1
+    assert ("terminal" if missing == "tty" else missing) in capsys.readouterr().err
+    assert state.read(root)["phase"] == machine.IDLE

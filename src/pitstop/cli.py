@@ -12,6 +12,8 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -47,15 +49,106 @@ def _emit(args: argparse.Namespace, payload: dict[str, Any], human: str) -> int:
     return 0
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    from . import demo
+
+    try:
+        manifest = (demo.SAMPLES / "tasks.json").read_text(encoding="utf-8")
+        tasks = _parse_tasks(manifest, default_prompt=None)
+        folder = demo.create(_root(args), tasks)
+    except (OSError, ValueError, KeyError) as error:
+        raise RuntimeError(f"could not prepare demo: {error}") from error
+    return _ready(args, folder, len(tasks))
+
+
+def _ready(args: argparse.Namespace, folder: Path, total: int) -> int:
+    noun = "task" if total == 1 else "tasks"
+    change_dir = f"  cd {shlex.quote(str(folder))}\n" if folder != Path.cwd() else ""
+    message = (
+        f"Ready in {folder} with {total} {noun} and local hooks. No model calls made.\n"
+        f"{change_dir}  pitstop list    # review the queue\n"
+        "  pitstop run     # launch `claude` in tmux and ask it to run `pitstop start`"
+    )
+    return _emit(args, {"root": str(folder), "total": total}, message)
+
+
+def _briefing(args: argparse.Namespace) -> str:
+    if args.briefing_file:
+        return Path(args.briefing_file).read_text(encoding="utf-8")
+    return args.briefing or ""
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    """Load a complete queue before changing either settings or run state."""
+    root = _root(args)
+    tasks = (
+        [_line_task(item, args.prompt_template) for item in args.task]
+        if args.task
+        else _read_tasks(args.file, args.prompt_template)
+    )
+    if not tasks:
+        raise queue.QueueError("no tasks found. Add one task per line or use -t 'Your task'.")
+    run = queue.new_run(briefing=_briefing(args), project=str(root))
+    for task in tasks:
+        queue.add(run, task)
+    if args.dry_run:
+        preview = [f"Preview for {root}. No files changed.", run["briefing"]]
+        for i, task in enumerate(tasks, 1):
+            preview.append(f"{i}. {task['prompt']}")
+            if task["metadata"] and task["metadata"] != {"item": task["prompt"]}:
+                preview.append(json.dumps(task["metadata"], ensure_ascii=False))
+        return _emit(args, {"tasks": tasks, "briefing": run["briefing"], "total": len(tasks)}, "\n".join(preview))
+    with state.locked(root):
+        if state.exists(root):
+            raise RuntimeError("a run already exists. Use `pitstop list` to review or `pitstop load` to append.")
+        state.write(root, run)
+        try:
+            installer.install(installer.settings_path(root, scope="local"))
+        except (OSError, RuntimeError):
+            state.run_path(root).unlink(missing_ok=True)
+            raise
+    return _ready(args, root, len(tasks))
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Start Claude in an interactive pane, with normal permissions and an explicit prompt."""
+    import os
+    import shutil
+    import subprocess
+
+    root = _root(args)
+    run = state.read(root)
+    if run["phase"] != machine.IDLE:
+        raise RuntimeError(f"this queue is {run['phase']}. Check `pitstop status` before starting another.")
+    if not run["tasks"]:
+        raise RuntimeError("the queue is empty. Add tasks with `pitstop add` or `pitstop load`.")
+    if all(installer.plan(installer.settings_path(root, scope=scope)) for scope in ("local", "project", "user")):
+        raise RuntimeError("set up the hooks first with `pitstop install --scope local`.")
+    claude, tmux = shutil.which("claude"), shutil.which("tmux")
+    if not claude:
+        raise RuntimeError("install Claude Code and check `claude --version` in this terminal.")
+    if not tmux:
+        raise RuntimeError("install tmux for automatic clears, or use `pitstop start` for a manual run.")
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise RuntimeError("run this command in an interactive terminal so you can review Claude's requests.")
+    command = [claude, "Run pitstop start and follow the brief."]
+    if not os.environ.get("TMUX"):
+        command = [tmux, "new-session", *command]
+    return subprocess.run(command, cwd=root, check=False).returncode
+
+
+def cmd_hook(args: argparse.Namespace) -> int:
+    from . import hook
+
+    return hook.main()
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     root = _root(args)
     if state.exists(root) and not args.force:
         print(f"a run already exists in {state.run_path(root)}; pass --force to replace it", file=sys.stderr)
         return 1
-    briefing = args.briefing or ""
-    if args.briefing_file:
-        briefing = Path(args.briefing_file).read_text(encoding="utf-8")
-    run = queue.new_run(briefing=briefing, project=str(root))
+    run = queue.new_run(briefing=_briefing(args), project=str(root))
     try:
         machine.bind(run)
         bound = "bound to this pane"
@@ -89,8 +182,7 @@ def cmd_add(args: argparse.Namespace) -> int:
 def cmd_load(args: argparse.Namespace) -> int:
     """Bulk load. JSON array, JSONL, or one task per line of plain text."""
     root = _root(args)
-    raw = Path(args.file).read_text(encoding="utf-8") if args.file != "-" else sys.stdin.read()
-    tasks = _parse_tasks(raw, default_prompt=args.prompt_template)
+    tasks = _read_tasks(args.file, args.prompt_template)
     if not tasks:
         print("no tasks found in that file", file=sys.stderr)
         return 1
@@ -105,12 +197,26 @@ def cmd_load(args: argparse.Namespace) -> int:
     )
 
 
+def _read_tasks(file: str, template: str | None) -> list[dict[str, Any]]:
+    raw = Path(file).read_text(encoding="utf-8") if file != "-" else sys.stdin.read()
+    return _parse_tasks(raw, default_prompt=template)
+
+
+def _line_task(item: str, template: str | None) -> dict[str, Any]:
+    prompt = template.replace("{item}", item) if template else item
+    return queue.new_task(item, prompt, metadata={"item": item})
+
+
 def _parse_tasks(raw: str, *, default_prompt: str | None) -> list[dict[str, Any]]:
     text = raw.strip()
     if not text:
         return []
     if text.startswith("["):
         return [_task_from_object(item) for item in json.loads(text)]
+    # In a checklist, only open boxes are tasks. Never queue headings or commentary.
+    boxes = re.findall(r"^[ \t]*[-*+] +\[([ xX])\][ \t]+(.+?)\s*$", text, re.MULTILINE)
+    if boxes:
+        return [_line_task(item.strip(), default_prompt) for mark, item in boxes if mark == " "]
     tasks: list[dict[str, Any]] = []
     for line in text.splitlines():
         line = line.strip()
@@ -119,8 +225,7 @@ def _parse_tasks(raw: str, *, default_prompt: str | None) -> list[dict[str, Any]
         if line.startswith("{"):
             tasks.append(_task_from_object(json.loads(line)))
             continue
-        prompt = default_prompt.replace("{item}", line) if default_prompt else line
-        tasks.append(queue.new_task(line, prompt, metadata={"item": line}))
+        tasks.append(_line_task(line, default_prompt))
     return tasks
 
 
@@ -235,6 +340,8 @@ def cmd_status(args: argparse.Namespace) -> int:
     root = _root(args)
     run = state.read(root)
     overview = queue.summary(run)
+    timings = machine.handoff_times(run)
+    overview["handoffs"] = timings
     if getattr(args, "json", False):
         overview["last_terminal_error"] = run.get("last_terminal_error")
         overview["last_hook_error"] = run.get("last_hook_error")
@@ -257,6 +364,10 @@ def cmd_status(args: argparse.Namespace) -> int:
         for status in (queue.DONE, queue.ACTIVE, queue.PENDING, queue.DEFERRED, queue.FAILED)
     )
     print(f"{bar}  {tally}")
+    if timings["samples"]:
+        print(
+            f"median handoff {timings['median_seconds']:.2f}s · last {timings['last_seconds']:.2f}s · {timings['samples']} measured"
+        )
     task = queue.current(run)
     if task:
         print(f"\n{_colour(tty, BOLD, 'current')}  {task['id']}  {task['title']}")
@@ -391,7 +502,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pitstop",
-        description="Run a coding agent through a queue of tasks, clearing context between each one.",
+        description="Queue independent tasks for Claude Code. Start each with fresh context.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Try a sample queue     pitstop demo\nUse your own list      pitstop setup todo.txt\nPreview the tasks      pitstop setup todo.txt --dry-run",
     )
     parser.add_argument("--version", action="version", version=f"pitstop {__version__}")
     parser.add_argument("--root", help="project root holding .pitstop/ (default: cwd)")
@@ -402,6 +515,21 @@ def build_parser() -> argparse.ArgumentParser:
         child.add_argument("--json", action="store_true", help="machine-readable output")
         child.set_defaults(handler=handler)
         return child
+
+    add("demo", cmd_demo, "Create a ready-to-run six-task example in a new pitstop-demo folder.")
+    setup = add("setup", cmd_setup, "Prepare a new queue and local Claude Code hooks. No model calls.")
+    source = setup.add_mutually_exclusive_group(required=True)
+    source.add_argument("file", nargs="?", help="one task per line, Markdown checklist, JSON, JSONL or - for stdin")
+    source.add_argument("-t", "--task", action="append", help="one task, repeat to queue more")
+    setup.add_argument("--prompt-template", help="apply a prompt to each line using {item}")
+    instructions = setup.add_mutually_exclusive_group()
+    instructions.add_argument("--briefing", help="standing instructions for every task")
+    instructions.add_argument("--briefing-file", help="read standing instructions from a file")
+    setup.add_argument("--dry-run", action="store_true", help="preview the queue without writing any files")
+    sub.add_parser(
+        "run", help="Open Claude Code in tmux and start the prepared queue. Uses your Claude account."
+    ).set_defaults(handler=cmd_run)
+    sub.add_parser("hook", help="Handle a Claude Code hook event from stdin.").set_defaults(handler=cmd_hook)
 
     init = add("init", cmd_init, "Start a run in this project.")
     init.add_argument("--briefing", help="standing instructions shown with every task")
@@ -414,7 +542,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_task.add_argument("--prompt-file", help="read the prompt from a file")
     add_task.add_argument("--metadata", help="JSON object attached to the task")
 
-    load = add("load", cmd_load, "Bulk load tasks from JSON, JSONL, or a list of lines.")
+    load = add("load", cmd_load, "Append tasks from a list, Markdown checklist, JSON or JSONL.")
     load.add_argument("file", help="path, or - for stdin")
     load.add_argument("--prompt-template", help="for plain lines: a template using {item}")
 
@@ -469,6 +597,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except BrokenPipeError:
         return 0
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as error:
+        print(f"pitstop: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

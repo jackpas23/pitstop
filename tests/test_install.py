@@ -101,3 +101,34 @@ def test_settings_path_scopes(tmp_path: Path) -> None:
     assert install.settings_path(tmp_path).name == "settings.json"
     assert install.settings_path(tmp_path, scope="local").name == "settings.local.json"
     assert install.settings_path(tmp_path, scope="user").is_absolute()
+
+
+def test_reinstall_upgrades_only_exact_legacy_commands_and_preserves_mixed_groups(tmp_path):
+    path = tmp_path / "settings.json"
+    legacy = {"type": "command", "command": "python3 -m pitstop.hook", "timeout": 10}
+    other = {"type": "command", "command": "echo pitstop.hook"}
+    path.write_text(json.dumps({"hooks": {"Stop": [{"matcher": "", "hooks": [legacy, other]}]}}))
+    assert "Stop" in install.plan(path)
+    assert "Stop" in install.install(path)
+    entries = read(path)["hooks"]["Stop"]
+    assert entries == [{"matcher": "", "hooks": [dict(legacy, command="pitstop hook"), other]}]
+    assert install.install(path) == []
+    install.uninstall(path)
+    assert read(path)["hooks"] == {"Stop": [{"matcher": "", "hooks": [other]}]}
+
+
+def test_uninstall_still_recognises_the_previous_install_command(tmp_path):
+    path = tmp_path / "settings.json"
+    legacy = {"type": "command", "command": "python3 -m pitstop.hook"}
+    path.write_text(json.dumps({"hooks": {"Stop": [{"matcher": "", "hooks": [legacy]}]}}))
+    assert install.uninstall(path) == ["Stop"]
+    assert read(path) == {}
+
+
+@pytest.mark.parametrize("content", ["[]", "null", '"unexpected"'])
+def test_invalid_settings_object_is_preserved(tmp_path, content):
+    path = tmp_path / "settings.json"
+    path.write_text(content)
+    with pytest.raises(RuntimeError, match="object"):
+        install.install(path)
+    assert path.read_text() == content

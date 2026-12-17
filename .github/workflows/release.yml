@@ -32,6 +32,22 @@ jobs:
       - name: Check the artifacts the way PyPI will
         run: pip install twine && twine check dist/*
 
+      - name: Try the installed wheel outside the checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/installed"
+          export PATH="$RUNNER_TEMP/installed/bin:$PATH"
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          pitstop demo
+          cd pitstop-demo
+          pitstop list --json | python -c 'import json, pathlib, sys
+          tasks = json.load(sys.stdin)
+          assert len(tasks) == 6 and all(pathlib.Path(t["metadata"]["file"]).is_file() for t in tasks)'
+          pitstop setup tasks.json --dry-run
+          echo '{"hook_event_name":"SessionStart"}' | pitstop hook
+          pitstop status
+
       - uses: actions/upload-artifact@v4
         with:
           name: dist

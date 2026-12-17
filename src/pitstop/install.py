@@ -1,9 +1,8 @@
 """Wiring the hook into a harness's settings file, without trampling what is there.
 
 Settings files are hand-edited and full of other people's work. This merges one
-command into four events and leaves everything else byte-identical, is
-idempotent, and can take itself back out again. It never rewrites a hook it did
-not add: entries are matched on the pitstop command itself.
+command into four events, preserving other settings. Entries are matched by
+exact command so installing twice is safe and removal leaves neighbours intact.
 """
 
 from __future__ import annotations
@@ -16,8 +15,10 @@ from typing import Any
 #: is how a completed clear announces itself, and the other two are cheap
 #: retries for a transition the terminal was not ready for a moment ago.
 HOOK_EVENTS = ("Stop", "SessionStart", "UserPromptSubmit", "PreToolUse")
-HOOK_COMMAND = "python3 -m pitstop.hook"
-MARKER = "pitstop.hook"
+# An isolated tool install exposes pitstop on PATH, but its modules may be
+# invisible to the system python3. Use the CLI's own interpreter for hooks.
+HOOK_COMMAND = "pitstop hook"
+LEGACY_COMMAND = "python3 -m pitstop.hook"
 
 
 def settings_path(root: Path, *, scope: str = "project") -> Path:
@@ -35,17 +36,26 @@ def _load(path: Path) -> dict[str, Any]:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise RuntimeError(f"{path} is not readable JSON, so it will not be edited: {error}") from error
-    return payload if isinstance(payload, dict) else {}
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"{path} must contain a JSON object. No settings were changed.")
+    return payload
 
 
 def _entry() -> dict[str, Any]:
     return {"matcher": "", "hooks": [{"type": "command", "command": HOOK_COMMAND}]}
 
 
-def _has_pitstop(group: Any) -> bool:
-    if not isinstance(group, dict):
-        return False
-    return any(isinstance(hook, dict) and MARKER in str(hook.get("command", "")) for hook in group.get("hooks", []))
+def _entries(group: Any) -> list:
+    entries = group.get("hooks") if isinstance(group, dict) else None
+    return entries if isinstance(entries, list) else []
+
+
+def _ours(hook: Any) -> bool:
+    return (
+        isinstance(hook, dict)
+        and hook.get("type") == "command"
+        and hook.get("command") in (HOOK_COMMAND, LEGACY_COMMAND)
+    )
 
 
 def plan(path: Path) -> list[str]:
@@ -55,7 +65,7 @@ def plan(path: Path) -> list[str]:
     missing = []
     for event in HOOK_EVENTS:
         groups = hooks.get(event) or []
-        if not any(_has_pitstop(group) for group in groups):
+        if not any(_ours(h) and h["command"] == HOOK_COMMAND for g in groups for h in _entries(g)):
             missing.append(event)
     return missing
 
@@ -71,9 +81,14 @@ def install(path: Path) -> list[str]:
         groups = hooks.setdefault(event, [])
         if not isinstance(groups, list):
             raise RuntimeError(f"{path} has hooks.{event} as {type(groups).__name__}; refusing to edit it")
-        if any(_has_pitstop(group) for group in groups):
+        ours = [h for g in groups for h in _entries(g) if _ours(h)]
+        if not ours:
+            groups.append(_entry())
+        elif all(h["command"] == HOOK_COMMAND for h in ours):
             continue
-        groups.append(_entry())
+        else:
+            for hook in ours:
+                hook["command"] = HOOK_COMMAND
         changed.append(event)
     if changed:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,17 +103,24 @@ def uninstall(path: Path) -> list[str]:
     if not isinstance(hooks, dict):
         return []
     changed = []
-    for event in list(hooks):
+    for event in HOOK_EVENTS:
         groups = hooks.get(event)
         if not isinstance(groups, list):
             continue
-        kept = [group for group in groups if not _has_pitstop(group)]
-        if len(kept) != len(groups):
-            changed.append(event)
-            if kept:
-                hooks[event] = kept
-            else:
-                del hooks[event]
+        for index in reversed(range(len(groups))):
+            group = groups[index]
+            entries = _entries(group)
+            if not any(_ours(h) for h in entries):
+                continue
+            group["hooks"] = [h for h in entries if not _ours(h)]
+            if not group["hooks"]:
+                del groups[index]
+            if event not in changed:
+                changed.append(event)
+        if not groups and event in changed:
+            del hooks[event]
     if changed:
+        if not hooks:
+            del settings["hooks"]
         path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     return changed
