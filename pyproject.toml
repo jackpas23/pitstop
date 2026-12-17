@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.1.6"
+version = "0.1.7"
 description = "Run a coding agent through a queue of tasks, clearing context between each one instead of compacting."
 readme = "README.md"
 requires-python = ">=3.10"
