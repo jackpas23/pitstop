@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-17
+
+### Fixed
+- The README banner was invisible on GitHub. 0.1.5 made the image URL
+  absolute so PyPI could render it, and `raw.githubusercontent.com` will not
+  serve a private repository's files to an unauthenticated browser, so the
+  banner 404'd for exactly the people reviewing it before launch.
+
+  Both renderers now get what they need: the file on disk keeps a relative
+  path, which GitHub resolves at every stage of a repository's life, and a
+  build hook rewrites it to an absolute URL while building the distribution,
+  which is the only moment PyPI's answer matters. Choosing one surface to
+  break was the obvious move and the wrong one.
+- 230 tests, 95% coverage.
+
 ## [0.1.7] - 2026-12-17
 
 ### Changed
