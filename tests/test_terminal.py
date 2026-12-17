@@ -9,7 +9,7 @@ import pytest
 from pitstop import terminal
 from pitstop.terminal import Owner, TerminalError
 
-OWNER = Owner(socket="/tmp/s", pane="%3", pane_pid=100, pane_start=500, cli_pid=200, cli_start=600)
+OWNER = Owner(socket="/tmp/s", pane="%3", pane_pid=100, pane_start="500", cli_pid=200, cli_start="600")
 GLYPH = terminal.PROMPT_GLYPH
 
 
@@ -35,6 +35,13 @@ class FakeTmux:
                 self.pane = f"{GLYPH} {args[-1]}"
             return ""
         raise AssertionError(f"unexpected tmux call {args}")
+
+
+def _info(pid: int, comm: str):
+    """One ancestry entry, for the ownership tests."""
+    from pitstop.process import ProcessInfo
+
+    return ProcessInfo(pid=pid, ppid=1, pgid=pid, tpgid=pid, state="S", start="1", comm=comm)
 
 
 def install(monkeypatch: pytest.MonkeyPatch, fake: FakeTmux, *, live: bool = True) -> FakeTmux:
@@ -154,7 +161,7 @@ def test_discover_refuses_a_pane_that_is_not_an_ancestor(monkeypatch: pytest.Mon
     monkeypatch.setenv("TMUX", "/tmp/sock,123,0")
     monkeypatch.setenv("TMUX_PANE", "%7")
     monkeypatch.setattr(terminal, "tmux", lambda owner, *args: "999999\n")
-    monkeypatch.setattr(terminal, "_comm", lambda pid: "claude")
+    monkeypatch.setattr(terminal, "ancestry", lambda pid: [_info(pid, "claude")])
     with pytest.raises(TerminalError, match="not an ancestor"):
         terminal.discover_owner()
 
@@ -165,24 +172,6 @@ def test_discover_refuses_when_no_agent_is_in_the_ancestry(monkeypatch: pytest.M
     monkeypatch.setenv("TMUX", "/tmp/sock,123,0")
     monkeypatch.setenv("TMUX_PANE", "%7")
     monkeypatch.setattr(terminal, "tmux", lambda owner, *args: f"{os.getpid()}\n")
-    monkeypatch.setattr(terminal, "_comm", lambda pid: "bash")
+    monkeypatch.setattr(terminal, "ancestry", lambda pid: [_info(pid, "bash")])
     with pytest.raises(TerminalError, match="no agent CLI"):
         terminal.discover_owner()
-
-
-def test_stat_parsing_survives_a_process_named_with_brackets(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`(my (weird) name)` breaks every parser that splits on whitespace."""
-    fields = " ".join(["S", "1", "42", "42", "0", "42"] + ["0"] * 13 + ["7777"] + ["0"] * 30)
-    fake_stat = tmp_path / "stat"
-    fake_stat.write_text(f"123 (my (weird) name) {fields}")
-
-    class FakePath:
-        def __init__(self, _):
-            pass
-
-        def read_text(self, encoding="utf-8"):
-            return fake_stat.read_text()
-
-    monkeypatch.setattr(terminal, "Path", FakePath)
-    assert terminal._comm(123) == "my (weird) name"
-    assert terminal.capture_identity(123).start_ticks == 7777

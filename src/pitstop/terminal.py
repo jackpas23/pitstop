@@ -13,8 +13,9 @@ Three proofs, in order:
    a child shell in a different window would happily claim it.
 2. **Liveness.** The CLI must still be running, still be the foreground process
    group of its terminal, and still be the same process it was when we started.
-   Process ids are reused; start ticks are not, so both are recorded and
-   re-checked.
+   Process ids are reused, so a start marker is recorded at bind time and
+   re-checked. Process facts come from `process.py`, which reads `/proc` on
+   Linux and `ps` on macOS.
 3. **Readiness.** The prompt must be visibly empty and idle. An agent mid-turn,
    a pane scrolled into copy mode, or a prompt with queued text all read as not
    ready, and not ready always means do nothing.
@@ -33,7 +34,8 @@ import re
 import subprocess
 import time
 from dataclasses import dataclass
-from pathlib import Path
+
+from .process import ProcessError, ancestry, read
 
 #: Claude Code's prompt glyph. Codex and friends use the same heavy angle.
 PROMPT_GLYPH = "\u276f"
@@ -42,8 +44,6 @@ TMUX_TIMEOUT = 2.0
 #: How long to wait for typed text to render before giving up without Enter.
 RENDER_TIMEOUT = 1.0
 POLL_INTERVAL = 0.025
-#: Process states that mean the CLI is not currently able to accept input.
-DEAD_STATES = frozenset({"T", "t", "Z", "X"})
 #: Substrings that mean the agent is mid-turn, whatever the cursor row says.
 BUSY_MARKERS = ("esc to interrupt", "esc to cancel")
 #: Executable names accepted as "an agent CLI". Extend via PITSTOP_AGENT_NAMES.
@@ -55,23 +55,15 @@ class TerminalError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class Identity:
-    """A process pinned to a specific incarnation, so pid reuse cannot fool us."""
-
-    pid: int
-    start_ticks: int
-
-
-@dataclass(frozen=True)
 class Owner:
     """The pane that is proven to host this agent session."""
 
     socket: str
     pane: str
     pane_pid: int
-    pane_start: int
+    pane_start: str
     cli_pid: int
-    cli_start: int
+    cli_start: str
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -89,9 +81,9 @@ class Owner:
             socket=str(payload["socket"]),
             pane=str(payload["pane"]),
             pane_pid=int(payload["pane_pid"]),
-            pane_start=int(payload["pane_start"]),
+            pane_start=str(payload["pane_start"]),
             cli_pid=int(payload["cli_pid"]),
-            cli_start=int(payload["cli_start"]),
+            cli_start=str(payload["cli_start"]),
         )
 
 
@@ -102,25 +94,9 @@ def agent_names() -> tuple[str, ...]:
     return tuple(name.strip() for name in override.split(",") if name.strip())
 
 
-def _stat_fields(pid: int) -> list[str]:
-    """Fields of /proc/pid/stat from `state` onward.
-
-    Split on the last ") " rather than whitespace: a process can be named
-    `(my (weird) name)` and every naive parser gets that wrong.
-    """
-    raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
-    return raw[raw.index("(") + 1 :].rsplit(") ", 1)[1].split()
-
-
-def _comm(pid: int) -> str:
-    raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
-    return raw[raw.index("(") + 1 :].rsplit(") ", 1)[0]
-
-
-def capture_identity(pid: int) -> Identity:
-    """Pin a pid to its start time, which is what makes reuse detectable."""
-    fields = _stat_fields(pid)
-    return Identity(pid=pid, start_ticks=int(fields[19]))
+def start_marker(pid: int) -> str:
+    """A string that identifies one incarnation of one pid, whatever reads it."""
+    return read(pid).start
 
 
 def tmux(owner: Owner | str, *args: str) -> str:
@@ -153,17 +129,12 @@ def discover_owner() -> Owner:
         raise TerminalError(f"tmux did not report a pid for pane {pane}: {error}") from error
 
     names = agent_names()
-    ancestors: set[int] = set()
-    cli_pid = 0
-    pid = os.getpid()
-    while pid > 1 and pid not in ancestors:
-        ancestors.add(pid)
-        try:
-            if not cli_pid and _comm(pid) in names:
-                cli_pid = pid
-            pid = int(_stat_fields(pid)[1])
-        except (OSError, ValueError, IndexError) as error:
-            raise TerminalError(f"could not walk the process tree at pid {pid}: {error}") from error
+    try:
+        chain = ancestry(os.getpid())
+    except ProcessError as error:
+        raise TerminalError(f"could not walk the process tree: {error}") from error
+    ancestors = {info.pid for info in chain}
+    cli_pid = next((info.pid for info in chain if info.comm in names), 0)
 
     if pane_pid not in ancestors:
         raise TerminalError(
@@ -180,33 +151,30 @@ def discover_owner() -> Owner:
         socket=socket,
         pane=pane,
         pane_pid=pane_pid,
-        pane_start=capture_identity(pane_pid).start_ticks,
+        pane_start=start_marker(pane_pid),
         cli_pid=cli_pid,
-        cli_start=capture_identity(cli_pid).start_ticks,
+        cli_start=start_marker(cli_pid),
     )
 
 
 def is_live(owner: Owner) -> bool:
     """True only if the exact CLI we bound to still owns the exact pane we bound to.
 
-    Checks, in one pass: the CLI is not stopped or a zombie; it is the
-    foreground process group of its terminal, which is what `pgrp == tpgid`
-    means and what tells us input will reach it rather than some child; the
-    pane still hosts the same pid; and neither process has been replaced by a
-    new one that happens to have reused the number.
+    Checks, in one pass: the CLI is not stopped or a zombie; it holds the
+    foreground process group of its terminal, which is what tells us input
+    reaches it rather than some child; the pane still hosts the same pid; and
+    neither process has been replaced by a new one that reused the number.
     """
     try:
-        fields = _stat_fields(owner.cli_pid)
-        pgrp, tpgid = fields[2], fields[5]
+        cli = read(owner.cli_pid)
         return bool(
-            fields[0] not in DEAD_STATES
-            and int(pgrp) > 0
-            and pgrp == tpgid
+            cli.alive
+            and cli.foreground
             and int(tmux(owner, "display-message", "-p", "-t", owner.pane, "#{pane_pid}")) == owner.pane_pid
-            and capture_identity(owner.pane_pid).start_ticks == owner.pane_start
-            and capture_identity(owner.cli_pid).start_ticks == owner.cli_start
+            and read(owner.pane_pid).start == owner.pane_start
+            and cli.start == owner.cli_start
         )
-    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+    except (ProcessError, OSError, ValueError, subprocess.SubprocessError):
         return False
 
 

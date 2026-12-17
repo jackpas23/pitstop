@@ -21,4 +21,6 @@ First release.
   `fail`, `status`, `list`, `reset`, `install`, `uninstall`, `doctor`.
 - Bulk loading from JSON, JSONL, or plain lines with `--prompt-template`.
 - Idempotent hook installer that preserves unrelated settings and hooks.
-- 132 tests, including real-tmux integration tests.
+- Portable process reader: `/proc` on Linux, `ps` on macOS, one record for
+  both. The two are cross-checked against each other on Linux.
+- 145 tests, including real-tmux integration tests.

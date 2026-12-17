@@ -61,13 +61,14 @@ def server():
                 ["tmux", "-S", socket, "display-message", "-p", "-t", pane, "#{pane_pid}"], text=True, timeout=5
             ).strip()
         )
+        marker = terminal.start_marker(pane_pid)
         owner = Owner(
             socket=socket,
             pane=pane,
             pane_pid=pane_pid,
-            pane_start=terminal.capture_identity(pane_pid).start_ticks,
+            pane_start=marker,
             cli_pid=pane_pid,
-            cli_start=terminal.capture_identity(pane_pid).start_ticks,
+            cli_start=marker,
         )
         # A prompt that looks like an agent's, and a clear screen to read it on.
         terminal.tmux(owner, "send-keys", "-t", pane, "-l", f"PS1='{GLYPH} '; clear")
@@ -145,7 +146,7 @@ def test_is_live_sees_a_replaced_pane_process(server: Owner) -> None:
         socket=server.socket,
         pane=server.pane,
         pane_pid=server.pane_pid,
-        pane_start=server.pane_start + 1,  # same pid, different incarnation
+        pane_start=server.pane_start + "-different",  # same pid, other incarnation
         cli_pid=server.cli_pid,
         cli_start=server.cli_start,
     )

@@ -54,11 +54,16 @@ an agent CLI must appear in that ancestry. Checking `TMUX_PANE` alone is not
 enough: it is inherited by every child process, so a shell the agent spawned in
 another window would claim the pane and pass.
 
-**Liveness.** The CLI must be running, must be the foreground process group of
-its terminal (`pgrp == tpgid`, which is what says input reaches it rather than
-some child), and must be the same process it was at bind time. Process ids get
-reused, so start ticks from `/proc/<pid>/stat` are recorded and re-checked;
-same pid with different start ticks is a different process wearing its number.
+**Liveness.** The CLI must be running, must hold the foreground process group
+of its terminal (which is what says input reaches it rather than some child),
+and must be the same process it was at bind time. Process ids get reused, so a
+start marker is recorded and re-checked: same pid with a different start is a
+different process wearing its number.
+
+Those facts come from `/proc/<pid>/stat` on Linux and from `ps` on macOS, which
+has no `/proc` at all. Both readers return the same record, and on Linux the
+`ps` reader is checked against `/proc` in the test suite, so the macOS path is
+exercised on every Linux run rather than only on the one macOS job.
 
 **Readiness.** The prompt must be visibly empty. The pane is captured, the
 cursor row is read, and anything ambiguous returns "no prompt" rather

@@ -182,6 +182,7 @@ ever want it.
 
 ## Requirements
 
+- Linux or macOS
 - Python 3.10+, no dependencies
 - tmux. The agent must run inside a pane, which is how `/clear` is driven
 - An agent CLI with hooks. Claude Code works out of the box; set
