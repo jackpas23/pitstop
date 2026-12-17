@@ -13,7 +13,7 @@ task fresh instead of dragging a summary of the last twenty behind it.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
 
-<img src="assets/demo.gif" alt="pitstop running a five-task queue in five steps: queue the work, the agent gets one brief, it records the outcome and stops, the context is cleared, the next task arrives fresh" width="880">
+<img src="https://raw.githubusercontent.com/recursor-srt/pitstop/main/assets/demo.gif" alt="pitstop running a five-task queue in five steps: queue the work, the agent gets one brief, it records the outcome and stops, the context is cleared, the next task arrives fresh" width="880">
 
 </div>
 
