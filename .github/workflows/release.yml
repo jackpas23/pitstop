@@ -50,7 +50,13 @@ jobs:
     # with owner jackpas23, repository pitstop, workflow release.yml and
     # environment pypi, then set the repository variable
     # PYPI_TRUSTED_PUBLISHING to true.
-    if: vars.PYPI_TRUSTED_PUBLISHING == 'true'
+    # Only a tag publishes. A manual run builds the current version of main,
+    # which is already on PyPI the moment it is released, so dispatching one
+    # could only ever fail with "File already exists". Making the manual run
+    # a build-and-verify instead keeps that red cross for things that are
+    # actually wrong, and `skip-existing` is deliberately not the answer:
+    # it would also swallow a genuine duplicate on a tag push.
+    if: github.event_name == 'push' && vars.PYPI_TRUSTED_PUBLISHING == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -66,11 +72,15 @@ jobs:
 
   publish-skipped:
     needs: build
-    if: vars.PYPI_TRUSTED_PUBLISHING != 'true'
+    if: github.event_name != 'push' || vars.PYPI_TRUSTED_PUBLISHING != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Say what was built and why nothing was published
         run: |
-          echo "::notice::Built and checked. Not published: trusted publishing is not enabled."
-          echo "Register the publisher on PyPI, then set the repository variable"
-          echo "PYPI_TRUSTED_PUBLISHING to true. See docs/releasing.md."
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "::notice::Built and checked. Nothing published: only a tag publishes."
+          else
+            echo "::notice::Built and checked. Not published: trusted publishing is not enabled."
+            echo "Register the publisher on PyPI, then set the repository variable"
+            echo "PYPI_TRUSTED_PUBLISHING to true. See docs/releasing.md."
+          fi
