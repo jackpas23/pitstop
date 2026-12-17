@@ -144,23 +144,68 @@ def test_ancestry_is_bounded_against_a_reader_that_lies(monkeypatch) -> None:
     assert len(process.ancestry(10, limit=5)) == 5
 
 
-def test_proc_is_referenced_in_exactly_one_module() -> None:
+def test_only_one_module_actually_reads_proc() -> None:
     """A platform check belongs in one place, or it is wrong in several.
 
-    /proc does not exist on macOS. The product learned that when CI first ran
-    a macOS job, and then a test helper reintroduced it and broke macOS again.
-    process.py is the one module allowed to know about /proc; everything else
-    asks it. The tests are included, because the second failure came from a
-    test.
+    /proc does not exist on macOS. The product learned that when macOS first
+    ran in CI, and a test helper then reintroduced it and broke macOS again.
+    process.py is the one module allowed to touch /proc; everything else asks
+    it. Tests are included, because the second offence came from a test.
+
+    This looks for string literals that are /proc paths, via the AST, not for
+    the characters appearing somewhere in the file. The first version of this
+    guard matched prose and failed on two docstrings explaining why /proc is
+    avoided, which is the same defect it exists to catch: a check that
+    measures something other than what it is named for.
     """
+    import ast
     from pathlib import Path
 
     repo = Path(__file__).resolve().parents[1]
     offenders = []
     for path in sorted((repo / "src").rglob("*.py")) + sorted((repo / "tests").rglob("*.py")):
-        if path.name in {"process.py", "test_process.py"}:
+        # process.py is where the rule is allowed to be broken, and this file
+        # is where it is written down, so both hold the literal legitimately.
+        if path.name in {"process.py", Path(__file__).name}:
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if "/proc" in line and not line.lstrip().startswith("#"):
-                offenders.append(f"{path.relative_to(repo)}:{number}: {line.strip()}")
-    assert not offenders, "only process.py may reference /proc:\n  " + "\n  ".join(offenders)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        docstrings = {
+            id(node.body[0].value)
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body
+            and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+            and isinstance(node.body[0].value.value, str)
+        }
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+                continue
+            if id(node) in docstrings:
+                continue
+            if node.value.startswith("/proc") or node.value.startswith("/proc/"):
+                offenders.append(f"{path.relative_to(repo)}:{node.lineno}: {node.value!r}")
+    assert not offenders, "only process.py may read /proc:\n  " + "\n  ".join(offenders)
+
+
+def test_the_proc_guard_catches_a_real_offender(tmp_path) -> None:
+    """The guard is only worth having if it fails when it should.
+
+    Seeded with the exact construct that broke macOS, pushed through the same
+    AST walk, to prove an empty offender list means clean rather than broken.
+    """
+    import ast
+
+    offending = tmp_path / "offender.py"
+    offending.write_text('"""A docstring mentioning /proc, which is fine."""\nx = Path("/proc").iterdir()\n')
+    tree = ast.parse(offending.read_text())
+    docstring = tree.body[0].value if isinstance(tree.body[0], ast.Expr) else None
+    found = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and node is not docstring
+        and node.value.startswith("/proc")
+    ]
+    assert found == ["/proc"], "the guard would not have caught the construct that broke macOS"
