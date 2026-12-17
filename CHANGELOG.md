@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-17
+
+No change to the tool. The 0.1.2 sdist shipped a test that fails on macOS,
+so anyone running the suite from source on a Mac saw a red suite for a
+problem that was not theirs.
+
+### Fixed
+- A test helper enumerated processes by walking `/proc`, which macOS does
+  not have. It uses `pgrep` now. The product itself had already moved that
+  knowledge into `process.py`; the helper reintroduced it.
+- A guard fails the suite if any module outside `process.py` reads a
+  `/proc` path. It parses the AST rather than searching for the characters,
+  because the first version matched docstrings explaining why `/proc` is
+  avoided, and it ships with a test proving it still catches the construct
+  that broke macOS.
+
 ## [0.1.2] - 2026-12-17
 
 No behaviour changes. The README on PyPI was missing the thing a reader
