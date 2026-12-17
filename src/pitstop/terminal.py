@@ -178,33 +178,30 @@ def is_live(owner: Owner) -> bool:
         return False
 
 
+def is_idle(owner: Owner) -> bool:
+    """The agent is at an empty prompt, waiting for a human."""
+    return readiness(owner)[0]
+
+
+def readiness(owner: Owner) -> tuple[bool, str]:
+    """Whether input can be sent, and if not, which check refused."""
+    ready, reason, _ = inspect(owner)
+    return ready, reason
+
+
 def prompt_text(owner: Owner) -> str | None:
-    """What is typed at the prompt right now, or None if there is no live prompt.
+    """The full text at the prompt right now, or None if there is no live prompt.
 
     None is the honest answer for every ambiguous pane: mid-turn, in copy mode,
     cursor somewhere unexpected. Callers treat None as "do nothing", so an
     unparseable screen can never be mistaken for an empty one.
+
+    This is the whole text, never the abbreviated form that goes in a reason
+    string. `send` compares what it typed against this to decide whether to
+    press Enter, so a truncated answer here means a long line is typed and
+    never submitted.
     """
-    try:
-        reply = tmux(owner, "display-message", "-p", "-t", owner.pane, "#{cursor_y}|#{pane_in_mode}")
-        cursor_raw, mode = reply.strip().split("|")
-        pane = tmux(owner, "capture-pane", "-p", "-t", owner.pane)
-    except (subprocess.SubprocessError, ValueError):
-        return None
-    lines = pane.splitlines()
-    lowered = pane.lower()
-    try:
-        cursor = int(cursor_raw)
-    except ValueError:
-        return None
-    if mode != "0" or not 0 <= cursor < len(lines):
-        return None
-    if any(marker in lowered for marker in BUSY_MARKERS):
-        return None
-    row = lines[cursor].strip()
-    if not row.startswith(PROMPT_GLYPH):
-        return None
-    return row[1:].lstrip()
+    return inspect(owner)[2]
 
 
 #: Why the pane is not ready, in the order the checks run. A caller that only
@@ -213,8 +210,11 @@ def prompt_text(owner: Owner) -> str | None:
 READY = "ready"
 
 
-def readiness(owner: Owner) -> tuple[bool, str]:
-    """Whether input can be sent, and if not, which check refused.
+def inspect(owner: Owner) -> tuple[bool, str, str | None]:
+    """Whether input can be sent, why not, and the text actually at the prompt.
+
+    One pass over the pane answers all three, because every caller needs a
+    different two of them and re-reading would let them disagree.
 
     The busy-marker check deliberately scans the whole visible pane rather than
     the cursor row. A real agent TUI redraws, so the marker is only on screen
@@ -232,32 +232,56 @@ def readiness(owner: Owner) -> tuple[bool, str]:
         cursor_raw, mode = reply.strip().split("|")
         pane = tmux(owner, "capture-pane", "-p", "-t", owner.pane)
     except (subprocess.SubprocessError, ValueError) as error:
-        return False, f"tmux did not answer: {error}"
+        return False, f"tmux did not answer: {error}", None
     if mode != "0":
-        return False, "the pane is in copy mode"
+        return False, "the pane is in copy mode", None
     try:
         cursor = int(cursor_raw)
     except ValueError:
-        return False, f"tmux reported a non-numeric cursor row ({cursor_raw!r})"
+        return False, f"tmux reported a non-numeric cursor row ({cursor_raw!r})", None
     lines = pane.splitlines()
     if not 0 <= cursor < len(lines):
-        return False, f"the cursor is outside the captured pane (row {cursor} of {len(lines)})"
+        return False, f"the cursor is outside the captured pane (row {cursor} of {len(lines)})", None
     lowered = pane.lower()
     for marker in BUSY_MARKERS:
         if marker in lowered:
-            return False, f"the pane shows {marker!r}, so the agent reads as mid-turn"
-    row = lines[cursor].strip()
-    if not row.startswith(PROMPT_GLYPH):
-        return False, "the cursor is not on a prompt row"
-    typed = row[1:].lstrip()
+            return False, f"the pane shows {marker!r}, so the agent reads as mid-turn", None
+    try:
+        column = int(tmux(owner, "display-message", "-p", "-t", owner.pane, "#{cursor_x}").strip())
+    except (subprocess.SubprocessError, ValueError) as error:
+        return False, f"tmux did not report a cursor column: {error}", None
+    typed = typed_text(lines[cursor], column)
+    if typed is None:
+        return False, "the cursor is not on a prompt row", None
     if typed:
-        return False, f"the prompt already holds text ({typed[:40]!r})"
-    return True, READY
+        return False, f"the prompt already holds text ({typed[:40]!r})", typed
+    return True, READY, ""
 
 
-def is_idle(owner: Owner) -> bool:
-    """The agent is at an empty prompt, waiting for a human."""
-    return readiness(owner)[0]
+def typed_text(row: str, column: int) -> str | None:
+    """What the human has actually typed at this prompt row, or None if it is not one.
+
+    Agents paint a hint into an empty input box, so "there are characters after
+    the glyph" does not mean "there is input". The cursor is the discriminator:
+    it sits immediately after the prompt prefix when the box is empty, and
+    after the last typed character when it is not. Measured against Claude
+    Code: an empty box with its hint showing reports column 2, and the same box
+    holding `hello` reports column 7.
+
+    One case this reads as empty that is not: text typed and then the cursor
+    sent back to the start with Home, left that way by a human. pitstop drives
+    unattended runs, and the alternative reading breaks it against every agent
+    that paints a hint, so this is the right way round.
+    """
+    glyph = row.find(PROMPT_GLYPH)
+    if glyph < 0:
+        return None
+    prefix = glyph + len(PROMPT_GLYPH)
+    while prefix < len(row) and row[prefix].isspace():
+        prefix += 1
+    if column <= prefix:
+        return ""
+    return row[prefix:column].strip()
 
 
 def send(owner: Owner, text: str) -> None:
