@@ -44,3 +44,13 @@ and forks. After the first deploy, changes to the page and preview on `main`
 redeploy automatically. Verify the canonical URL, sitemap and card image before
 linking to the site. If the Pages domain changes, update `site/index.html`,
 `site/sitemap.xml` and `tests/test_site.py` together.
+
+After deployment the workflow fetches the public page and every staged file
+and compares their contents. On the first attempt of a push, it also submits
+the canonical URL to [IndexNow](https://www.indexnow.org/documentation).
+The public verification value in `site/indexnow.txt` applies only to the
+`/pitstop/` prefix. A manual redeploy skips the notification.
+
+Check the Actions summary for the response. A 200 or 202 acknowledges the
+submission. Inclusion and ranking are up to the participating search engines.
+A failed notification produces a warning and leaves the deployment intact.

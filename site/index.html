@@ -114,6 +114,13 @@ claude</code></pre>
           A new brief gives Claude the current task and your standing instructions.
           The queue, notes and statuses stay in <code>.pitstop/run.json</code>.
           Check a stalled run or see which tasks were deferred from another shell.</p>
+        <h2>Can I just queue messages in Claude Code?</h2>
+        <p>Yes. If Claude is drafting an invitation, queue “add the dress code”
+          and it can use the draft already in the conversation. Claude Code can
+          even <a href="https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works">deliver a queued message during the same turn</a>.</p>
+        <p>For a separate job like checking receipts, Pitstop waits for a recorded
+          outcome, clears the conversation and loads the next brief. The invitation
+          stays in your saved notes. The receipt check gets its own context.</p>
         <h2>When should I use something else?</h2>
         <p>For an ongoing conversation, <code>/compact</code> preserves a summary.
           For parallel changes in separate Git worktrees, try <code>/batch</code>.

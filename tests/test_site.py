@@ -98,3 +98,15 @@ def test_browser_demo_matches_the_runnable_queue(page):
         assert (folder / task["file"]).is_file()
         assert row["data-prompt"] == task["prompt"]
         assert row["data-answer"] and row["data-answer"] not in task["prompt"]
+
+
+def test_indexnow_verification_file_is_public_and_scoped_to_the_site():
+    """Search engines must be able to retrieve the exact project verification value."""
+    import re
+
+    key = (SITE / "indexnow.txt").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"[a-zA-Z0-9-]{8,128}", key)
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    assert "site/indexnow.txt" in workflow
+    assert f"base={URL}" in workflow
+    assert "keyLocation=${base}indexnow.txt" in workflow
