@@ -1,14 +1,25 @@
 # When to clear Claude Code context between tasks
 
-Say you have 40 Python files to migrate. Will an edit to the first change
-how you tackle the last? That answer matters more than the size of the queue.
+## Can Pitstop replace `/compact`?
+
+If you know the decision and the next step, yes. Run `pitstop chat` and use
+`/pitstop Keep the approved price of $84. Read email.txt and draft the reply.`
+Pitstop skips reading the old conversation to summarize it. The new session
+gets your exact instruction. You can use it for the next step of the same
+project or an entirely different task.
+
+If you need Claude to infer which tradeoffs mattered, `/compact` keeps a
+summary. If the next step needs exact details, save a document and point
+the new session at it. Shared files and project instructions remain accessible.
+[Set up the slash command](install.md#start-fresh-without-a-queue).
 
 | Workflow | Where the next task starts | A good fit |
 | --- | --- | --- |
 | [Queued message](https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works) | The current conversation, sometimes in the same turn | A follow-up instruction that needs the existing context |
 | `/compact` | A summary of the current conversation | One problem that needs the decisions you've already made |
 | `/clear` | A fresh session with project memory | A manual switch to unrelated work |
-| Pitstop | The next brief from disk in the same tmux pane | Independent tasks you want to watch, pause or correct in order |
+| `/pitstop` | Your handoff text in a new session | An immediate switch without a queue or a summary request |
+| Pitstop queue | The next brief from disk in the same tmux pane | Independent tasks you want to watch, pause or correct in order |
 | `claude -p` in a loop | A new process per invocation | Scriptable jobs with well-defined inputs |
 | `/batch` | Separate worktrees | A large Git change that can run in parallel |
 | Subagents | Their own context, returning results to the parent | Research or review that feeds one conversation |

@@ -119,3 +119,4 @@ pre code { font-size: 14px; font-weight: 400 }
 .inputs input { display: block; margin: 4px 0; padding: 9px; font: 18px var(--mono); color: var(--ink); background: white; border: 1px solid #69786c; border-radius: 5px }
 .inputs span { font-size: 14px; font-weight: 400 }
 #difference { padding-top: 12px; border-top: 1px solid var(--line) }
+pre.note { white-space: pre-wrap; overflow-wrap: anywhere }

@@ -4,6 +4,19 @@ For independent work, Pitstop avoids carrying the previous chat forward
 and waiting for a summary at every switch. The new brief still takes tokens,
 and reading it takes time. Here is how to measure both sides.
 
+## What does `/pitstop` skip?
+
+We tested `pitstop chat` in a regular terminal and inside an existing tmux
+session. In the real Claude Code 2.1.352 UI connected to a scripted local
+Messages endpoint, we sent a normal request, two `/pitstop` instructions and
+a follow-up. The four main turns produced four requests to the test model.
+Each new conversation included the new handoff and excluded distinctive
+phrases from the earlier one. A regular follow-up kept the current context.
+
+There was no request to summarize the transcript. Claude may make other
+requests in the background. This tests the handoff protocol. To measure
+hosted model speed and token usage, follow the comparison steps below.
+
 ## How much text reaches the next task?
 
 We passed the [same six tasks](../examples/everyday/tasks.json) and the

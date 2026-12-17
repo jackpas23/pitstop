@@ -1,14 +1,15 @@
-# Pitstop · A task queue for Claude Code
+# Pitstop · Fresh context and task queues for Claude Code
 
-**Give Claude Code your to-do list once. Start every task with a fresh conversation.**
+**Skip the wait for `/compact` when you already know what comes next.**
 
-Compare quotes, summarize a meeting, check receipts, translate an invitation,
-draft a reply and review code. Pitstop saves the results and runs `/clear`
-between jobs. The receipt check never needs the meeting transcript.
+Start `pitstop chat` and type `/pitstop Read PLAN.md and draft the next section.`
+Pitstop clears the conversation and picks up from that one instruction.
+You skip the [request to read and summarize the old conversation](https://code.claude.com/docs/en/costs),
+which can save time and input tokens.
 
-**Save context and skip the wait for a summary.** When the next job is independent,
-you can avoid the [model request that `/compact` makes](https://code.claude.com/docs/en/costs).
-Your instructions and results stay on disk. Pitstop brings just the next brief into the conversation.
+**Have a whole to-do list?** Compare quotes, summarize a meeting, check receipts,
+translate an invitation, draft a reply and review code. Pitstop saves the
+results and runs `/clear` between jobs. Each starts with its own brief.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -24,19 +25,43 @@ The animation shows example answers. [Explore all six tasks in your browser](htt
 
 ## Quickstart
 
-Install on Linux or macOS with Python 3.10+. No third-party Python dependencies.
+Install on Linux or macOS with Python 3.10+. Use `uv tool install pitstop-queue`
+or `python3 -m pip install pitstop-queue` in a virtual environment.
+
+### One conversation · Use `/pitstop` instead of `/compact`
+
+With [Claude Code and tmux installed](docs/install.md), run this in your terminal.
 
 ```bash
-uv tool install pitstop-queue
+pitstop chat
+```
+
+Work as usual. When you want a fresh conversation, type this at the Claude Code prompt.
+
+```text
+/pitstop The venue is booked for Friday. Read guests.csv and draft an invitation.
+```
+
+Pitstop opens tmux if needed and loads the command for this session.
+No queue, configuration file or separate hook installation required. It waits
+for an idle prompt, clears the chat and gives Claude the note you wrote.
+Claude then continues with your usual permissions.
+
+**What should survive the switch?** Include those facts in the note or point
+to a saved file. Pitstop skips the summary step. Use `/compact` when you need
+Claude to recover decisions from the conversation itself. [How to choose](docs/alternatives.md).
+
+### A list of jobs · Try the six-task demo
+
+```bash
 pitstop demo
 cd pitstop-demo
 pitstop list
 ```
 
-Prefer pip? Run `python3 -m pip install pitstop-queue` in an active virtual
-environment instead of the first line. The demo creates a new folder with
-[six fictional files](examples/everyday/), local hooks and a ready queue.
-**No account, Git repository or model calls needed to try these steps.**
+The demo creates a new folder with [six fictional files](examples/everyday/),
+local hooks and a ready queue. **No account, Git repository or model calls
+needed to try these steps.**
 
 With [Claude Code and tmux installed](docs/install.md), start the queue.
 
@@ -100,7 +125,8 @@ or [reproduce the measurements](docs/benchmark.md).
 | Native queued message | Add a detail to the current request while Claude is working. |
 | `/compact` | Preserve earlier decisions while you keep working on one problem. |
 | Manual `/clear` | Switch topics once. You supply the next instructions. |
-| **Pitstop** | Switch repeatedly. Set the order once, reuse your rules, skip summary requests and keep a record of each outcome. |
+| **`/pitstop`** | Start fresh with one instruction or a pointer to your saved work. |
+| **Pitstop queue** | Switch repeatedly. Set the order once, reuse your rules, skip summary requests and keep a record of each outcome. |
 | `claude -p` in a loop | Run jobs from a script with no interactive terminal. |
 | `/batch` | Run independent code changes in parallel across Git worktrees. |
 
@@ -159,6 +185,7 @@ you move through the queue manually.
 
 | Command | What it does |
 |---|---|
+| `pitstop chat` | Open Claude Code with the session-only `/pitstop` command |
 | `pitstop demo` | Prepare six sample tasks in a new `pitstop-demo` folder |
 | `pitstop setup <file>` | Create local hooks and a queue from your own list. Use `--dry-run` to preview |
 | `pitstop run` | Launch Claude Code interactively and begin an idle queue |
@@ -183,6 +210,14 @@ when you want to add something to the current conversation. For example,
 ask Claude to make the invitation more formal while it writes the draft.
 For a separate job like checking receipts, Pitstop waits for a recorded
 outcome, clears the conversation and delivers the next brief from disk.
+
+### Can I replace `/compact` in an ongoing project?
+
+Yes, if you can write down the next step. Start Claude with `pitstop chat`.
+For example, use `/pitstop We picked Oak Print. Read quotes.csv and draft a purchase request.`
+Pitstop carries that note across the clear without asking a model to build a summary.
+It leaves Claude’s built-in `/compact` available. If the backstory matters,
+keep it in a file or compact the conversation.
 
 ### How do I stop Claude Code from auto-compacting?
 

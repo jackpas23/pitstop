@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.1.9] - 2026-12-17
 
 ### Added
+- `pitstop chat` loads `/pitstop` in Claude Code. Start fresh with one explicit
+  instruction and skip the compaction summary. No queue or persistent settings required.
 - `pitstop demo` sets up a six-task example with local hooks and fictional inputs.
 - `pitstop setup` accepts checklists, plain text, inline tasks, stdin, JSON and
   JSONL. Preview the result with `--dry-run`. Use `pitstop run` to launch Claude

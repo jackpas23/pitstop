@@ -10,6 +10,34 @@ For automatic handoffs, install [Claude Code](https://code.claude.com/docs/en/se
 and tmux. On macOS use `brew install tmux`. On Ubuntu or Debian use
 `sudo apt install tmux`. Check `tmux -V` and open `claude` once to sign in.
 
+## Start fresh without a queue
+
+Run `pitstop chat` from the directory where you work. This starts Claude Code
+in tmux and loads the bundled `/pitstop` command and two hooks for that session.
+Your project and user settings stay as they were. You can skip `pitstop install`.
+In the chat, enter a short instruction when you want to switch.
+
+```text
+/pitstop The client approved option B. Read the saved outline and write a short introduction.
+```
+
+Claude Code stops the current prompt locally. Pitstop waits until the pane
+is idle, sends `/clear` and checks that Claude has a new session ID. A
+session-start hook supplies the handoff text and Pitstop submits a fixed
+request to follow it. Your instruction is never typed into a shell.
+The temporary note is removed from Pitstop’s state at delivery.
+Claude Code can still retain session history according to its own settings.
+
+Use text only. Name files directly if you want Claude to read them again.
+Save important decisions first. This skips the summary request and starts
+new work, which uses your Claude account. It leaves `/compact` available
+for conversations where you want Claude to choose what to preserve.
+
+If the command is missing, start a new session with **`pitstop chat`**. Check `claude --version` and `pitstop --version`.
+This flow was tested with Claude Code 2.1.352. It needs local plugins and
+command hooks enabled. Wait for the handoff to finish before typing again.
+A running task queue has its own handoffs, so finish it first.
+
 ## Your first queue
 
 ```bash

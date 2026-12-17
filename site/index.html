@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pitstop – A Claude Code task queue with fresh context</title>
-  <meta name="description" content="Queue independent tasks in Claude Code. Save notes, automate /clear and skip unnecessary compaction. Try six tasks or estimate the context you can save.">
+  <title>Pitstop – Claude Code /compact alternative and task queue</title>
+  <meta name="description" content="Skip the wait for /compact in Claude Code. Give /pitstop one instruction for a fresh chat, or queue independent tasks with automatic clears and saved notes.">
   <link rel="canonical" href="https://jackpas23.github.io/pitstop/">
   <link rel="icon" href="flag.svg" type="image/svg+xml">
   <meta name="theme-color" content="#faf9f2">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pitstop – A task queue for Claude Code">
+  <meta property="og:title" content="Pitstop – Fresh context and task queues for Claude Code">
   <meta property="og:description" content="Six tasks, five automatic clears. Compare quotes, check expenses and draft a reply without carrying the previous conversation along.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="Pitstop's Claude Code queue with quotes, meetings, expenses, translation, email and code review.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pitstop – A task queue for Claude Code">
+  <meta name="twitter:title" content="Pitstop – Fresh context and task queues for Claude Code">
   <meta name="twitter:description" content="From meeting notes to expense checks, give every task a fresh context in Claude Code.">
   <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta name="twitter:image:alt" content="Pitstop demo with six tasks, from comparing quotes to reviewing code.">
@@ -27,7 +27,7 @@
       "@type": "SoftwareSourceCode",
       "name": "Pitstop",
       "alternateName": "pitstop-queue",
-      "description": "A task queue for Claude Code that clears context between independent tasks.",
+      "description": "Start a fresh Claude Code conversation from a short instruction or queue independent tasks with automatic context clearing.",
       "url": "https://jackpas23.github.io/pitstop/",
       "codeRepository": "https://github.com/jackpas23/pitstop",
       "programmingLanguage": "Python",
@@ -83,13 +83,25 @@
     </section>
     <section class="guide" id="setup">
       <div class="wrap">
+        <h2 id="compact">Skip the wait for <code>/compact</code></h2>
+        <p>Already know the next step? Give Claude that instruction in a fresh conversation.
+          You can skip the model request that reads and summarizes the old chat. No queue required.</p>
+        <p>Install with <code>uv tool install pitstop-queue</code> or the pip command above in an active virtual environment.
+          With Claude Code and tmux installed, run <code>pitstop chat</code> in your terminal.
+          When it’s time to switch, type this in Claude Code.</p>
+        <pre class="note"><code>/pitstop We chose Oak Print at $84. Read email.txt and draft the order.</code></pre>
+        <p>Pitstop runs <code>/clear</code> and passes your note into the new session.
+          It loads the command for this session only. No settings to edit.
+          Save any details you want to keep, or use <code>/compact</code> when you need
+          Claude to decide what to carry forward.</p>
+        <p><a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#start-fresh-without-a-queue">Set up the slash command ↗</a></p>
         <h2>Run the six tasks above</h2>
-        <p>Install Pitstop with <code>uv tool install pitstop-queue</code> or use the pip command above in an active Python environment. Try the sample in any folder. You don’t need Git.</p>
+        <p>For a whole list of jobs, try the sample in any folder. You don’t need Git.</p>
         <pre><code>pitstop demo
 cd pitstop-demo
 pitstop list</code></pre>
         <p>You now have the six fictional files, a queue and local hooks. So far, you haven’t used a single model token.
-          To start the work, install tmux and sign in to Claude Code, then run <code>pitstop run</code>.
+          To start the work, sign in to Claude Code and run <code>pitstop run</code>.
           Pitstop opens Claude in tmux. Review any permission requests as usual.</p>
         <p><a href="https://github.com/jackpas23/pitstop/tree/main/examples/everyday">Inspect the sample files ↗</a>
           &nbsp; · &nbsp; <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md">Full setup guide ↗</a></p>
