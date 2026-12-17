@@ -277,7 +277,7 @@ def test_a_full_three_task_run_settles_everything(root: Path, monkeypatch: pytes
     """The whole product in one test: three tasks, three laps, nothing left open."""
     sent: list[str] = []
     monkeypatch.setattr(machine, "is_live", lambda owner: True)
-    monkeypatch.setattr(machine, "is_idle", lambda owner: True)
+    monkeypatch.setattr(machine, "readiness", lambda owner: (True, "ready"))
     monkeypatch.setattr(machine, "send", lambda owner, text: sent.append(text))
 
     run_cli("--root", str(root), "init")

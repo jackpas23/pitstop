@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from . import queue, state
-from .terminal import Owner, TerminalError, discover_owner, is_idle, is_live, send
+from .terminal import Owner, TerminalError, discover_owner, is_live, readiness, send
 
 IDLE = "idle"
 RUNNING = "running"
@@ -48,6 +48,10 @@ ACTIONABLE = frozenset({PREPARED, RESUME_PENDING})
 CLEAR_COMMAND = "/clear"
 #: Keep the tail bounded; this is a debugging aid, not an audit log.
 HISTORY_LIMIT = 200
+#: After this long in one actionable phase, a run is stalled rather than busy,
+#: and `pitstop status` says so. A real turn can legitimately run for minutes,
+#: so this is generous: it exists to catch a wedge, not to police slow work.
+STALL_SECONDS = 600.0
 
 
 def _now() -> float:
@@ -134,7 +138,36 @@ def _try_send(run: dict[str, Any], owner: Owner, text: str) -> bool:
         run["last_terminal_error"] = str(error)
         return False
     run.pop("last_terminal_error", None)
+    _clear_waiting(run)
     return True
+
+
+def _waiting(run: dict[str, Any], reason: str) -> None:
+    """Note why this phase could not act, keeping the first time it happened.
+
+    The timestamp is what separates "the agent is mid-turn" from "this run has
+    been wedged since Tuesday", and those look identical in a single sample.
+    """
+    if run.get("waiting_reason") != reason:
+        run["waiting_reason"] = reason
+        run["waiting_since"] = _now()
+
+
+def _clear_waiting(run: dict[str, Any]) -> None:
+    run.pop("waiting_reason", None)
+    run.pop("waiting_since", None)
+
+
+def stalled_for(run: dict[str, Any]) -> float:
+    """Seconds this run has been unable to act, or 0.0 if it can."""
+    since = run.get("waiting_since")
+    if run.get("phase") not in ACTIONABLE or not isinstance(since, (int, float)):
+        return 0.0
+    return max(0.0, _now() - float(since))
+
+
+def is_stalled(run: dict[str, Any]) -> bool:
+    return stalled_for(run) >= STALL_SECONDS
 
 
 def act(run: dict[str, Any], *, session_id: str = "") -> str:
@@ -160,10 +193,17 @@ def act(run: dict[str, Any], *, session_id: str = "") -> str:
             _record(run, "cleared", f"{previous[:8] or '-'} -> {session_id[:8]}")
 
     owner = _owner(run)
-    if owner is None or not is_live(owner):
+    if owner is None:
+        _waiting(run, "this run is not bound to a pane; run `pitstop reset`")
         return phase
-    if not is_idle(owner):
+    if not is_live(owner):
+        _waiting(run, "the bound agent session is not live")
         return phase
+    ready, reason = readiness(owner)
+    if not ready:
+        _waiting(run, reason)
+        return phase
+    _clear_waiting(run)
 
     if phase == PREPARED:
         if _try_send(run, owner, CLEAR_COMMAND):
@@ -192,6 +232,7 @@ def reset(run: dict[str, Any], *, phase: str = RUNNING) -> str:
     """Clear an error and put the run back in a phase a human chose."""
     run["phase"] = phase
     run.pop("last_terminal_error", None)
+    _clear_waiting(run)
     _mint(run)
     _record(run, "reset", phase)
     return phase

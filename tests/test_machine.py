@@ -21,7 +21,11 @@ class FakeTerminal:
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> FakeTerminal:
         monkeypatch.setattr(machine, "is_live", lambda owner: self.live)
-        monkeypatch.setattr(machine, "is_idle", lambda owner: self.idle)
+        monkeypatch.setattr(
+            machine,
+            "readiness",
+            lambda owner: (True, "ready") if self.idle else (False, "the pane shows a busy marker"),
+        )
         monkeypatch.setattr(machine, "send", self._send)
         return self
 
@@ -226,3 +230,89 @@ def test_settling_with_no_current_task_is_refused() -> None:
     run = queue.new_run()
     with pytest.raises(queue.QueueError, match="no current task"):
         machine.settle_current(run, queue.DONE)
+
+
+def test_a_busy_pane_records_why_it_could_not_act(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    assert "busy marker" in run["waiting_reason"]
+    assert run["waiting_since"] > 0
+
+
+def test_a_successful_send_clears_the_waiting_note(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    assert "waiting_reason" in run
+    terminal.idle = True
+    machine.act(run)
+    assert "waiting_reason" not in run
+    assert terminal.sent == ["/clear"]
+
+
+def test_the_waiting_timestamp_survives_an_unchanged_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A wedge is measured from when it started, not from the last poll."""
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    first = run["waiting_since"]
+    for _ in range(3):
+        machine.act(run)
+    assert run["waiting_since"] == first
+
+
+def test_a_new_reason_restarts_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    first = run["waiting_since"]
+    terminal.live = False
+    machine.act(run)
+    assert run["waiting_reason"] != "the pane shows a busy marker"
+    assert run["waiting_since"] >= first
+
+
+def test_a_brief_wait_is_not_a_stall(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    assert machine.stalled_for(run) < 1.0
+    assert not machine.is_stalled(run)
+
+
+def test_a_long_wait_in_an_actionable_phase_is_a_stall(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    run["waiting_since"] = run["waiting_since"] - machine.STALL_SECONDS - 1
+    assert machine.is_stalled(run)
+    assert machine.stalled_for(run) > machine.STALL_SECONDS
+
+
+def test_a_run_that_is_not_waiting_on_anything_never_reads_as_stalled() -> None:
+    run = make_run()
+    assert machine.stalled_for(run) == 0.0
+    assert not machine.is_stalled(run)
+
+
+def test_an_unbound_run_says_so_rather_than_failing_silently(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeTerminal().install(monkeypatch)
+    run = make_run()
+    del run["owner"]
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    assert "not bound to a pane" in run["waiting_reason"]

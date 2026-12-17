@@ -18,7 +18,7 @@ from typing import Any
 
 from . import __version__, machine, queue, state
 from . import install as installer
-from .terminal import TerminalError, discover_owner, is_live, prompt_text
+from .terminal import TerminalError, discover_owner, is_live, readiness
 
 GREEN, YELLOW, RED, DIM, BOLD, OFF = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[1m", "\033[0m"
 
@@ -215,6 +215,9 @@ def cmd_status(args: argparse.Namespace) -> int:
     if getattr(args, "json", False):
         overview["last_terminal_error"] = run.get("last_terminal_error")
         overview["last_hook_error"] = run.get("last_hook_error")
+        overview["waiting_reason"] = run.get("waiting_reason")
+        overview["waiting_seconds"] = round(machine.stalled_for(run), 1)
+        overview["stalled"] = machine.is_stalled(run)
         print(json.dumps(overview, indent=2, sort_keys=True))
         return 0
     tty = sys.stdout.isatty()
@@ -230,10 +233,27 @@ def cmd_status(args: argparse.Namespace) -> int:
     task = queue.current(run)
     if task:
         print(f"\n{_colour(tty, BOLD, 'current')}  {task['id']}  {task['title']}")
+
+    waiting = machine.stalled_for(run)
+    if waiting:
+        reason = run.get("waiting_reason", "unknown")
+        colour, label = (RED, "stalled") if machine.is_stalled(run) else (DIM, "waiting")
+        print(f"\n{_colour(tty, colour, label)} {_duration(waiting)}: {reason}")
+        if machine.is_stalled(run):
+            print("  nothing has been sent for a while. `pitstop doctor` checks each")
+            print("  precondition; `pitstop reset` re-arms once the pane is usable.")
     for key, label in (("last_terminal_error", "terminal"), ("last_hook_error", "hook")):
         if run.get(key):
             print(f"\n{_colour(tty, YELLOW, label + ' error')}: {run[key]}")
     return 0
+
+
+def _duration(seconds: float) -> str:
+    if seconds < 90:
+        return f"{seconds:.0f}s"
+    if seconds < 5400:
+        return f"{seconds / 60:.0f}m"
+    return f"{seconds / 3600:.1f}h"
 
 
 def _phase_label(tty: bool, phase: str) -> str:
@@ -304,14 +324,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         owner = discover_owner()
         checks.append(("tmux pane owns this agent", True, f"pane {owner.pane}, cli pid {owner.cli_pid}"))
         checks.append(("agent process is live", is_live(owner), f"pid {owner.cli_pid}"))
-        text = prompt_text(owner)
-        checks.append(
-            (
-                "prompt is readable",
-                text is not None,
-                "idle and empty" if text == "" else f"{text!r}" if text else "busy or not a prompt",
-            ),
-        )
+        ready, reason = readiness(owner)
+        checks.append(("prompt is ready for input", ready, "idle and empty" if ready else reason))
     except TerminalError as error:
         checks.append(("tmux pane owns this agent", False, str(error)))
 
@@ -325,6 +339,16 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         try:
             run = state.read(root)
             checks.append(("run file readable", True, f"phase {run['phase']}, {len(run['tasks'])} tasks"))
+            waiting = machine.stalled_for(run)
+            checks.append(
+                (
+                    "run is making progress",
+                    not machine.is_stalled(run),
+                    f"waiting {_duration(waiting)}: {run.get('waiting_reason')}"
+                    if waiting
+                    else "not waiting on the pane",
+                )
+            )
         except state.StateError as error:
             checks.append(("run file readable", False, str(error)))
 

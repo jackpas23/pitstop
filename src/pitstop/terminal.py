@@ -207,9 +207,57 @@ def prompt_text(owner: Owner) -> str | None:
     return row[1:].lstrip()
 
 
+#: Why the pane is not ready, in the order the checks run. A caller that only
+#: wants a yes or no uses `is_idle`; `doctor` and `status` want the reason,
+#: because the one failure mode users cannot debug is a stall with no cause.
+READY = "ready"
+
+
+def readiness(owner: Owner) -> tuple[bool, str]:
+    """Whether input can be sent, and if not, which check refused.
+
+    The busy-marker check deliberately scans the whole visible pane rather than
+    the cursor row. A real agent TUI redraws, so the marker is only on screen
+    while a turn runs; but if some task output leaves that string in the pane,
+    this reads busy forever and the run stalls.
+
+    That is the direction to fail in. Over-detecting busy stalls a run, which
+    is visible in `pitstop status` and fixed by a keypress. Under-detecting it
+    types into a working agent, and a `/clear` landing mid-task is not
+    recoverable. So the check stays wide, and the cost of it staying wide is
+    paid down by naming the reason everywhere a human looks.
+    """
+    try:
+        reply = tmux(owner, "display-message", "-p", "-t", owner.pane, "#{cursor_y}|#{pane_in_mode}")
+        cursor_raw, mode = reply.strip().split("|")
+        pane = tmux(owner, "capture-pane", "-p", "-t", owner.pane)
+    except (subprocess.SubprocessError, ValueError) as error:
+        return False, f"tmux did not answer: {error}"
+    if mode != "0":
+        return False, "the pane is in copy mode"
+    try:
+        cursor = int(cursor_raw)
+    except ValueError:
+        return False, f"tmux reported a non-numeric cursor row ({cursor_raw!r})"
+    lines = pane.splitlines()
+    if not 0 <= cursor < len(lines):
+        return False, f"the cursor is outside the captured pane (row {cursor} of {len(lines)})"
+    lowered = pane.lower()
+    for marker in BUSY_MARKERS:
+        if marker in lowered:
+            return False, f"the pane shows {marker!r}, so the agent reads as mid-turn"
+    row = lines[cursor].strip()
+    if not row.startswith(PROMPT_GLYPH):
+        return False, "the cursor is not on a prompt row"
+    typed = row[1:].lstrip()
+    if typed:
+        return False, f"the prompt already holds text ({typed[:40]!r})"
+    return True, READY
+
+
 def is_idle(owner: Owner) -> bool:
     """The agent is at an empty prompt, waiting for a human."""
-    return prompt_text(owner) == ""
+    return readiness(owner)[0]
 
 
 def send(owner: Owner, text: str) -> None:
