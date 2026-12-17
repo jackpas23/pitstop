@@ -40,7 +40,8 @@ def session(tmp_path, monkeypatch, capsys):
     return emit, project, private
 
 
-def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatch):
+@pytest.mark.parametrize("launcher", [None, "ccode"])
+def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatch, launcher):
     monkeypatch.setenv("TMUX", "tmux,1,0")
     monkeypatch.setattr(shutil, "which", lambda name: "/bin/" + name)
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
@@ -48,10 +49,13 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
     directories = []
 
     def launch(command, cwd, check):
-        assert command[0] == "/bin/claude" and cwd == root
+        assert command[0] == "/bin/" + (launcher or "claude") and cwd == root
+        # Wrappers such as ccode own --settings and reject an override.
+        assert "--settings" not in command
         plugin = Path(command[command.index("--plugin-dir") + 1])
+        assert plugin.name == "pitstop"
         assert (plugin / "skills" / "pitstop" / "SKILL.md").is_file()
-        hooks = json.loads(command[command.index("--settings") + 1])["hooks"]
+        hooks = json.loads((plugin / "hooks" / "hooks.json").read_text())["hooks"]
         assert set(hooks) == {"SessionStart", "UserPromptSubmit"}
         for group in hooks.values():
             args = shlex.split(group[0]["hooks"][0]["command"])
@@ -59,12 +63,36 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
             folder = Path(args[-1])
             directories.append(folder)
             assert folder.is_dir() and folder != root
+            assert plugin.parent == folder
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(subprocess, "run", launch)
-    assert cli.main(["--root", str(root), "chat"]) == 0
+    options = ["--launcher", launcher] if launcher else []
+    assert cli.main(["--root", str(root), "chat", *options]) == 0
     assert len(set(directories)) == 1 and not directories[0].exists()
     assert not list(root.iterdir())
+
+
+def test_missing_launcher_reports_the_executable_without_running_a_shell(root, capsys):
+    assert cli.main(["--root", str(root), "chat", "--launcher", "no-such-launcher --flag"]) == 1
+    assert "no-such-launcher --flag" in capsys.readouterr().err
+    assert not list(root.iterdir())
+
+
+def test_relative_launcher_resolves_before_switching_to_project(root, monkeypatch):
+    monkeypatch.chdir(root)
+    monkeypatch.setenv("TMUX", "tmux,1,0")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    project = root / "separate project"
+    project.mkdir()
+    launcher = root / "my launcher"
+    launcher.write_text('#!/bin/sh\ntest -f "$2/hooks/hooks.json" && test -f "$2/skills/pitstop/SKILL.md"\n')
+    launcher.chmod(0o700)
+    (root / "tmux").symlink_to(launcher)
+    monkeypatch.setenv("PATH", str(root))
+    assert cli.main(["--root", str(project), "chat", "--launcher", "./my launcher"]) == 0
+    assert not list(project.iterdir())
 
 
 def test_one_handoff_requires_a_new_clear_and_delivers_only_the_note_once(session, monkeypatch, no_detached_waiters):

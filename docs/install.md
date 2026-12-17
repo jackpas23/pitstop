@@ -38,6 +38,23 @@ This flow was tested with Claude Code 2.1.352. It needs local plugins and
 command hooks enabled. Wait for the handoff to finish before typing again.
 A running task queue has its own handoffs, so finish it first.
 
+## Use your usual Claude Code launcher
+
+Both commands start `claude` by default. If you normally run a wrapper
+such as `ccode`, pass its executable name or path.
+
+```bash
+pitstop chat --launcher ccode
+pitstop run --launcher ccode  # after preparing a queue
+```
+
+The launcher must be an executable that forwards arguments to Claude Code.
+If you use a shell alias or function, pass the executable it calls or put
+its options in a wrapper script. Pitstop runs the program directly. For
+chat, it passes `--plugin-dir` and leaves `--settings` to your launcher.
+For queues, it passes the initial prompt. Keep `pitstop` on the launcher's
+`PATH` so Claude Code can run the hooks.
+
 ## Your first queue
 
 ```bash

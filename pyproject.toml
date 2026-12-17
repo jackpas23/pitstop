@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.1.9"
+version = "0.1.10"
 description = "Skip unnecessary compaction in Claude Code. Start fresh with /pitstop or queue a to-do list with automatic /clear, hooks, tmux and local notes."
 dynamic = ["readme"]
 requires-python = ">=3.10"

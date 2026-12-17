@@ -47,6 +47,9 @@ No queue, configuration file or separate hook installation required. It waits
 for an idle prompt, clears the chat and gives Claude the note you wrote.
 Claude then continues with your usual permissions.
 
+If you start Claude Code with a wrapper such as `ccode`, use
+`pitstop chat --launcher ccode`. [Launcher setup](docs/install.md#use-your-usual-claude-code-launcher)
+
 **What should survive the switch?** Include those facts in the note or point
 to a saved file. Pitstop skips the summary step. Use `/compact` when you need
 Claude to recover decisions from the conversation itself. [How to choose](docs/alternatives.md).
@@ -108,6 +111,11 @@ Setup creates local hooks and a new queue. It leaves an existing run intact.
 [Customize a queue](docs/install.md#customize-a-queue) · [Add hooks to an existing setup](docs/install.md#wiring-the-hook) · [More recipes](examples/)
 
 ## How much context does Pitstop save?
+
+**How long does a switch take?** In [two live comparisons](docs/benchmark.md#live-task-switches)
+after reading a CSV, Claude answered an unrelated question in about **4 seconds**
+with `/pitstop` and **30–39 seconds** with `/compact` followed by the question.
+The question needed no earlier context. Timings vary with the conversation and model.
 
 **Six tasks, five automatic clears, six saved notes.** Pitstop keeps prior
 answers out of the next brief. In a [regression test](tests/test_machine.py),

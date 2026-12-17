@@ -4,6 +4,51 @@ For independent work, Pitstop avoids carrying the previous chat forward
 and waiting for a summary at every switch. The new brief still takes tokens,
 and reading it takes time. Here is how to measure both sides.
 
+## Live task switches
+
+We timed two pairs of independent tasks on December 17, 2026 using
+Pitstop 0.1.10 and a hosted model in Claude Code 2.1.352. Each trial
+started in a fresh `pitstop chat --launcher ccode` session on Linux.
+Claude read the same 120-order CSV and reported the last order and amount.
+We then switched to a question that needed none of the order history.
+
+| Order of trials | `/pitstop` through answer | `/compact` then question through answer |
+| --- | ---: | ---: |
+| `/compact` first | 3.97 s | 29.90 s |
+| `/pitstop` first | 3.93 s | 39.16 s |
+
+We started the timer on Enter and stopped at the first visible correct
+answer, sampling the tmux pane about every 0.08 seconds. The question was
+`New task. No tools. What is 19 plus 26? Reply with the number only.`
+With `/pitstop` we included it on the command line. With `/compact` we
+submitted it as soon as the summary finished, allowing 0.55 seconds
+between inserting the text and pressing Enter. All four answers were `45`.
+
+This small example illustrates the cost of waiting for a summary you can
+skip. If you need earlier decisions, the summary does useful work that
+Pitstop leaves to you. Model latency, history, caching and hooks vary.
+We didn't measure token or billing differences in these trials.
+
+<details>
+<summary>Recreate the input in an empty folder</summary>
+
+```python
+from pathlib import Path
+
+cities = ["Portland", "St Louis", "Chicago"]
+with Path("orders.csv").open("x", encoding="utf-8") as orders:
+    orders.write("order,city,amount_usd,boxes,status\n")
+    for i in range(1, 121):
+        orders.write(f"ORD-{i:04d},{cities[i % 3]},{10 + (29 * i) % 199},{i % 5 + 1},pending\n")
+```
+
+In each fresh chat, send `Use Read once to read the entire orders.csv file.
+Reply with just the last order ID and its dollar amount. Do not change files
+or use other tools.` Check for `ORD-0120` and `$107` before timing the switch.
+Use the same launcher and model settings for both paths.
+
+</details>
+
 ## What does `/pitstop` skip?
 
 We tested `pitstop chat` in a regular terminal and inside an existing tmux
@@ -58,6 +103,11 @@ acknowledgement and the next prompt being submitted. It ends **before**
 Claude fetches the new brief. A slow final response or a busy pane can
 increase the time. Pitstop uses completed pairs of events from the last
 200 history entries and discards incomplete or manually reset intervals.
+
+Running `pitstop run --launcher ccode` with the hosted model and
+[six sample tasks](../examples/everyday/) produced six saved answers in
+six distinct sessions. The median of five automatic handoffs was **3.80
+seconds**. All six source files stayed byte-for-byte identical.
 
 For example, a local test of the six tasks in an 80-column tmux pane
 recorded a median of **0.192 seconds over five handoffs**. It used the real
