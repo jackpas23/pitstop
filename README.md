@@ -65,7 +65,9 @@ Around task six the context window fills. Auto-compact fires. The agent stops
 for [30 to 60 seconds](https://github.com/anthropics/claude-code/issues/32691)
 while a model reads the entire conversation and writes a summary of it. Then it
 carries on, with a summary that
-[dropped the constraint you set at task one](https://github.com/anthropics/claude-code/issues/29890).
+[dropped something you said earlier](https://github.com/anthropics/claude-code/issues/29890).
+Instructions in `CLAUDE.md` survive, because it is re-read from disk. What you
+said in the conversation is only in the summary now.
 
 By task fifteen it is redoing work it already finished, because the record of
 having finished it was in the part of the transcript that got summarised away.
@@ -128,21 +130,53 @@ context on its own. The refusal is what makes the instruction true.
 If you run outside tmux there is nothing to deliver a clear, so the brief is
 served normally and you clear between tasks yourself.
 
+## Doesn't `/batch` already do this?
+
+Partly. Claude Code ships five ways to work on several tasks at once, and
+`/batch` on top of them, so the overlap is real and worth being straight
+about.
+
+They all **fan work out**: a subagent, a background session, a worktree, the
+cloud. The work happens elsewhere and a summary comes back. pitstop does the
+opposite, keeping the work in your session one task at a time and throwing
+away the *context* between tasks. It is the only option that fixes the
+conversation you are sitting in.
+
+Three consequences, each from Anthropic's own documentation:
+
+**Delegation moves the problem rather than removing it.** A subagent
+"returns only the summary", and those summaries land in your conversation:
+"Running many subagents that each return detailed results can consume
+significant context." Forty subagents is forty summaries in the main thread,
+which then compacts.
+
+**You cannot steer a subagent mid-task.** The docs list "the task needs
+frequent back-and-forth or iterative refinement" as a poor fit for them
+outright. pitstop's work happens in your session, so correcting it is typing.
+
+**The idea is Anthropic's.** Their cost guide recommends it by hand, and says
+why: "Clear between tasks ... Stale context wastes tokens on every subsequent
+message", and "`/compact` reads the conversation it summarizes, so compacting
+a large context is itself a large request. When you want a fresh start
+instead of continuity, `/clear` costs nothing." pitstop automates that for a
+queue and makes it survive a crash.
+
+For hundreds of tasks you do not want to watch, use `/batch` or a dynamic
+workflow; they will finish sooner. [alternatives.md](docs/alternatives.md)
+compares all of them, including `claude -p` in a shell loop, and says where
+pitstop is the wrong tool.
+
 ## Why a pointer and not a summary
 
-This is the whole design, so it is worth being explicit.
-
 A summary is a lossy encoding of the past chosen by a model under time
-pressure. You cannot tell what it dropped, and you find out it dropped the
-wrong thing several tasks later, when the agent does something you had already
-told it not to do.
+pressure. You cannot tell what it dropped, and you find out several tasks
+later when the agent does something you had already ruled out.
 
-A pointer is not an encoding of anything. The brief is regenerated from the run
-file at the moment the agent reads it, which means it is always current, always
-complete, and always exactly what you wrote. Change the briefing mid-run and
-every subsequent task sees the new one. Nothing decays.
+A pointer encodes nothing. The brief is regenerated from the run file at the
+moment the agent reads it, so it is always current and always exactly what you
+wrote. Change the briefing mid-run and every later task sees the new one.
 
-The cost of this is a real constraint, stated plainly: **your tasks have to be
+The cost is a real constraint, stated plainly: **your tasks have to be
 independent.** If task 12 needs something task 11 discovered, write it to disk
 in task 11. The queue is not a conversation and will not pretend to be one.
 
@@ -151,29 +185,25 @@ in task 11. The queue is not a conversation and will not pretend to be one.
 A tool that types into a terminal has to be paranoid, so:
 
 - **It will not type into a pane it cannot prove it owns.** The pane process
-  must be an ancestor of the agent process. An inherited `TMUX_PANE` from a
-  process in another window fails this check and nothing is sent.
+  must be an ancestor of the agent process. An inherited `TMUX_PANE` from
+  another window fails this and nothing is sent.
 - **It will not type while the agent is working.** Mid-turn, copy mode, or a
-  prompt with text already in it all read as not-ready, and not-ready always
-  means do nothing and try again later.
+  prompt with text in it all read as not-ready, and not-ready means do nothing
+  and try again.
 - **It will never submit a half-typed line.** Text is typed, the pane is polled
-  until that exact string renders at the prompt, and only then is Enter sent. A
-  timeout leaves a visible, editable line and no keypress.
-- **It will not advance on a turn ending.** The cursor moves when a task's
-  outcome is *recorded*. An agent that stops without settling its task leaves
-  the run exactly where it was, because a task whose outcome was never written
-  down is indistinguishable from one that never ran.
-- **It will not guess at an uncertain transition.** Anything ambiguous stays on
-  disk in the phase it was in. A stalled run is visible in `pitstop status`; a
-  context cleared mid-task is not recoverable.
-- **It will not hand out work while a clear is owed.** A settled task puts the
-  run in a state where the next brief is withheld, so a queue cannot be run
+  until that exact string renders, and only then is Enter sent. A timeout
+  leaves a visible, editable line and no keypress.
+- **It will not advance on a turn ending.** The cursor moves when an outcome is
+  *recorded*, because a task whose outcome was never written down cannot be
+  told from one that never ran.
+- **It will not hand out work while a clear is owed**, so a queue cannot be run
   start to finish inside one context.
-- **It will not break your agent.** Every hook failure exits 0 and records
-  itself in the run file. pitstop stalling must never stop you working.
-- **It will not stall silently.** A run that cannot act records why and when,
-  and both `pitstop status` and `pitstop doctor` report it with the command
-  that clears it.
+- **It will not guess at an uncertain transition.** Anything ambiguous stays on
+  disk. A stalled run is visible in `pitstop status`; a context cleared
+  mid-task is not recoverable.
+- **It will not break your agent, or stall silently.** Every hook failure exits
+  0 and records itself, and a run that cannot act reports why, for how long,
+  and the command that clears it.
 
 ## Commands
 
@@ -206,15 +236,17 @@ Everything the agent touches also takes `--json`.
 - [How it works](docs/how-it-works.md): the lap, the phase machine, the proofs
 - [Installing](docs/install.md): hooks, scopes, other harnesses
 - [Measuring it yourself](docs/benchmark.md): how to measure the difference on your own queue
+- [Alternatives](docs/alternatives.md): `/batch`, subagents, workflows, `claude -p`,
+  and when each of them is the better answer
 - [Design notes](docs/design.md): why a pointer, why disk, why it refuses to guess
 - [Releasing](docs/releasing.md): how a version gets cut and published
 
 ## Good fits
 
-Migrating a directory file by file. Adding tests package by package. Reviewing
-a backlog of PRs. Auditing every endpoint in a service. Porting a config across
-thirty repos. Anything where the list is long, the items don't depend on each
-other, and you would otherwise watch an agent slowly forget what it was doing.
+A long list of items that do not depend on each other: migrating a directory
+file by file, adding tests package by package, reviewing a backlog of PRs,
+auditing every endpoint in a service, porting a config across thirty repos.
+Worked examples are in [examples/](examples/).
 
 ## FAQ
 
@@ -253,15 +285,8 @@ pane confirms the full line rendered. See
 
 ### What if my tasks depend on each other?
 
-Then this is the wrong tool, or the tasks are drawn wrong. Write the shared
-result to disk in the earlier task and reference it in the later one. The queue
-is not a conversation and will not pretend to be one.
-
-### Does it cost tokens?
-
-It saves them. A compaction sends your entire conversation to a model and gets
-a summary back. A pitstop is a file read. The queue machinery itself costs
-0.150 ms per task boundary and no tokens at all.
+Then this is the wrong tool. Write the shared result to disk in the earlier
+task, or see [alternatives.md](docs/alternatives.md) for what fits better.
 
 ### My run is stuck. What now?
 

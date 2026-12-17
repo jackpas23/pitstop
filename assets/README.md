@@ -5,9 +5,14 @@ rather than quietly going stale.
 
 ## `demo.gif`
 
-The README banner. Twenty-five seconds of a five-task queue, in five captioned
-beats: queue the work, the agent gets one brief, it records the outcome and is
-told to stop, the context is cleared, the next task arrives fresh.
+The README banner. Thirty seconds: an opening card stating the problem, then
+five captioned beats of a real five-task queue. Queue the work, the agent gets
+one brief, it records the outcome and is told to stop, the context is cleared,
+the next task arrives fresh.
+
+The opening card is prose on a panel, not a staged terminal capture. Every
+other frame is real captured output, and faking one would make all of it worth
+less.
 
 Every line of output in it was produced by actually running the commands. The
 typing animation, the pacing and the captions are the additions, because a

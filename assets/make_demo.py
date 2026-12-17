@@ -32,6 +32,9 @@ GREEN, CYAN, AMBER, WHITE = (63, 185, 80), (86, 182, 194), (210, 153, 34), (246,
 PANEL, EDGE = (22, 27, 34), (48, 54, 61)
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 MONOB = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+#: Every colour the render can emit. The GIF palette is built from this so
+#: no colour can be dropped for being absent from whichever frame was sampled.
+PALETTE = [BG, FG, DIM, GREEN, CYAN, AMBER, WHITE, PANEL, EDGE]
 
 #: Centiseconds. Typing is slow enough to read along with, and every beat ends
 #: on a hold long enough to finish the screen before it is replaced.
@@ -40,7 +43,27 @@ OUT_HOLD, BEAT_HOLD, FINAL_HOLD = 16, 200, 320
 
 Beat = tuple[str, list[tuple[str, str, tuple[int, int, int] | None]]]
 
+#: An opening card. It states the problem in prose rather than staging a fake
+#: compaction transcript, because every other frame in this file is real
+#: captured output and mixing the two would make all of it worth less.
+OPENING: Beat = (
+    "The problem",
+    [
+        ("card", "You give an agent forty independent tasks.", WHITE),
+        ("gap", "", None),
+        ("card", "Around task six the context fills. Auto-compact fires and", FG),
+        ("card", "you wait while a model summarises the conversation.", FG),
+        ("gap", "", None),
+        ("card", "By task fifteen it is redoing work it already finished,", AMBER),
+        ("card", "because the record of finishing it was in the part that", AMBER),
+        ("card", "got summarised away.", AMBER),
+        ("gap", "", None),
+        ("card", "None of that context was needed. The tasks were independent.", GREEN),
+    ],
+)
+
 BEATS: list[Beat] = [
+    OPENING,
     (
         "1 / 5   Queue the work. One task per file.",
         [
@@ -169,16 +192,27 @@ def build(out: Path) -> None:
             elif kind == "out":
                 lines.append([(text, colour or FG)])
                 snap(OUT_HOLD, cursor=False)
+            elif kind == "card":
+                lines.append([(text, colour or FG)])
+                snap(26, cursor=False)
             elif kind == "gap":
                 lines.append([("", FG)])
                 snap(4, cursor=False)
             elif kind == "bar":
                 lines.append(bar_line(int(text)))
                 snap(OUT_HOLD, cursor=False)
-        snap(FINAL_HOLD if caption.startswith("5") else BEAT_HOLD, cursor=False)
+        last = FINAL_HOLD if caption.startswith("5") else BEAT_HOLD
+        snap(last + 80 if caption == "The problem" else last, cursor=False)
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    palette = frames[-1].quantize(colors=16, method=Image.Quantize.MAXCOVERAGE)
+    # Build the palette from a swatch of every colour the render uses, not
+    # from one frame. Deriving it from the last frame dropped amber, because
+    # no amber appears there, and the warning lines came out grey.
+    swatch = Image.new("RGB", (len(PALETTE), 1))
+    swatch.putdata(PALETTE)
+    palette = swatch.resize((len(PALETTE) * 8, 8), Image.Resampling.NEAREST).quantize(
+        colors=16, method=Image.Quantize.MAXCOVERAGE
+    )
     paletted = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
     paletted[0].save(
         out,
