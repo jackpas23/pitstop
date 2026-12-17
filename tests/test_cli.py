@@ -509,3 +509,25 @@ def test_fail_and_defer_can_name_a_task_that_is_not_the_cursor(root: Path) -> No
     run_cli("--root", str(root), "fail", second, "--note", "known bad")
     assert state.read(root)["tasks"][1]["status"] == queue.FAILED
     assert state.read(root)["tasks"][0]["status"] == queue.ACTIVE
+
+
+def test_the_status_tally_accounts_for_every_task(root: Path, capsys) -> None:
+    """A line whose numbers do not add up makes a reader hunt for the missing one.
+
+    `active` had nowhere to appear, so a five-task run mid-flight printed four.
+    """
+    run_cli("--root", str(root), "init")
+    for name in ("a", "b", "c", "d", "e"):
+        run_cli("--root", str(root), "add", name, "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    _bind(root)
+    run_cli("--root", str(root), "done")
+    capsys.readouterr()
+
+    run_cli("--root", str(root), "status")
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "done" in ln and "pending" in ln)
+    # The bar shares the line with the tally, so take the tally side of the gap.
+    tally = line.split("  ", 1)[1]
+    numbers = [int(part.split()[0]) for part in tally.split("·")]
+    assert sum(numbers) == 5, f"the tally does not add up to the queue: {tally!r}"
+    assert "active" in tally
