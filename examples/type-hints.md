@@ -11,11 +11,17 @@ If a file needs a change outside itself to typecheck, defer it with that reason.
 BRIEF
 )"
 
-git ls-files 'src/**/*.py' | pitstop load - --prompt-template \
+git ls-files 'src/*.py' | pitstop load - --prompt-template \
   "Add complete type hints to {item}. Run mypy on it. Do not touch any other file."
 
 pitstop start
 ```
+
+The glob is `src/*.py` and not `src/**/*.py` on purpose. In git's default
+pathspec a `*` already matches `/`, so `src/*.py` finds every Python file at
+any depth, while `src/**/*.py` requires at least one directory and silently
+skips the files sitting directly in `src/`. Check what a pattern returns
+before you queue from it: `git ls-files '<pattern>' | wc -l`.
 
 Each task gets a fresh context holding one file and the briefing. Nothing from
 file 1 is in the window when file 200 is worked, which is the point. None of it
