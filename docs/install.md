@@ -1,15 +1,83 @@
-# Installing
+# Install Pitstop for Claude Code
+
+Use Python 3.10 or newer on Linux or macOS. Choose one installation method.
+
+- With uv, run `uv tool install pitstop-queue`. If your shell can’t find the command, run `uv tool update-shell` and open a new terminal.
+- In an active virtual environment, run `python3 -m pip install pitstop-queue`. Keep it active when launching Claude.
+
+Check `pitstop --version`. The queue uses only the Python standard library.
+For automatic handoffs, install [Claude Code](https://code.claude.com/docs/en/setup)
+and tmux. On macOS use `brew install tmux`. On Ubuntu or Debian use
+`sudo apt install tmux`. Check `tmux -V` and open `claude` once to sign in.
+
+## Your first queue
 
 ```bash
-pip install pitstop-queue
+pitstop demo
+cd pitstop-demo
+pitstop list
 ```
 
-Use Python 3.10+ on Linux or macOS. Install in an active virtual environment
-and start Claude Code from that same environment. The hook runs
-`python3 -m pitstop.hook`, so putting only the `pitstop` executable on PATH
-(for example via an isolated tool install) can leave the hook unable to import
-the package. Check with `python3 -c "import pitstop"` before starting Claude.
-The queue itself has no third-party Python dependencies.
+You can stop here to explore the six sample jobs offline. The new folder
+contains fictional files, a queue and local hooks. It leaves any existing
+`pitstop-demo` folder intact.
+
+When you’re ready, run `pitstop run`. It opens Claude Code in the current
+tmux pane or creates a tmux session, then asks Claude to run `pitstop start`.
+Review the folder, hooks and tool requests before approving them. Your usual
+Claude Code permissions apply. Only this step needs model access.
+
+In a second terminal in the same folder, check `pitstop status` for progress
+or `pitstop list` for notes. To stop the agent, use the usual Claude Code
+interrupt controls. Check the current state before attempting to resume.
+
+## Customize a queue
+
+Use one setup command per new folder. Preview a list with `--dry-run`
+before saving. Setup writes `.pitstop/run.json` and merges hooks into
+`.claude/settings.local.json`. It refuses to replace an existing queue.
+
+| Input | Example |
+| --- | --- |
+| Tasks typed directly | `pitstop setup -t "Translate invite.txt" -t "Find duplicates in receipts.csv"` |
+| One task per line | `pitstop setup todo.txt` |
+| Markdown checklist | `pitstop setup checklist.md --dry-run` |
+| Filenames, one per line | `pitstop setup names.txt --prompt-template "Summarize {item}"` |
+| Structured data | `pitstop setup tasks.json --briefing "Use one sentence."` |
+| A script or pipeline | `find notes -name '*.md' \| pitstop setup - --prompt-template "Proofread {item}"` |
+| Shared instructions | `pitstop setup jobs.jsonl --briefing-file style.md` |
+
+For plain lists, blank lines and lines starting with `#` are ignored.
+If the list contains Markdown checkboxes, only unchecked items such as
+`- [ ] Draft a reply` are queued. Checked items and surrounding prose
+are skipped. Keep one task per line. In a template, `{item}` expands to
+each line. With `--dry-run --json` you can inspect the prompts and metadata
+before writing any files.
+
+Use JSON for different tasks with different inputs. Each object needs
+a title and prompt. Other fields become task data. JSONL takes one object
+per line. See the [sample manifest](../examples/everyday/tasks.json).
+
+```json
+[
+  {"title": "Translate", "prompt": "Translate the invitation into Spanish.", "file": "invite.txt"},
+  {"title": "Receipts", "prompt": "Check for duplicate receipts.", "file": "expenses.csv"}
+]
+```
+
+Add tasks to a prepared queue with `pitstop load more.txt` or
+`pitstop add "Reply" --prompt-file reply.md`. Review `pitstop list` before
+`pitstop run`. For a dashboard, read `pitstop status --json` and
+`pitstop list --json`. Keep task data and notes private.
+
+## Upgrading
+
+Run `uv tool upgrade pitstop-queue` or, in your virtual environment,
+`python3 -m pip install --upgrade pitstop-queue`. If you already installed
+hooks with 0.1.8, repeat `pitstop install` **in the original scope**.
+For example, `pitstop install --scope local` changes the old
+`python3 -m pitstop.hook` command to `pitstop hook` so it uses the
+installed CLI’s Python. Restart Claude Code to load changed settings.
 
 ## Wiring the hook
 
@@ -19,7 +87,7 @@ pitstop install --scope local    # .claude/settings.local.json (ignored)
 pitstop install --scope user     # ~/.claude/settings.json     (every project)
 ```
 
-This adds one command to four events and leaves the rest of the file untouched.
+Choose one scope. Installing adds one command to four events and leaves the rest of the file untouched.
 It is idempotent, and `pitstop uninstall` removes only the entries it added.
 
 | Event | Why |
@@ -64,6 +132,8 @@ tmux new -s work
 claude
 ```
 
+To start an existing queue manually, ask Claude to run `pitstop start` and follow the brief.
+
 Outside tmux everything except the automatic lap still works. The queue, the
 briefs and settling tasks all behave normally; you just clear the context
 yourself between tasks.
@@ -88,6 +158,7 @@ pitstop uninstall
 python3 -m pip uninstall pitstop-queue
 ```
 
+For a uv installation, remove the package with `uv tool uninstall pitstop-queue` instead of pip.
 Match the scope you installed, for example `pitstop uninstall --scope local`.
 The queue and notes remain in `.pitstop/`. Archive or delete that directory
 only when you no longer need the run.

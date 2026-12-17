@@ -16,6 +16,19 @@ how you tackle the last? That answer matters more than the size of the queue.
 See the [Claude Code command reference](https://code.claude.com/docs/en/commands)
 and [guidance on clearing between tasks](https://code.claude.com/docs/en/costs).
 
+## What you save between unrelated tasks
+
+Imagine checking 25 unrelated invoices. You need the same review rules each
+time. Carrying the details of the first 24 invoices into the last review can
+waste input tokens and mix up customers. A manual clear removes the history
+but leaves you responsible for the next 24 prompts and the checklist.
+
+Pitstop gives each invoice its own brief and the same review rules. You can
+keep all 25 results on disk without asking Claude to read them again.
+Compared with compacting at every switch, this also avoids waiting for 24
+summary requests. A long chat might compact far less often. Measure that
+baseline separately, including the time spent fetching each new brief.
+
 ## Keeping a decision across a clear
 
 If you decide that every migrated file needs a particular check, put it in

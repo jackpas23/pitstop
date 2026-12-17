@@ -15,22 +15,21 @@ the queue runs in order. These are example answers for comparison.
 
 ## Run the example
 
-Copy this folder to a new directory or open `examples/everyday` in a checkout.
-Open a tmux pane in the copy. With the [Pitstop environment](../../docs/install.md)
-active, run the following commands there. The hooks and run state stay in
-that directory. No Git commands are needed.
+Install [Pitstop](../../docs/install.md) and run these commands in a fresh
+directory. The sample files ship with the package.
 
 ```bash
-pitstop install --scope local
-pitstop init --briefing "Read the file in the task data. Leave it unchanged. Save your answer as a one-line note. Never send messages."
-pitstop load tasks.json
+pitstop demo
+cd pitstop-demo
 pitstop list
-claude
+pitstop run
 ```
 
-At the Claude Code prompt ask it to **run `pitstop start` and follow the
-brief**. This uses your Claude Code account and can consume tokens. Review
-permission requests and inspect the results.
+The first three commands run locally. `pitstop run` opens Claude Code in
+tmux and uses your Claude account. Review permission requests before
+approving them. If you already copied the inputs, use
+`pitstop setup tasks.json --briefing "Read each file and save a one-line note. Never send messages."`
+in that copy, then `pitstop run`.
 
 In another shell in the same directory, run `pitstop status` and
 `pitstop list`. A successful uninterrupted run ends with six done tasks,

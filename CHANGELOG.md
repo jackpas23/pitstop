@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.1.9] - 2026-12-17
 
 ### Added
+- `pitstop demo` sets up a six-task example with local hooks and fictional inputs.
+- `pitstop setup` accepts checklists, plain text, inline tasks, stdin, JSON and
+  JSONL. Preview the result with `--dry-run`. Use `pitstop run` to launch Claude
+  Code in an existing tmux pane or open a new session.
+- `pitstop status` and `--json` show recent handoff times.
 - An [interactive demo](https://jackpas23.github.io/pitstop/) and a six-task
   example covering quotes, meeting notes, expenses, translation, email drafts
   and code review. Try the queue in a regular folder without a Git repository.
@@ -18,8 +23,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the corresponding files and folders on GitHub.
 - The installation guide now names the correct package to uninstall and
   explains which Python environment the Claude Code hook uses.
-
-The queue and hook behavior are unchanged from 0.1.8.
+- Hooks use `pitstop hook` so isolated installations work. Reinstalling hooks
+  updates the earlier command while preserving other hooks in the same group.
+- The shorter handoff fits narrow panes. Completed runs clear stale waiting reasons.
+- Shorter briefs avoid repeating plain-text tasks and reduce the six sample
+  briefs from 5,663 to 3,551 UTF-8 bytes.
 
 ## [0.1.8] - 2026-12-17
 

@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pitstop – A Claude Code task queue with fresh context</title>
-  <meta name="description" content="Queue independent tasks in Claude Code. Pitstop uses hooks and tmux to run /clear between tasks and resume from disk. Try six everyday tasks in your browser.">
+  <meta name="description" content="Queue independent tasks in Claude Code. Save notes, automate /clear and skip unnecessary compaction. Try six tasks or estimate the context you can save.">
   <link rel="canonical" href="https://jackpas23.github.io/pitstop/">
   <link rel="icon" href="flag.svg" type="image/svg+xml">
   <meta name="theme-color" content="#faf9f2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pitstop – A task queue for Claude Code">
-  <meta property="og:description" content="Compare quotes, check expenses and translate an invitation in one queue. Each task gets a fresh conversation.">
+  <meta property="og:description" content="Six tasks, five automatic clears. Compare quotes, check expenses and draft a reply without carrying the previous conversation along.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -83,37 +83,57 @@
     </section>
     <section class="guide" id="setup">
       <div class="wrap">
-        <h2>Try it in a folder of your own</h2>
-        <p>Start with a list of independent tasks. Claude Code can read a spreadsheet
-          saved as CSV, pull action items from meeting notes or draft a reply.
-          Pitstop manages the order and the handoffs. You don’t need a Git repository.</p>
-        <p>Open a tmux pane with Python 3.10+ and Claude Code installed. Activate the
-          Python environment where you installed Pitstop. In a folder containing
-          <code>meeting.md</code> and <code>invite.txt</code>, run these commands.</p>
-        <pre><code>pitstop install --scope local
-pitstop init --briefing "Keep the originals intact. Save each answer in the task note."
-pitstop add "Meeting" --prompt "List the action items in meeting.md."
-pitstop add "Invitation" --prompt "Translate invite.txt into Spanish."
-pitstop list
-claude</code></pre>
-        <p>Ask Claude Code to run <code>pitstop start</code> and follow the brief.
-          Check progress with <code>pitstop status</code>. Read the notes with <code>pitstop list</code>.</p>
-        <p><a href="https://github.com/jackpas23/pitstop/tree/main/examples/everyday">Get all six sample files ↗</a>
-          &nbsp; · &nbsp; <a href="https://github.com/jackpas23/pitstop#quickstart">Try it without Claude Code ↗</a></p>
-        <h2>What does the queue save me?</h2>
-        <p>For six separate jobs you could open six conversations and paste the same instructions into each one.
-          With Pitstop, give the instructions once. Five automatic clears separate the jobs, and
-          <code>pitstop list</code> keeps all six notes together.</p>
-        <div class="handoffs" hidden>
+        <h2>Run the six tasks above</h2>
+        <p>Install Pitstop with <code>uv tool install pitstop-queue</code> or use the pip command above in an active Python environment. Try the sample in any folder. You don’t need Git.</p>
+        <pre><code>pitstop demo
+cd pitstop-demo
+pitstop list</code></pre>
+        <p>You now have the six fictional files, a queue and local hooks. So far, you haven’t used a single model token.
+          To start the work, install tmux and sign in to Claude Code, then run <code>pitstop run</code>.
+          Pitstop opens Claude in tmux. Review any permission requests as usual.</p>
+        <p><a href="https://github.com/jackpas23/pitstop/tree/main/examples/everyday">Inspect the sample files ↗</a>
+          &nbsp; · &nbsp; <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md">Full setup guide ↗</a></p>
+        <h2>Bring your own to-do list</h2>
+        <p>In a different folder, write one request per line in <code>todo.txt</code>.
+          A Markdown checklist works too. Pitstop picks up the unchecked boxes and skips completed items.</p>
+        <pre><code>pitstop setup todo.txt --dry-run
+pitstop setup todo.txt
+pitstop run</code></pre>
+        <p>Summarize interviews, translate listings, check expense reports or review a change.
+          For repeated work, put filenames in a list and supply one prompt for them all.</p>
+        <pre><code>pitstop setup interviews.txt \
+  --prompt-template "Summarize {item} in three bullets." \
+  --briefing "Keep the originals intact."</code></pre>
+        <p>Prefer a script? Pipe a list to <code>pitstop setup -</code> or load tasks from JSON or JSONL.
+          <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#customize-a-queue">See custom workflows ↗</a></p>
+        <h2>How can this save time and tokens?</h2>
+        <p>When Claude finishes a quote comparison, why make it read those prices again to draft an email?
+          <a href="https://code.claude.com/docs/en/costs">Claude Code’s <code>/compact</code> reads the conversation to write a summary</a>.
+          Pitstop runs <code>/clear</code> between jobs. You skip the wait for that summary and avoid carrying it into the next job.</p>
+        <p>Pitstop sends a short command. The next brief contains the task, its data and your standing instructions.
+          Your earlier answers stay in <code>.pitstop/run.json</code>. Review all six notes with <code>pitstop list</code>.</p>
+        <div class="handoffs" id="savings" hidden>
           <label for="tasks">Tasks in your queue</label>
           <input id="tasks" type="range" min="1" max="100" value="6">
           <output for="tasks" id="total">6 tasks · 5 automatic clears</output>
-          <small>Assumes each task finishes once. Retrying a deferred task can add another handoff.</small>
+          <small>Compare two ways to start each new task. Change the example values below to match your workflow.</small>
+          <div class="inputs">
+            <label>Old context carried forward
+              <input id="previous" type="number" min="0" max="2000000" value="2000" required>
+              <span>tokens per switch</span>
+            </label>
+            <label>Pitstop handoff overhead
+              <input id="fresh" type="number" min="0" max="2000000" value="400" required>
+              <span>tokens per switch</span>
+            </label>
+          </div>
+          <output for="tasks previous fresh" id="difference"></output>
+          <small>This example counts the difference once per switch. Leave out work common to both approaches.
+            Each task finishes once. Actual usage also depends on context reuse, tools, caching and retries. This estimates context size. Billing can differ.</small>
         </div>
-        <p>In one long chat, an earlier request can influence a later answer.
-          A new brief gives Claude the current task and your standing instructions.
-          The queue, notes and statuses stay in <code>.pitstop/run.json</code>.
-          Check a stalled run or see which tasks were deferred from another shell.</p>
+        <p>Want to check it yourself? <code>pitstop status</code> shows the latest and median handoff times.
+          In our six-task example, version 0.1.9 sends <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md">37% less brief text than 0.1.8</a>,
+          measured in UTF-8 bytes. Check Claude Code’s <code>/usage</code> to see your own usage.</p>
         <h2>Can I just queue messages in Claude Code?</h2>
         <p>Yes. If Claude is drafting an invitation, queue “add the dress code”
           and it can use the draft already in the conversation. Claude Code can
