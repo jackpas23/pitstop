@@ -61,3 +61,13 @@ add a test that needs the real spawn, make sure it ends.
 `pitstop doctor --json` and the contents of `.pitstop/run.json` with anything
 sensitive removed. The run file's `history` is a bounded log of recent
 transitions and usually says exactly where a lap stalled.
+
+## Images in the README
+
+They must use absolute `raw.githubusercontent.com` URLs, not repository-relative
+paths. GitHub resolves a relative path fine; PyPI renders the same README on the
+project page and cannot, so a relative image is a broken image on every release
+page. That shipped once, in 0.1.4.
+
+A test asserts it, because the mistake is invisible on the surface where it is
+written and only visible on the one where it is read.
