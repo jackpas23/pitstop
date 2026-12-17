@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Compare quotes",
+    "file": "quotes.csv",
+    "prompt": "Who can print 200 menus by Friday for the least?"
+  },
+  {
+    "title": "Summarize a meeting",
+    "file": "meeting.md",
+    "prompt": "Who owns the next action, and when is it due?"
+  },
+  {
+    "title": "Check expenses",
+    "file": "expenses.csv",
+    "prompt": "Which receipt was entered twice?"
+  },
+  {
+    "title": "Translate an invite",
+    "file": "invite.txt",
+    "prompt": "Translate this invitation into Spanish."
+  },
+  {
+    "title": "Draft an email",
+    "file": "email.txt",
+    "prompt": "Offer both pickup times in a draft. Do not send."
+  },
+  {
+    "title": "Review code",
+    "file": "shipping.diff",
+    "prompt": "How does this change affect a $50 order?"
+  }
+]

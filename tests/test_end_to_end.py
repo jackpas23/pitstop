@@ -298,3 +298,26 @@ def test_a_ten_task_queue_keeps_its_shape(harness: Harness) -> None:
     seen = [event["title"] for event in harness.events() if event["event"] == "read_brief"]
     assert seen == titles
     assert all(task["note"] for task in run["tasks"]), "a task settled without its note"
+
+
+def test_everyday_example_hands_off_six_briefs_with_five_clears(harness: Harness) -> None:
+    """Verify the demo's handoffs with real hooks, tmux and a stand-in agent."""
+    from pitstop import cli
+
+    sample = Path(__file__).resolve().parents[1] / "examples" / "everyday" / "tasks.json"
+    args = ["--root", str(harness.root)]
+    assert cli.main([*args, "init"]) == 0
+    assert cli.main([*args, "load", str(sample)]) == 0
+    with state.transaction(harness.root) as run:
+        run["owner"] = harness.owner.as_dict()
+        run["phase"] = machine.RUNNING
+        queue.start(run)
+    terminal.send(harness.owner, "begin")
+    final = harness.pump()
+    assert final["phase"] == machine.COMPLETE
+    assert final["laps"] == 5
+    assert [task["status"] for task in final["tasks"]] == [queue.DONE] * 6
+    events = [e for e in harness.events() if e["event"] in {"read_brief", "cleared"}]
+    assert [e["event"] for e in events] == ["read_brief", "cleared"] * 5 + ["read_brief"]
+    assert [e["task_id"] for e in events[::2]] == [task["id"] for task in final["tasks"]]
+    assert len({e["session"] for e in events[1::2]}) == 5

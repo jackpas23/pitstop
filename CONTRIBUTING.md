@@ -5,7 +5,7 @@
 ```bash
 python -m venv .venv && .venv/bin/pip install -e . pytest pytest-cov ruff
 .venv/bin/python -m pytest
-.venv/bin/ruff check src tests benchmarks assets
+.venv/bin/ruff check src tests benchmarks assets tools hatch_build.py
 ```
 
 The suite has no network and no model. Three parts of it touch real things:
@@ -62,12 +62,31 @@ add a test that needs the real spawn, make sure it ends.
 sensitive removed. The run file's `history` is a bounded log of recent
 transitions and usually says exactly where a lap stalled.
 
-## Images in the README
+## Links and images in the README
 
-They must use absolute `raw.githubusercontent.com` URLs, not repository-relative
-paths. GitHub resolves a relative path fine; PyPI renders the same README on the
-project page and cannot, so a relative image is a broken image on every release
-page. That shipped once, in 0.1.4.
+Use relative paths for files in this repository. GitHub resolves them on the
+current branch, including private branches. At build time `hatch_build.py`
+turns them into GitHub links for the PyPI description. Include a trailing
+slash on directory links such as `examples/`. Run `python -m pytest
+tests/test_readme.py` after changing the quickstart or links.
 
-A test asserts it, because the mistake is invisible on the surface where it is
-written and only visible on the one where it is read.
+## Repository traffic for maintainers
+
+Run `python3 tools/traffic.py` from a checkout with GitHub CLI authenticated
+and access to the repository's traffic. This separate, on-demand tool reads
+GitHub and PyPI Stats. It never reads `.pitstop/` or calls a model. Installing
+the package does not install or run it.
+
+Each invocation saves a timestamped JSON snapshot under
+`~/.local/state/pitstop/traffic/`. Keep snapshots out of the repository and
+public CI logs. Missing permissions or data show as unavailable. A missing
+source does not prevent collection from the others.
+
+[GitHub traffic](https://docs.github.com/en/rest/metrics/traffic) covers a
+rolling 14 days. Capture at least weekly to retain the daily series. Use the
+latest observation for each UTC day. Adding snapshots would double count
+overlapping periods. [PyPI Stats](https://pypistats.org/api/) refreshes daily,
+so the tool checks once per UTC day per directory. Downloads can include CI
+and repeated installs.
+
+For the website, previews and deployment, see [assets](assets/README.md).

@@ -531,3 +531,21 @@ def test_the_status_tally_accounts_for_every_task(root: Path, capsys) -> None:
     numbers = [int(part.split()[0]) for part in tally.split("·")]
     assert sum(numbers) == 5, f"the tally does not add up to the queue: {tally!r}"
     assert "active" in tally
+
+
+def test_everyday_queue_loads_without_git_and_hands_off_independent_files(root, capsys):
+    sample = Path(__file__).resolve().parents[1] / "examples" / "everyday" / "tasks.json"
+    assert run_cli("--root", str(root), "init") == 0
+    assert run_cli("--root", str(root), "load", str(sample)) == 0
+    assert run_cli("--root", str(root), "start") == 0
+    tasks = state.read(root)["tasks"]
+    assert len({task["metadata"]["file"] for task in tasks}) == len(tasks) == 6
+    for task in tasks:
+        capsys.readouterr()
+        assert run_cli("--root", str(root), "brief", "--json") == 0
+        brief = json.loads(capsys.readouterr().out)
+        assert brief["task"]["id"] == task["id"]
+        assert brief["task"]["prompt"] == task["prompt"]
+        assert brief["task"]["metadata"] == {"file": task["metadata"]["file"]}
+        assert run_cli("--root", str(root), "done", "--note", "Example reviewed") == 0
+    assert state.read(root)["phase"] == machine.COMPLETE

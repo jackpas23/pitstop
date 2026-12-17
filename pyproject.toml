@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "pitstop-queue"
 version = "0.1.8"
-description = "Run a coding agent through a queue of tasks, clearing context between each one instead of compacting."
+description = "A task queue for Claude Code. Use hooks and tmux to clear context between tasks and resume from disk."
 dynamic = ["readme"]
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 keywords = [
-    "claude-code", "codex", "coding-agent", "ai-agent", "context-window",
-    "compaction", "context-management", "agent-orchestration", "batch",
-    "task-queue", "tmux", "llm", "developer-tools",
+    "claude-code", "claude-code-hooks", "coding-agent", "context-window",
+    "auto-compact", "context-management", "context-engineering", "cli",
+    "task-queue", "tmux", "task-automation", "workflow-automation", "developer-tools",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -33,11 +33,14 @@ dependencies = []
 Homepage = "https://github.com/jackpas23/pitstop"
 Source = "https://github.com/jackpas23/pitstop"
 Issues = "https://github.com/jackpas23/pitstop/issues"
+Documentation = "https://github.com/jackpas23/pitstop/blob/main/docs/install.md"
+Changelog = "https://github.com/jackpas23/pitstop/blob/main/CHANGELOG.md"
+Discussions = "https://github.com/jackpas23/pitstop/discussions"
 
 [project.scripts]
 pitstop = "pitstop.cli:main"
 
-# The README on disk uses relative image paths, which GitHub renders and
+# The README on disk uses relative links and images, which GitHub renders and
 # PyPI cannot. hatch_build.py rewrites them while building.
 [tool.hatch.metadata.hooks.custom]
 

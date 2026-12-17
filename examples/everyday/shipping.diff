@@ -1,0 +1,6 @@
+--- a/shipping.py
++++ b/shipping.py
+@@ -1,2 +1,2 @@
+ def fee(total):
+-    return 0 if total > 50 else 5
++    return 0 if total >= 50 else 5

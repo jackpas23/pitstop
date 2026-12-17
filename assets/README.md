@@ -1,37 +1,46 @@
-# Assets
+# Project page and preview images
 
-Both files are generated, not drawn, so the claims on them can be corrected
-rather than quietly going stale.
+The README animation and share card both come from `site/index.html`.
+The example answers are illustrations based on the fictional files in
+[the sample queue](../examples/everyday/). The browser never runs a shell.
+[The integration suite](../tests/test_end_to_end.py) verifies the queue handoffs
+with real tmux and a stand-in agent.
 
-## `demo.gif`
+## Regenerating the previews
 
-The README banner. Six captioned beats: the problem in one line, queue any
-list with a template, the agent gets one task, it records the outcome and
-stops, the context clears and the next arrives, and finally the shapes of work
-this fits. That last beat exists because the first five show the mechanism on
-one example, and a reader needs to see their own job in it.
-
-Every line of terminal output was produced by actually running the commands.
-The typing animation, the pacing and the captions are the additions, because a
-still frame cannot show a queue advancing and a queue advancing is the product.
-The opening line is prose on a panel, not a staged compaction transcript, since
-faking one frame would make the real ones worth less.
-
-Pacing is computed rather than guessed. Each beat is held for its own word
-count plus a moment to take in the screen, and a line with a column gap in it
-counts for less because a table is scanned rather than read. Guessed holds
-were three to six times too short, and counting the use-case table as prose
-held it for thirteen seconds, which is longer than anyone looks at a table.
+Install ImageMagick 7 (the `magick` command) for GIF encoding. Playwright
+and ImageMagick are for maintainers only.
 
 ```bash
+python -m pip install playwright
+playwright install chromium
 python assets/make_demo.py
+python assets/make_social_preview.py
 ```
+
+The GIF records the interactive example in Chromium. `recording.css` lays
+the queue and current brief side by side. Each task has a question, a sample
+note and, while tasks remain, a context clear. Check that all six notes are
+legible on the last frame.
 
 ## `social-preview.png`
 
-1280x640, which is what GitHub wants under Settings, then Social preview. The
-status panel on it is the real output shape of `pitstop status`.
+The 1280×640 share card is a screenshot of the project page. Regenerate it
+when the page changes.
 
-```bash
-python assets/make_social_preview.py --tests 221
-```
+The Pages workflow includes this file as `social-preview.png`. GitHub's own
+repository card requires a separate upload under Settings → General → Social
+preview. See [GitHub's preview requirements](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
+
+## Project page
+
+Open `site/index.html` directly or run `python -m http.server --bind 127.0.0.1
+--directory site` from the repository root. No build or backend is required.
+The six-task example works offline.
+
+To deploy the public repository, set Settings → Pages → Source to GitHub Actions
+and run the **Project site** workflow on `main`. It skips private repositories
+and forks. After the first deploy, changes to the page and preview on `main`
+redeploy automatically. Verify the canonical URL, sitemap and card image before
+linking to the site. If the Pages domain changes, update `site/index.html`,
+`site/sitemap.xml` and `tests/test_site.py` together.

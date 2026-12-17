@@ -55,12 +55,15 @@ def test_the_build_hook_leaves_absolute_urls_alone() -> None:
     assert absolutise(already) == already
 
 
-def test_the_build_hook_does_not_touch_markdown_links() -> None:
-    """Only images resolve differently. A relative doc link is fine on both."""
+def test_the_build_hook_points_documentation_at_the_repository() -> None:
+    """A relative doc link otherwise resolves against pypi.org."""
     from hatch_build import absolutise
 
     link = "See [design notes](docs/design.md) for why."
-    assert absolutise(link) == link
+    assert (
+        absolutise(link)
+        == "See [design notes](https://github.com/jackpas23/pitstop/blob/main/docs/design.md) for why."
+    )
 
 
 def test_every_referenced_repository_file_exists() -> None:
@@ -134,3 +137,74 @@ def test_every_github_url_names_one_owner() -> None:
         text = path.read_text(encoding="utf-8", errors="replace")
         owners.update(re.findall(r"github(?:usercontent)?\.com/([A-Za-z0-9-]+)/pitstop", text))
     assert owners == {"jackpas23"}, f"this repository is referenced under more than one owner: {sorted(owners)}"
+
+
+def test_pypi_description_has_no_package_relative_links() -> None:
+    """PyPI preserves relative hrefs, so a click goes to pypi.org/project/.../docs/."""
+    from hatch_build import absolutise
+
+    rendered = absolutise(README.read_text(encoding="utf-8"))
+    targets = re.findall(r"\]\(([^)]+)\)", rendered)
+    assert targets
+    assert [t for t in targets if not t.startswith(("https://", "#"))] == []
+
+
+def test_pypi_distinguishes_files_directories_and_external_links() -> None:
+    from hatch_build import absolutise
+
+    repo = "https://github.com/jackpas23/pitstop"
+    markdown = (
+        "[files](examples/) [how](./docs/install.md#tmux) [license](LICENSE) "
+        "[website](https://example.org) [here](#quickstart) [contact](mailto:dev@example.org)"
+    )
+    expected = (
+        f"[files]({repo}/tree/main/examples/) [how]({repo}/blob/main/docs/install.md#tmux) "
+        f"[license]({repo}/blob/main/LICENSE) [website](https://example.org) "
+        "[here](#quickstart) [contact](mailto:dev@example.org)"
+    )
+    assert absolutise(markdown) == expected
+    assert absolutise(expected) == expected
+
+
+def test_uninstall_names_the_same_package_as_install() -> None:
+    guide = (REPO / "docs" / "install.md").read_text(encoding="utf-8")
+    assert re.findall(r"pip uninstall (\S+)", guide) == ["pitstop-queue"]
+
+
+def test_quickstart_exercises_the_queue_without_an_agent(tmp_path: Path) -> None:
+    """Run the actual shell block. No account, hooks, repository or tmux required."""
+    import os
+    import subprocess
+    import sys
+
+    text = README.read_text(encoding="utf-8")
+    sample = re.search(r"### Try the queue without Claude Code.*?```bash\n(.*?)```", text, re.DOTALL)
+    assert sample, "missing runnable example"
+    result = subprocess.run(
+        ["bash", "-eu", "-c", 'pitstop() { "$PYTHON" -m pitstop "$@"; }\n' + sample[1]],
+        env={
+            "HOME": str(tmp_path),
+            "TMPDIR": str(tmp_path),
+            "PATH": os.environ["PATH"],
+            "PYTHON": sys.executable,
+            "PYTHONPATH": str(REPO / "src"),
+        },
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=20,
+    )
+    assert "task 1 of 2" in result.stdout
+    assert "task 2 of 2" in result.stdout
+    assert "1 settled" in result.stdout
+    assert not (tmp_path / ".pitstop").exists()
+    assert not list(tmp_path.rglob(".claude"))
+
+
+def test_relative_markdown_images_use_raw_files_too() -> None:
+    from hatch_build import absolutise
+
+    assert absolutise("![demo](./assets/demo.gif)") == (
+        "![demo](https://raw.githubusercontent.com/jackpas23/pitstop/main/assets/demo.gif)"
+    )
