@@ -47,7 +47,7 @@ instead. It needs configuring once, per project, at:
 
     https://pypi.org/manage/project/pitstop-queue/settings/publishing/
 
-Owner `recursor-srt`, repository `pitstop`, workflow `release.yml`,
+Owner `jackpas23`, repository `pitstop`, workflow `release.yml`,
 environment `pypi`.
 
 Then set the repository variable `PYPI_TRUSTED_PUBLISHING` to `true`, under
