@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.1.8"
+version = "0.1.9"
 description = "A task queue for Claude Code. Use hooks and tmux to clear context between tasks and resume from disk."
 dynamic = ["readme"]
 requires-python = ">=3.10"
@@ -30,7 +30,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/jackpas23/pitstop"
+Homepage = "https://jackpas23.github.io/pitstop/"
 Source = "https://github.com/jackpas23/pitstop"
 Issues = "https://github.com/jackpas23/pitstop/issues"
 Documentation = "https://github.com/jackpas23/pitstop/blob/main/docs/install.md"

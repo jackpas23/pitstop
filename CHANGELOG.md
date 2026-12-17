@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2026-12-17
+
+### Added
+- An [interactive demo](https://jackpas23.github.io/pitstop/) and a six-task
+  example covering quotes, meeting notes, expenses, translation, email drafts
+  and code review. Try the queue in a regular folder without a Git repository.
+- A quickstart you can run without a Claude account, plus a comparison of
+  manual clears, compaction and parallel workflows.
+
+### Fixed
+- Documentation, license and example links in the PyPI description now open
+  the corresponding files and folders on GitHub.
+- The installation guide now names the correct package to uninstall and
+  explains which Python environment the Claude Code hook uses.
+
+The queue and hook behavior are unchanged from 0.1.8.
+
 ## [0.1.8] - 2026-12-17
 
 ### Fixed

@@ -12,7 +12,7 @@ outcome to disk and runs `/clear` between tasks in the same tmux pane.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
 
-[Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+[Interactive demo](https://jackpas23.github.io/pitstop/) · [Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
 
 <img src="assets/demo.gif" alt="Pitstop steps through quotes, meeting notes, expenses, translation, an email draft and a code review. Five automatic clears leave all six example notes available." width="960">
 
