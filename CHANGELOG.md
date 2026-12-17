@@ -26,5 +26,13 @@ First release.
 - `readiness()` reports why the pane refused input, and a run that cannot
   act records when the wait started. `status` and `doctor` surface a stall
   with its cause instead of sitting quiet.
-- 163 tests, including an end-to-end suite that drives a stand-in agent
+- The brief tells the agent to end its turn after settling, and `pitstop
+  brief` refuses to serve another task while a clear is owed, so a queue
+  cannot be run start to finish inside one context.
+- A detached waiter closes the gap between edge-triggered hooks and
+  level-triggered readiness, so a lap deferred during a busy turn still
+  runs when the prompt goes idle.
+- 192 tests, including an end-to-end suite that drives a stand-in agent
   through a real tmux pane and a real hook process, with nobody typing.
+  Verified end to end against a live Claude Code session: three tasks,
+  two context clears, no human input.

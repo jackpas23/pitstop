@@ -303,3 +303,104 @@ def test_a_full_three_task_run_settles_everything(root: Path, monkeypatch: pytes
     assert [task["status"] for task in run["tasks"]] == [queue.DONE] * 3
     assert sent.count("/clear") == 2
     assert run["laps"] == 2
+
+
+def _bind(root: Path) -> None:
+    with state.transaction(root) as run:
+        run["owner"] = {
+            "socket": "/tmp/s",
+            "pane": "%1",
+            "pane_pid": 1,
+            "pane_start": "2",
+            "cli_pid": 3,
+            "cli_start": "4",
+        }
+
+
+def test_brief_refuses_to_serve_the_next_task_while_a_clear_is_owed(root: Path, capsys) -> None:
+    """The bug a live Claude Code run exposed: three tasks, zero laps.
+
+    The agent settled a task and pulled the next brief in the same turn, over
+    and over, so the terminal never went idle, the hook never got to send
+    `/clear`, and the whole queue ran in one context. Nothing stopped it,
+    because `brief` answered while a clear was owed.
+    """
+    run_cli("--root", str(root), "init")
+    for name in ("FIRST-TASK", "SECOND-TASK"):
+        run_cli("--root", str(root), "add", name, "--prompt", f"do {name}")
+    run_cli("--root", str(root), "start")
+    _bind(root)
+    run_cli("--root", str(root), "done", "--note", "did it")
+    capsys.readouterr()
+
+    run_cli("--root", str(root), "brief")
+    out = capsys.readouterr().out
+    assert "Stop here" in out
+    assert "SECOND-TASK" not in out
+    assert "do SECOND-TASK" not in out
+
+
+def test_the_hold_is_machine_readable_too(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    for name in ("FIRST-TASK", "SECOND-TASK"):
+        run_cli("--root", str(root), "add", name, "--prompt", f"do {name}")
+    run_cli("--root", str(root), "start")
+    _bind(root)
+    run_cli("--root", str(root), "done")
+    capsys.readouterr()
+
+    run_cli("--root", str(root), "brief", "--json")
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["hold"] is True
+    assert payload["task"] is None
+
+
+def test_settling_tells_the_agent_to_stop(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    for name in ("a", "b"):
+        run_cli("--root", str(root), "add", name, "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    _bind(root)
+    capsys.readouterr()
+    run_cli("--root", str(root), "done", "--note", "x")
+    out = capsys.readouterr().out
+    assert "Stop here" in out
+    assert "about to be cleared" in out
+
+
+def test_the_last_task_does_not_tell_the_agent_to_wait_for_a_clear(root: Path, capsys) -> None:
+    """A complete run has no next context coming, so saying so would hang the agent."""
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "only", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    _bind(root)
+    capsys.readouterr()
+    run_cli("--root", str(root), "done")
+    out = capsys.readouterr().out
+    assert "complete" in out.lower()
+    assert "Stop here" not in out
+
+
+def test_an_unbound_run_still_serves_briefs_for_manual_clearing(root: Path, capsys) -> None:
+    """Outside tmux nothing will deliver a clear, so holding would strand the user."""
+    run_cli("--root", str(root), "init")
+    for name in ("FIRST-TASK", "SECOND-TASK"):
+        run_cli("--root", str(root), "add", name, "--prompt", f"do {name}")
+    run_cli("--root", str(root), "start")
+    run_cli("--root", str(root), "done")
+    capsys.readouterr()
+
+    run_cli("--root", str(root), "brief")
+    out = capsys.readouterr().out
+    assert "SECOND-TASK" in out
+    assert "Stop here" not in out
+
+
+def test_the_brief_tells_the_agent_to_end_its_turn(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "task", "--prompt", "do it")
+    capsys.readouterr()
+    run_cli("--root", str(root), "start")
+    out = capsys.readouterr().out
+    assert "END YOUR TURN" in out
+    assert "Do not fetch another task" in out
