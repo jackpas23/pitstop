@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-17
+
+### Fixed
+- `pitstop status` left `active` out of its tally, so a five-task run
+  mid-flight printed four tasks and the numbers silently did not add up to
+  the queue. Every state is counted now.
+
+### Documentation
+- A generated demo of a real five-task run, and a quickstart on the first
+  screen instead of below two sections explaining the problem.
+- Issue and pull request templates, a security policy and a code of conduct.
+  The bug template asks for `pitstop doctor --json` first, because that
+  usually answers the question before anyone reads the report.
+- 220 tests, 95% coverage, community profile at 100%.
+
 ## [0.1.3] - 2026-12-17
 
 No change to the tool. The 0.1.2 sdist shipped a test that fails on macOS,
