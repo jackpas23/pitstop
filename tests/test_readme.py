@@ -63,3 +63,19 @@ def test_the_install_command_names_the_distribution_not_the_command() -> None:
     text = README.read_text(encoding="utf-8")
     assert "pip install pitstop-queue" in text
     assert "pip install pitstop\n" not in text
+
+
+def test_no_documented_git_glob_silently_skips_files() -> None:
+    """`git ls-files 'src/**/*.py'` misses every file directly in src/.
+
+    In git's default pathspec a `*` already matches `/`, so `src/*.py` finds
+    Python files at any depth while `src/**/*.py` requires at least one
+    directory. The README shipped the second one, which quietly queued two of
+    four files in a four-file project. Nothing errors; the queue is just short.
+    """
+    offenders = []
+    for path in [README, *(REPO / "examples").glob("*.md"), *(REPO / "docs").glob("*.md")]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "ls-files" in line and "**/" in line:
+                offenders.append(f"{path.relative_to(REPO)}:{number}: {line.strip()}")
+    assert not offenders, "this glob skips files directly in the named directory:\n  " + "\n  ".join(offenders)

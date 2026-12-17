@@ -28,7 +28,7 @@ Inside tmux, in your project, with your agent running:
 ```bash
 pitstop install                                    # wire the hook into .claude/settings.json
 pitstop init --briefing "Run the linter before marking anything done."
-git ls-files 'src/**/*.py' | pitstop load - --prompt-template "Add type hints to {item}."
+git ls-files 'src/*.py' | pitstop load - --prompt-template "Add type hints to {item}."
 ```
 
 Then tell the agent, once:
