@@ -40,7 +40,7 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ]; then brew install tmux; else sudo apt-get update && sudo apt-get install -y tmux; fi
 
       - name: Install
-        run: python -m pip install --upgrade pip && pip install -e . pytest
+        run: python -m pip install --upgrade pip && pip install -e . pytest pytest-cov
 
       - name: Prove the tmux tests are not silently skipping
         run: |
@@ -48,7 +48,19 @@ jobs:
           python -m pytest tests/test_tmux_integration.py tests/test_end_to_end.py -q --no-header -rs
 
       - name: Test
-        run: python -m pytest -q
+        run: python -m pytest -q --cov=pitstop --cov-report=term-missing --cov-fail-under=90
+
+      - name: Prove no test left a process running
+        # The suite spawns detached waiters in one test on purpose. Any that
+        # outlive the run would also outlive a contributor's machine.
+        run: |
+          if pgrep -f 'pitstop.waiter' > /dev/null; then
+            echo "::error::a test left a pitstop.waiter process running"
+            pgrep -af 'pitstop.waiter'
+            exit 1
+          fi
+          echo "no stray processes"
+
 
   lint:
     runs-on: ubuntu-latest
