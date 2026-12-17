@@ -39,6 +39,10 @@ mismatch means a user's bug report names a version that was never released.
 The `Release` workflow then tests again on a clean runner, builds, checks the
 artifacts the way PyPI will, and publishes.
 
+Only a tag publishes. Running the workflow by hand builds and checks whatever
+is on `main`, which is already on PyPI once it has been released, so a manual
+run exists to verify a build rather than to ship one.
+
 ## Publishing credentials
 
 The workflow uses PyPI Trusted Publishing, so no token is stored in the
