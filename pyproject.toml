@@ -30,9 +30,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/recursor-srt/pitstop"
-Source = "https://github.com/recursor-srt/pitstop"
-Issues = "https://github.com/recursor-srt/pitstop/issues"
+Homepage = "https://github.com/jackpas23/pitstop"
+Source = "https://github.com/jackpas23/pitstop"
+Issues = "https://github.com/jackpas23/pitstop/issues"
 
 [project.scripts]
 pitstop = "pitstop.cli:main"

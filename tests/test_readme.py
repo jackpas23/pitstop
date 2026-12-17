@@ -42,7 +42,7 @@ def test_every_referenced_repository_file_exists() -> None:
 def test_absolute_asset_urls_point_at_files_that_exist() -> None:
     """An absolute URL silently stops being checked by anything. Check it here."""
     text = README.read_text(encoding="utf-8")
-    prefix = "https://raw.githubusercontent.com/recursor-srt/pitstop/main/"
+    prefix = "https://raw.githubusercontent.com/jackpas23/pitstop/main/"
     missing = [
         url
         for url in re.findall(r'src="([^"]+)"', text)
@@ -79,3 +79,23 @@ def test_no_documented_git_glob_silently_skips_files() -> None:
             if "ls-files" in line and "**/" in line:
                 offenders.append(f"{path.relative_to(REPO)}:{number}: {line.strip()}")
     assert not offenders, "this glob skips files directly in the named directory:\n  " + "\n  ".join(offenders)
+
+
+def test_every_github_url_names_one_owner() -> None:
+    """A rename that misses a file is a broken badge or a 404 asset.
+
+    The owner appears in CI badge URLs, the raw asset URL, the package
+    metadata and a workflow comment. Moving the repository touched five files;
+    missing one would have been invisible until someone clicked.
+    """
+    import re
+
+    owners = set()
+    for path in sorted(REPO.rglob("*")):
+        if path.is_dir() or any(part in {".git", ".venv", "dist", "build"} for part in path.parts):
+            continue
+        if path.suffix not in {".md", ".py", ".toml", ".yml", ".yaml"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        owners.update(re.findall(r"github(?:usercontent)?\.com/([A-Za-z0-9-]+)/pitstop", text))
+    assert owners == {"jackpas23"}, f"this repository is referenced under more than one owner: {sorted(owners)}"

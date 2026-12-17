@@ -47,7 +47,7 @@ jobs:
     #
     # To turn it on, register the publisher at
     # https://pypi.org/manage/project/pitstop-queue/settings/publishing/
-    # with owner recursor-srt, repository pitstop, workflow release.yml and
+    # with owner jackpas23, repository pitstop, workflow release.yml and
     # environment pypi, then set the repository variable
     # PYPI_TRUSTED_PUBLISHING to true.
     if: vars.PYPI_TRUSTED_PUBLISHING == 'true'

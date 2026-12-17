@@ -7,13 +7,13 @@
 Clears the context between tasks and resumes from disk, so the agent starts every
 task fresh instead of dragging a summary of the last twenty behind it.
 
-[![CI](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml)
+[![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
 
-<img src="https://raw.githubusercontent.com/recursor-srt/pitstop/main/assets/demo.gif" alt="pitstop running a five-task queue in five steps: queue the work, the agent gets one brief, it records the outcome and stops, the context is cleared, the next task arrives fresh" width="880">
+<img src="https://raw.githubusercontent.com/jackpas23/pitstop/main/assets/demo.gif" alt="pitstop running a five-task queue in five steps: queue the work, the agent gets one brief, it records the outcome and stops, the context is cleared, the next task arrives fresh" width="880">
 
 </div>
 
