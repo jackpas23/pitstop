@@ -4,7 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - unreleased
+## [0.1.1] - 2026-12-17
+
+The first release that does what it says. 0.1.0 completed a queue without
+ever clearing a context, which is the one thing the tool exists to do.
+
+### Fixed
+- A capable agent settled a task and pulled the next brief in the same turn,
+  so the turn never ended, the terminal never went idle and no clear was ever
+  sendable. Measured on a live Claude Code session: three tasks, zero laps.
+  The brief now tells the agent to end its turn, and `pitstop brief` refuses
+  to serve another task while a clear is owed. The refusal is what makes the
+  instruction true.
+- Hooks are edge-triggered and readiness is a level. `Stop` fires while the
+  busy marker is still painted, and the idle prompt arriving a moment later
+  had no event attached to it, so a correctly deferred lap never ran. A
+  detached waiter now polls for that moment, acts, and exits.
+- The test suite spawned real detached processes and left them running
+  against deleted temp directories.
+
+### Verified
+- Live, against an authenticated Claude Code session, with no human input:
+  five tasks, four context clears, four real session id changes, five correct
+  files on disk.
+
+## [0.1.0] - 2026-12-17
 
 First release.
 
@@ -32,7 +56,7 @@ First release.
 - A detached waiter closes the gap between edge-triggered hooks and
   level-triggered readiness, so a lap deferred during a busy turn still
   runs when the prompt goes idle.
-- 192 tests, including an end-to-end suite that drives a stand-in agent
+- 193 tests, including an end-to-end suite that drives a stand-in agent
   through a real tmux pane and a real hook process, with nobody typing.
   Verified end to end against a live Claude Code session: three tasks,
   two context clears, no human input.
