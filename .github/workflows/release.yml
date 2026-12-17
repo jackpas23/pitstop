@@ -39,12 +39,23 @@ jobs:
 
   publish:
     needs: build
+    # Gated on a repository variable rather than run unconditionally. Trusted
+    # publishing needs a one-time registration on PyPI's side, and until that
+    # exists every tag fails with `invalid-publisher`: a red cross meaning
+    # "not configured yet", sitting next to the red cross that would mean
+    # "this release is broken". Two different things must not look the same.
+    #
+    # To turn it on, register the publisher at
+    # https://pypi.org/manage/project/pitstop-queue/settings/publishing/
+    # with owner recursor-srt, repository pitstop, workflow release.yml and
+    # environment pypi, then set the repository variable
+    # PYPI_TRUSTED_PUBLISHING to true.
+    if: vars.PYPI_TRUSTED_PUBLISHING == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      # Trusted publishing: PyPI verifies this workflow's OIDC identity, so no
-      # API token is stored anywhere. Configure the publisher once at
-      # https://pypi.org/manage/project/pitstop/settings/publishing/
+      # PyPI verifies this workflow's OIDC identity, so no API token is stored
+      # in the repository or in Actions secrets.
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
@@ -52,3 +63,14 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-skipped:
+    needs: build
+    if: vars.PYPI_TRUSTED_PUBLISHING != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say what was built and why nothing was published
+        run: |
+          echo "::notice::Built and checked. Not published: trusted publishing is not enabled."
+          echo "Register the publisher on PyPI, then set the repository variable"
+          echo "PYPI_TRUSTED_PUBLISHING to true. See docs/releasing.md."
