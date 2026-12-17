@@ -70,5 +70,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff
-      - run: ruff check src tests benchmarks
-      - run: ruff format --check src tests benchmarks
+      - run: ruff check src tests benchmarks assets tools hatch_build.py
+      - run: ruff format --check src tests benchmarks assets tools hatch_build.py
