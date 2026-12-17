@@ -316,3 +316,65 @@ def test_an_unbound_run_says_so_rather_than_failing_silently(monkeypatch: pytest
     machine.prepare(run)
     machine.act(run)
     assert "not bound to a pane" in run["waiting_reason"]
+
+
+def test_ensure_bound_repoints_a_run_set_up_from_another_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The footgun a live session exposed: `init` had bound the wrong pane.
+
+    A queue created from a second terminal named that terminal as the owner,
+    so the first actionable phase would have typed `/clear` into the window
+    the operator was sitting in. The hook is a child of the agent, so its pane
+    is correct by construction, and it corrects the record.
+    """
+    from pitstop.terminal import Owner
+
+    real = Owner(socket="/tmp/s", pane="%0", pane_pid=99, pane_start="1", cli_pid=98, cli_start="2")
+    monkeypatch.setattr(machine, "discover_owner", lambda: real)
+    run = make_run()
+    run["owner"] = dict(OWNER)  # bound to %1, some other terminal
+
+    assert machine.ensure_bound(run) is True
+    assert run["owner"]["pane"] == "%0"
+    assert any(event["event"] == "rebound" for event in run["history"])
+
+
+def test_ensure_bound_is_a_no_op_when_the_binding_is_already_right(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pitstop.terminal import Owner
+
+    same = Owner(
+        socket=OWNER["socket"],
+        pane=OWNER["pane"],
+        pane_pid=OWNER["pane_pid"],
+        pane_start=OWNER["pane_start"],
+        cli_pid=OWNER["cli_pid"],
+        cli_start=OWNER["cli_start"],
+    )
+    monkeypatch.setattr(machine, "discover_owner", lambda: same)
+    run = make_run()
+    assert machine.ensure_bound(run) is False
+
+
+def test_ensure_bound_outside_tmux_is_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_pane():
+        raise TerminalError("not in a tmux pane")
+
+    monkeypatch.setattr(machine, "discover_owner", no_pane)
+    run = make_run()
+    assert machine.ensure_bound(run) is False
+    assert run["owner"] == OWNER
+
+
+def test_rebinding_clears_a_wait_recorded_against_the_old_pane(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pitstop.terminal import Owner
+
+    FakeTerminal(idle=False).install(monkeypatch)
+    run = make_run()
+    machine.settle_current(run, queue.DONE)
+    machine.prepare(run)
+    machine.act(run)
+    assert "waiting_reason" in run
+
+    real = Owner(socket="/tmp/s", pane="%9", pane_pid=99, pane_start="1", cli_pid=98, cli_start="2")
+    monkeypatch.setattr(machine, "discover_owner", lambda: real)
+    machine.ensure_bound(run)
+    assert "waiting_reason" not in run

@@ -85,3 +85,28 @@ def test_project_root_falls_back_to_cwd(root: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.delenv("PITSTOP_PROJECT_DIR", raising=False)
     monkeypatch.chdir(root)
     assert hook.project_root({}) == root
+
+
+def test_the_hook_rebinds_the_run_to_its_own_pane(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A hook is spawned by the agent, so its pane is the agent's pane."""
+    from pitstop.terminal import Owner
+
+    run = queue.new_run()
+    queue.add(run, queue.new_task("a", "p"))
+    run["phase"] = machine.RUNNING
+    run["owner"] = {
+        "socket": "/tmp/other",
+        "pane": "%77",
+        "pane_pid": 1,
+        "pane_start": "1",
+        "cli_pid": 2,
+        "cli_start": "2",
+    }
+    state.write(root, run)
+
+    mine = Owner(socket="/tmp/s", pane="%0", pane_pid=9, pane_start="3", cli_pid=8, cli_start="4")
+    monkeypatch.setattr(machine, "discover_owner", lambda: mine)
+    monkeypatch.setattr(machine, "is_live", lambda owner: False)
+    feed(monkeypatch, {"cwd": str(root), "session_id": "s1"})
+    assert hook.main([]) == 0
+    assert state.read(root)["owner"]["pane"] == "%0"

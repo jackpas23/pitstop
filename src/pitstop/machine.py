@@ -86,6 +86,34 @@ def bind(run: dict[str, Any]) -> Owner:
     return owner
 
 
+def ensure_bound(run: dict[str, Any]) -> bool:
+    """Re-point the run at the pane this process is actually running in.
+
+    `pitstop init` binds to whoever ran it, which is not always the agent. Set
+    a queue up from a second terminal and the run names that terminal, so the
+    first thing a hook would do is type `/clear` into the wrong window.
+
+    A hook cannot be in the wrong place: it is spawned by the agent, so its
+    pane is the agent's pane by construction. That makes the hook the
+    authority, and this the one place a stale binding gets corrected.
+
+    Returns whether the binding changed. Never raises: outside tmux there is
+    nothing to bind and that is not an error.
+    """
+    try:
+        owner = discover_owner()
+    except TerminalError:
+        return False
+    current = run.get("owner")
+    if isinstance(current, dict) and current.get("pane") == owner.pane and current.get("cli_pid") == owner.cli_pid:
+        return False
+    previous = current.get("pane", "none") if isinstance(current, dict) else "none"
+    run["owner"] = owner.as_dict()
+    _record(run, "rebound", f"{previous} -> {owner.pane}")
+    _clear_waiting(run)
+    return True
+
+
 def settle_current(run: dict[str, Any], status: str, note: str = "") -> dict[str, Any]:
     """Record the cursor task's outcome. The only thing that lets a lap finish."""
     task = queue.current(run)
@@ -222,9 +250,15 @@ def act(run: dict[str, Any], *, session_id: str = "") -> str:
     return phase
 
 
-def tick(root: Path, *, session_id: str = "") -> str:
-    """One locked read-modify-write of the machine. What the hook calls."""
+def tick(root: Path, *, session_id: str = "", rebind: bool = False) -> str:
+    """One locked read-modify-write of the machine. What the hook calls.
+
+    `rebind` is for callers that are provably inside the agent's own process
+    tree, which means the hook and nothing else.
+    """
     with state.transaction(root) as run:
+        if rebind:
+            ensure_bound(run)
         return act(run, session_id=session_id)
 
 

@@ -10,6 +10,9 @@ starts being "my agent won't start". So:
   is installed globally.
 * All the real work is one locked transaction in `machine.tick`, which returns
   straight away in any phase with nothing to do.
+* The hook re-binds the run to its own pane. It is spawned by the agent, so its
+  pane is the agent's pane; a queue set up from another terminal is corrected
+  here rather than typing into that other terminal.
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     session = str(payload.get("session_id") or "")
     try:
-        machine.tick(root, session_id=session)
+        machine.tick(root, session_id=session, rebind=True)
     except state.StateError:
         return 0
     except Exception as error:
