@@ -107,7 +107,16 @@ pre code { font-size: 14px; font-weight: 400 }
 .ledger { margin: 16px 0; color: var(--lime); font: 16px/1.6 Arial, sans-serif }
 .handoffs:not([hidden]) {
   display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--paper); max-width: 600px;
+  background: var(--paper); max-width: 680px;
 }
 .handoffs input { width: 100%; accent-color: var(--green) }
 .handoffs output { font-size: 1.25em; color: var(--green); font-weight: 700 }
+
+.handoffs label { font-weight: 700 }
+.handoffs small { font-size: 15px; color: #3c4c46 }
+.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 16px; margin: 8px 0 }
+.inputs label { font-size: 15px }
+.inputs input { display: block; margin: 4px 0; padding: 9px; font: 18px var(--mono); color: var(--ink); background: white; border: 1px solid #69786c; border-radius: 5px }
+.inputs span { font-size: 14px; font-weight: 400 }
+#difference { padding-top: 12px; border-top: 1px solid var(--line) }
+pre.note { white-space: pre-wrap; overflow-wrap: anywhere }

@@ -3,5 +3,5 @@
 Compaction is a summariser guessing what mattered. A pitstop is you deciding.
 """
 
-__version__ = "0.1.8"
+__version__ = "0.1.9"
 __all__ = ["__version__"]

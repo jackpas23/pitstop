@@ -124,22 +124,16 @@ into an agent's input.
 One line:
 
 ```
-pitstop: next task 7a2f91. Run `pitstop brief` and do exactly what it says.
+pitstop: 7a2f91ab. Run `pitstop brief` and follow it.
 ```
 
 The brief itself is regenerated from `.pitstop/run.json` when the agent asks
 for it. Nothing is cached, so nothing can go stale: edit the briefing mid-run
 and the next task sees the new text.
 
-## Cost
+## Measuring a handoff
 
-The queue machinery costs **0.150 ms per boundary** (median, 40 tasks × 20
-trials, `benchmarks/lap_cost.py`). That covers settling the task, advancing the
-cursor, writing the run file and building the next brief: six milliseconds
-across a forty-task run.
-
-What it replaces is a model round-trip over the entire conversation, which
-Claude Code users report as
-[30 to 60 second pauses](https://github.com/anthropics/claude-code/issues/32691).
-See [benchmark.md](benchmark.md) for measuring the real end-to-end difference
-on your own queue rather than taking either number on faith.
+`pitstop status` reports how long it took to get from `prepared` to
+`resumed`. That includes waiting for an idle pane, sending `/clear`, seeing a
+new session ID and submitting the next prompt. Claude still has to fetch the
+brief. [Measure time and context separately](benchmark.md).

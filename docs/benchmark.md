@@ -1,59 +1,94 @@
-# Measuring it yourself
+# Measure context, tokens and time separately
 
-Two numbers matter and only one of them is pitstop's.
+For independent work, Pitstop avoids carrying the previous chat forward
+and waiting for a summary at every switch. The new brief still takes tokens,
+and reading it takes time. Here is how to measure both sides.
 
-## What pitstop costs
+## What does `/pitstop` skip?
+
+We tested `pitstop chat` in a regular terminal and inside an existing tmux
+session. In the real Claude Code 2.1.352 UI connected to a scripted local
+Messages endpoint, we sent a normal request, two `/pitstop` instructions and
+a follow-up. The four main turns produced four requests to the test model.
+Each new conversation included the new handoff and excluded distinctive
+phrases from the earlier one. A regular follow-up kept the current context.
+
+There was no request to summarize the transcript. Claude may make other
+requests in the background. This tests the handoff protocol. To measure
+hosted model speed and token usage, follow the comparison steps below.
+
+## How much text reaches the next task?
+
+We passed the [same six tasks](../examples/everyday/tasks.json) and the
+same standing instructions through both versions. Each brief had to contain
+the original prompt, input filename and standing instructions.
+
+| Installed version | Combined size of six CLI briefs |
+| --- | ---: |
+| 0.1.8 | 5,663 UTF-8 bytes |
+| 0.1.9 | 3,551 UTF-8 bytes |
+
+That is **2,112 fewer bytes (37%)**. Shorter completion instructions account
+for the change. The measurement covers the text printed by `pitstop start`
+and five calls to `pitstop brief`. The percentage applies to brief size
+alone. Tokens, total requests and cost depend on the model and the work.
+
+Run the [comparison script](../benchmarks/brief_size.py) from a checkout.
+It uses temporary folders and the `pitstop` command on your path.
+With uv you can run both versions without switching your normal install.
 
 ```bash
-python benchmarks/lap_cost.py --tasks 40 --trials 20
+uv run --no-project --isolated --with pitstop-queue==0.1.8 python benchmarks/brief_size.py
+uv run --no-project --isolated --with pitstop-queue==0.1.9 python benchmarks/brief_size.py
 ```
 
-```
-queue: 40 tasks x 20 trials
-  median   0.150 ms per boundary
-  mean     0.151 ms
-  slowest  0.159 ms
-  total for 40 boundaries: 6.0 ms
-```
+A separate [test](../tests/test_machine.py) adds 200,000 ASCII characters
+to each of the first five notes. The command and brief sent to the sixth
+task remain byte-for-byte identical. Larger notes still take local storage.
+Claude can read earlier results if you tell it to open the file.
 
-That is the queue machinery: settle the task, advance the cursor, write the run
-file, build the next brief. It is measured with no model and no terminal in the
-loop, because neither is pitstop's to claim.
+## How long does a switch take?
 
-Two things it does not include, both small and both real: `/clear` itself,
-which is a local operation inside the agent CLI, and the agent's one file read
-to fetch the brief.
+Run `pitstop status` in the working folder or use `pitstop status --json`
+for the sample count, median and latest times in `handoffs`.
 
-## What compaction costs
+The clock starts when an outcome is recorded and the next task is ready.
+It includes the wait for an idle terminal, the clear, the new session
+acknowledgement and the next prompt being submitted. It ends **before**
+Claude fetches the new brief. A slow final response or a busy pane can
+increase the time. Pitstop uses completed pairs of events from the last
+200 history entries and discards incomplete or manually reset intervals.
 
-This is the number worth having, and it is yours to measure because it depends
-on your transcript, your model and your machine.
+For example, a local test of the six tasks in an 80-column tmux pane
+recorded a median of **0.192 seconds over five handoffs**. It used the real
+Claude Code 2.1.352 terminal, hooks and file reads with scripted responses
+from a local test server. This measured terminal behavior. It did not measure
+hosted model latency, generation quality or the duration of `/compact`.
 
-Claude Code reports compaction events in the transcript. The straightforward
-method:
+For just the local queue bookkeeping, run
+`python benchmarks/lap_cost.py --tasks 40 --trials 20`. This excludes
+agent calls, CLI startup, hooks, terminal I/O and the clear itself.
 
-1. Run a representative queue **without** pitstop, in one session, and let
-   auto-compact fire as it will.
-2. Count the compactions and time them with a wall clock. Users report
-   [30 to 60 seconds each](https://github.com/anthropics/claude-code/issues/32691).
-3. Multiply.
+## Does it save tokens or wall time on my work?
 
-For a forty-task run that compacts six times at forty-five seconds, that is
-about four and a half minutes of waiting, against six milliseconds of queue
-overhead.
+1. Pick independent tasks and a fixed set of inputs. Use copies of the
+   same folder with the same model, tools, permissions and instructions.
+   Decide what counts as a correct answer before you start.
+2. Run them the way you normally do. Record the actual number of compactions,
+   elapsed time through the last usable answer, usage and corrections.
+   Keep a manual `/clear` workflow and a single long conversation separate
+   if you want to compare both.
+3. Repeat with Pitstop. Include getting the briefs and all tool calls.
+   Check the saved notes for correctness. Record the same measurements.
+4. Repeat in alternating order. Report medians, variability and retries.
+   Use [Claude Code’s usage tools](https://code.claude.com/docs/en/costs)
+   to account for cached and uncached input, output and summary requests.
+   Subscription limits and API charges use different units.
 
-## What is harder to measure, and matters more
-
-The time is the easy part. The expensive failure is the one in
-[issue #29890](https://github.com/anthropics/claude-code/issues/29890): work
-redone because the record of having done it was summarised away, and
-constraints dropped because the summariser did not judge them important.
-
-A rough way to see it: put a distinctive instruction in your briefing
-("prefix every commit message with `QUEUE:`"), run twenty tasks each way, and
-count how many outputs obey it. With pitstop the briefing is re-read from disk
-at every task, so the count should not decay with queue position. Under
-compaction it generally does.
-
-If you measure this, please open an issue with the numbers. Honest data about
-when it does *not* help is as useful as data about when it does.
+The [interactive estimate](https://jackpas23.github.io/pitstop/#savings)
+multiplies the number of switches by the difference between old context
+and Pitstop-specific overhead. It assumes one switch between successive
+tasks and counts input once at each start. It omits work common to both,
+repeated turns, caching and the cost of producing a summary. If you already
+clear manually, the biggest benefit may be automating handoffs and saving
+a record of the work. A single large task can still auto-compact.

@@ -1,10 +1,15 @@
-# Pitstop · A task queue for Claude Code
+# Pitstop · Fresh context and task queues for Claude Code
 
-**Give Claude Code your whole to-do list. Give each task a fresh conversation.**
+**Skip the wait for `/compact` when you already know what comes next.**
 
-Compare printing quotes, pull action items from meeting notes, check receipts,
-translate an invitation, draft an email and review code. Pitstop saves each
-outcome to disk and runs `/clear` between tasks in the same tmux pane.
+Start `pitstop chat` and type `/pitstop Read PLAN.md and draft the next section.`
+Pitstop clears the conversation and picks up from that one instruction.
+You skip the [request to read and summarize the old conversation](https://code.claude.com/docs/en/costs),
+which can save time and input tokens.
+
+**Have a whole to-do list?** Compare quotes, summarize a meeting, check receipts,
+translate an invitation, draft a reply and review code. Pitstop saves the
+results and runs `/clear` between jobs. Each starts with its own brief.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -12,22 +17,143 @@ outcome to disk and runs `/clear` between tasks in the same tmux pane.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
 
-[Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+[Interactive demo](https://jackpas23.github.io/pitstop/) · [Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
 
 <img src="assets/demo.gif" alt="Pitstop steps through quotes, meeting notes, expenses, translation, an email draft and a code review. Five automatic clears leave all six example notes available." width="960">
 
-[Try this queue](examples/everyday/) or [read the example answers](examples/everyday/README.md).
-The animation uses illustrative answers. The [end-to-end test](tests/test_end_to_end.py)
-verifies six briefs and five clears with real tmux, real hooks and a stand-in agent.
+The animation shows example answers. [Explore all six tasks in your browser](https://jackpas23.github.io/pitstop/).
 
 ## Quickstart
 
-Use Python 3.10+ on Linux or macOS. In an active virtual environment, install
-`pitstop-queue`. The command is `pitstop`.
+Install on Linux or macOS with Python 3.10+. Use `uv tool install pitstop-queue`
+or `python3 -m pip install pitstop-queue` in a virtual environment.
+
+### One conversation · Use `/pitstop` instead of `/compact`
+
+With [Claude Code and tmux installed](docs/install.md), run this in your terminal.
 
 ```bash
-python3 -m pip install pitstop-queue
+pitstop chat
 ```
+
+Work as usual. When you want a fresh conversation, type this at the Claude Code prompt.
+
+```text
+/pitstop The venue is booked for Friday. Read guests.csv and draft an invitation.
+```
+
+Pitstop opens tmux if needed and loads the command for this session.
+No queue, configuration file or separate hook installation required. It waits
+for an idle prompt, clears the chat and gives Claude the note you wrote.
+Claude then continues with your usual permissions.
+
+**What should survive the switch?** Include those facts in the note or point
+to a saved file. Pitstop skips the summary step. Use `/compact` when you need
+Claude to recover decisions from the conversation itself. [How to choose](docs/alternatives.md).
+
+### A list of jobs · Try the six-task demo
+
+```bash
+pitstop demo
+cd pitstop-demo
+pitstop list
+```
+
+The demo creates a new folder with [six fictional files](examples/everyday/),
+local hooks and a ready queue. **No account, Git repository or model calls
+needed to try these steps.**
+
+With [Claude Code and tmux installed](docs/install.md), start the queue.
+
+```bash
+pitstop run
+```
+
+Pitstop opens Claude in tmux and asks it to start. Review the folder and
+approve only the actions you want. This step uses your Claude account.
+From another terminal in the same folder, `pitstop status` shows progress
+and handoff times. Use `pitstop list` to read all six notes.
+
+### Use your own list
+
+In a different folder, put one request per line in `todo.txt` or use
+a Markdown checklist like this one in `todo.md`.
+
+```markdown
+- [ ] Compare prices and delivery dates in quotes.csv.
+- [x] Book the meeting room.
+- [ ] Draft a reply to email.txt with both pickup times. Do not send.
+```
+
+```bash
+pitstop setup todo.md --dry-run
+pitstop setup todo.md
+pitstop run
+```
+
+Only the two unchecked items run. No file handy? Type the tasks directly
+with `pitstop setup -t "Summarize notes.md" -t "Translate invite.txt into Spanish"`.
+Setup creates local hooks and a new queue. It leaves an existing run intact.
+
+### Customize a workflow
+
+| What you have | What to try in a new folder |
+| --- | --- |
+| A list of interview files | `pitstop setup files.txt --prompt-template "Extract three themes from {item}."` |
+| A house style for every draft | `pitstop setup requests.txt --briefing-file style.md` |
+| A script that emits one job per line | `python3 jobs.py \| pitstop setup -` |
+| Different prompts and fields per task | `pitstop setup tasks.json` or `pitstop setup jobs.jsonl` |
+| A dashboard or another tool | Read `pitstop status --json` for counts and timings, or `pitstop list --json` for results. |
+
+[Customize a queue](docs/install.md#customize-a-queue) · [Add hooks to an existing setup](docs/install.md#wiring-the-hook) · [More recipes](examples/)
+
+## How much context does Pitstop save?
+
+**Six tasks, five automatic clears, six saved notes.** Pitstop keeps prior
+answers out of the next brief. In a [regression test](tests/test_machine.py),
+adding **1 MB of notes** to the first five jobs added **zero bytes** to the
+sixth handoff and brief. In the sample queue, 0.1.9 also sends **37% less
+brief text** than 0.1.8, measured in UTF-8 bytes.
+
+Clearing unrelated work can save input tokens. You still pay for new prompts,
+tools and any project instructions Claude loads. A long task can still compact.
+[Estimate the difference for your queue](https://jackpas23.github.io/pitstop/#savings)
+or [reproduce the measurements](docs/benchmark.md).
+
+| Workflow | Best time to use it |
+| --- | --- |
+| Native queued message | Add a detail to the current request while Claude is working. |
+| `/compact` | Preserve earlier decisions while you keep working on one problem. |
+| Manual `/clear` | Switch topics once. You supply the next instructions. |
+| **`/pitstop`** | Start fresh with one instruction or a pointer to your saved work. |
+| **Pitstop queue** | Switch repeatedly. Set the order once, reuse your rules, skip summary requests and keep a record of each outcome. |
+| `claude -p` in a loop | Run jobs from a script with no interactive terminal. |
+| `/batch` | Run independent code changes in parallel across Git worktrees. |
+
+[Compare workflows](docs/alternatives.md) · [Review pull requests](examples/pr-review.md) · [Migrate files](examples/type-hints.md) · [Update dependencies](examples/dependency-bump.md)
+
+## How does it work?
+
+Pitstop waits for a recorded outcome and an idle prompt in the pane it owns.
+It sends `/clear`, waits for a new session ID and then sends one short line.
+
+```text
+pitstop: 7a2f91ab. Run `pitstop brief` and follow it.
+```
+
+The brief contains the current task, its data and your shared instructions.
+The queue, notes, statuses and attempt counts live in `.pitstop/run.json`.
+Keep this file private. A new conversation can still read the same files
+and project instructions. If a later job needs a result, save it to a file
+and name it in the next prompt.
+
+An agent that finishes a turn without recording an outcome leaves the task
+open. If a clear is due, Pitstop holds back the next brief until the switch.
+If the prompt is busy, unreadable or already contains text, Pitstop waits.
+See [how the handoff works](docs/how-it-works.md) for the checks behind each step.
+
+<details>
+<summary>Try both sides of a handoff yourself, without tmux or a model</summary>
 
 ### Try the queue without Claude Code
 
@@ -53,109 +179,23 @@ Look for **task 2 of 2** and **1 settled**. The meeting brief has your
 one-sentence rule. The Spanish answer stays in the task list. In this example
 you move through the queue manually.
 
-### Automate the handoffs with Claude Code
-
-Inside tmux, activate the same Python environment so the hook can import
-Pitstop. Open a folder with your files or use the
-[sample folder](examples/everyday/). For example, with `meeting.md` and `invite.txt`:
-
-```bash
-pitstop install --scope local
-pitstop init --briefing "Keep the originals intact. Save each answer in the task note."
-pitstop add "Meeting" --prompt "List the action items in meeting.md."
-pitstop add "Invitation" --prompt "Translate invite.txt into Spanish."
-pitstop list
-claude
-```
-
-Review the tasks before starting. At the Claude Code prompt, ask it to
-**run `pitstop start` and follow the brief**. Approve the project hooks if
-prompted. From another shell in the same directory, check `pitstop status`
-for progress or `pitstop list` for the notes. See [hook setup and removal](docs/install.md).
-
-## Why use a queue?
-
-| If you normally… | What Pitstop handles |
-| --- | --- |
-| Keep unrelated requests in one long chat | Each new brief starts without the previous conversation. The quote comparison stays out of the email draft. |
-| Open a new chat for every job | Enter the list and shared instructions once. Hooks handle the five clears and five handoffs in this example. |
-| Keep a separate checklist | Each task has a saved status, note and attempt count. Inspect what finished, failed or was deferred. |
-| Run a script in the background | Follow work in one interactive pane, answer questions and interrupt when needed. |
-| Repeat a request for dozens of files | Load a list with one prompt template, or mix different tasks in JSON or JSONL. |
-
-**Choose independent tasks that each fit in one context window.** For an
-ongoing conversation, a summary can preserve useful context. For simultaneous
-work in separate worktrees, consider `/batch`. [Compare approaches](docs/alternatives.md).
-
-## What can I put in a queue?
-
-- **Everyday admin** · Compare quotes, spot duplicate receipts or group items in a CSV.
-- **Writing and research** · Summarize each interview, translate product descriptions or draft replies for review.
-- **Software projects** · [Review pull requests](examples/pr-review.md), [migrate files](examples/type-hints.md) or [update dependencies](examples/dependency-bump.md).
-
-Pitstop organizes the tasks. Your agent does the work with its existing tools
-and permissions. Start with local copies. A fresh conversation still has
-access to the same project files and project instructions.
-
-## How does the handoff work?
-
-After an outcome is recorded, Pitstop waits for an idle prompt, sends
-`/clear`, waits for a new session ID and then sends one line like this.
-
-```text
-pitstop: next task 7a2f91ab. Run `pitstop brief` and do exactly what it says.
-```
-
-The brief comes from `.pitstop/run.json`. It includes the current prompt, task
-data and shared instructions. Notes on earlier tasks stay on disk. If a later
-task needs a result, save it in a shared file and name it in the brief.
-
-## Why the agent has to stop
-
-The first live run finished three tasks and cleared context zero times. The
-agent recorded each outcome and immediately fetched the next brief. Its turn
-never ended, so the terminal never went idle.
-
-Now `pitstop brief` returns a stop notice while a bound run owes a clear.
-The next task becomes available after the handoff. Outside tmux the queue
-still works and you handle the transition yourself.
-
-## What it will not do
-
-A tool that types into a terminal has to be paranoid, so:
-
-- **It will not type into a pane it cannot prove it owns.** The pane process
-  must be an ancestor of the agent process. An inherited `TMUX_PANE` from
-  another window fails this and nothing is sent.
-- **It will not type while the agent is working.** Mid-turn, copy mode, or a
-  prompt with text in it all read as not-ready, and not-ready means do nothing
-  and try again.
-- **It will never submit a half-typed line.** Text is typed, the pane is polled
-  until that exact string renders, and only then is Enter sent. A timeout
-  leaves a visible, editable line and no keypress.
-- **It will not advance on a turn ending.** The cursor moves when an outcome is
-  *recorded*, because a task whose outcome was never written down cannot be
-  told from one that never ran.
-- **It will not hand out work while a clear is owed**, so a queue cannot be run
-  start to finish inside one context.
-- **It will not guess at an uncertain transition.** Anything ambiguous stays on
-  disk. A stalled run is visible in `pitstop status`; a context cleared
-  mid-task is not recoverable.
-- **It will not break your agent, or stall silently.** Every hook failure exits
-  0 and records itself, and a run that cannot act reports why, for how long,
-  and the command that clears it.
+</details>
 
 ## Commands
 
 | Command | What it does |
 |---|---|
+| `pitstop chat` | Open Claude Code with the session-only `/pitstop` command |
+| `pitstop demo` | Prepare six sample tasks in a new `pitstop-demo` folder |
+| `pitstop setup <file>` | Create local hooks and a queue from your own list. Use `--dry-run` to preview |
+| `pitstop run` | Launch Claude Code interactively and begin an idle queue |
 | `pitstop init` | Start a run, optionally with a standing briefing |
 | `pitstop add <title> --prompt <text>` | Append one task |
-| `pitstop load <file>` | Bulk load from JSON, JSONL, or lines + `--prompt-template` |
+| `pitstop load <file>` | Append a checklist, JSON, JSONL or plain lines with an optional `--prompt-template` |
 | `pitstop start` | Print the first brief and begin, no clear needed |
 | `pitstop brief` | Print the current brief, which is what the agent reads |
 | `pitstop done <id> --note <text>` | Settle a task and trigger the next lap |
-| `pitstop defer <id> --reason <text>` | Park a task; the queue wraps back to it |
+| `pitstop defer <id> --reason <text>` | Park a task for another attempt |
 | `pitstop fail <id> --note <text>` | Settle as failed and move on |
 | `pitstop status` / `pitstop list` | See where the run is |
 | `pitstop doctor` | Check every precondition and say which one is unmet |
@@ -171,11 +211,19 @@ ask Claude to make the invitation more formal while it writes the draft.
 For a separate job like checking receipts, Pitstop waits for a recorded
 outcome, clears the conversation and delivers the next brief from disk.
 
+### Can I replace `/compact` in an ongoing project?
+
+Yes, if you can write down the next step. Start Claude with `pitstop chat`.
+For example, use `/pitstop We picked Oak Print. Read quotes.csv and draft a purchase request.`
+Pitstop carries that note across the clear without asking a model to build a summary.
+It leaves Claude’s built-in `/compact` available. If the backstory matters,
+keep it in a file or compact the conversation.
+
 ### How do I stop Claude Code from auto-compacting?
 
 Pitstop clears context **between** tasks. Auto-compaction can still happen
-**during** a large task. To disable it for one session, replace `claude` in
-the quickstart with `DISABLE_AUTO_COMPACT=1 claude`. Manual `/compact` remains
+**during** a large task. To disable it for one run, use
+`DISABLE_AUTO_COMPACT=1 pitstop run`. Manual `/compact` remains
 available. If a task reaches the context limit, split it into smaller pieces.
 See [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars).
 

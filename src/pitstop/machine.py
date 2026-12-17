@@ -136,6 +136,7 @@ def prepare(run: dict[str, Any]) -> str:
         return run["phase"]
     if queue.is_complete(run):
         run["phase"] = COMPLETE
+        _clear_waiting(run)
         _record(run, "complete", f"{len(run['tasks'])} tasks")
         return COMPLETE
     queue.advance(run)
@@ -154,8 +155,10 @@ def continuation(run: dict[str, Any]) -> str:
     stops matching.
     """
     task = queue.current(run)
+    if "handoff" in run:
+        return "Follow my Pitstop handoff."
     marker = task["id"] if task else "none"
-    return f"pitstop: next task {marker}. Run `pitstop brief` and do exactly what it says."
+    return f"pitstop: {marker}. Run `pitstop brief` and follow it."
 
 
 def _try_send(run: dict[str, Any], owner: Owner, text: str) -> bool:
@@ -184,6 +187,29 @@ def _waiting(run: dict[str, Any], reason: str) -> None:
 def _clear_waiting(run: dict[str, Any]) -> None:
     run.pop("waiting_reason", None)
     run.pop("waiting_since", None)
+
+
+def handoff_times(run: dict[str, Any]) -> dict[str, Any]:
+    """Measure from ready-to-clear to next prompt sent, using the retained history."""
+    from statistics import median
+
+    samples = []
+    start = None
+    for entry in run.get("history", []):
+        event = entry.get("event")
+        if event == "prepared":
+            start = entry["at"]
+        elif event == "reset":
+            start = None
+        elif event == "resumed" and start is not None:
+            if entry["at"] >= start:
+                samples.append(entry["at"] - start)
+            start = None
+    return {
+        "samples": len(samples),
+        "median_seconds": round(median(samples), 3) if samples else None,
+        "last_seconds": round(samples[-1], 3) if samples else None,
+    }
 
 
 def stalled_for(run: dict[str, Any]) -> float:

@@ -65,10 +65,27 @@ copy.addEventListener("click", async () => {
 });
 
 const tasks = document.getElementById("tasks");
-tasks.parentElement.hidden = false;
-tasks.addEventListener("input", () => {
+const previous = document.getElementById("previous");
+const fresh = document.getElementById("fresh");
+const difference = document.getElementById("difference");
+const savings = document.getElementById("savings");
+
+function estimate() {
   const n = tasks.valueAsNumber;
   const jobs = n === 1 ? "1 task" : n + " tasks";
   const clears = n === 2 ? "1 automatic clear" : (n - 1) + " automatic clears";
   document.getElementById("total").textContent = jobs + " · " + clears;
-});
+  if (!previous.validity.valid || !fresh.validity.valid) {
+    difference.textContent = "Enter whole numbers from 0 to 2,000,000.";
+    return;
+  }
+  const delta = (n - 1) * (previous.valueAsNumber - fresh.valueAsNumber);
+  const count = Math.abs(delta).toLocaleString("en-US");
+  const direction = delta > 0 ? "fewer" : "more";
+  const unit = Math.abs(delta) === 1 ? "token" : "tokens";
+  difference.textContent = delta === 0 ? "No difference in this example"
+    : `${count} ${direction} ${unit} across task starts`;
+}
+savings.addEventListener("input", estimate);
+estimate();
+savings.hidden = false;
