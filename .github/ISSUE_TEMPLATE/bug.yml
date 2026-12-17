@@ -1,0 +1,50 @@
+name: Something is wrong
+description: A lap that will not run, a clear that went somewhere unexpected, a crash.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `pitstop doctor` checks every precondition separately and names the one
+        that is unmet, so it usually answers the question before anyone reads
+        the report. Please run it.
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: pitstop doctor --json
+      description: Run it in the project with the problem. This is the single most useful thing here.
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: run
+    attributes:
+      label: The run file
+      description: |
+        `.pitstop/run.json`, with anything sensitive removed. Its `history` is a
+        bounded log of recent transitions and usually shows exactly where a lap
+        stopped. Prompts and notes are yours; redact freely, the history is the part that matters.
+      render: json
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+      placeholder: |
+        I settled a task and expected the context to clear. It stayed in `prepared`
+        and `pitstop status` said the pane was mid-turn, but the agent was idle.
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "`pitstop --version`, your agent CLI and its version, `tmux -V`, and the OS."
+      placeholder: "pitstop 0.1.4, Claude Code 2.1.352, tmux 3.6, Ubuntu 24.04"
+    validations:
+      required: true

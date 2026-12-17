@@ -1,0 +1,26 @@
+name: An idea
+description: Something pitstop should do, or should stop doing.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `docs/design.md` lists what was deliberately left out and why: dependency
+        ordering between tasks, automatic retry, parallel workers, and summarising
+        anything anywhere. If your idea is one of those, say what the reasoning
+        there misses rather than skipping it. Being wrong about those is possible.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do that is awkward today?
+      description: The situation, not the feature. A good description of the problem often has a smaller answer than the one you came for.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you had in mind
+    validations:
+      required: false
