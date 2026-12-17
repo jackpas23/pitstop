@@ -76,8 +76,10 @@ context meter again.
 ## Quickstart
 
 ```bash
-pip install pitstop-queue
+pip install pitstop-queue      # or: uv tool install pitstop-queue
 ```
+
+The distribution is `pitstop-queue`; the command is `pitstop`.
 
 Inside tmux, in your project, with your agent running:
 
@@ -111,6 +113,25 @@ run 8f3c1a2e   phase running   laps 23
 
 current  7a2f91  src/auth/session.py
 ```
+
+## What the agent is told, and what it is not allowed to do
+
+Each task arrives as a brief: the prompt, any task data, your standing
+instructions, and the two commands that settle it. The brief ends by telling
+the agent to record its outcome and **end its turn**.
+
+That instruction alone is not enough, and the first live run proved it. A
+capable agent settles a task and reaches straight for the next one, so the
+turn never ends, the terminal never goes idle, and no clear is ever sendable.
+It finished a three-task queue in one context and recorded zero laps: every
+task done, the tool doing nothing.
+
+So `pitstop brief` refuses to hand out another task while a clear is owed. It
+answers with a stop notice instead, and the next brief arrives in a fresh
+context on its own. The refusal is what makes the instruction true.
+
+If you run outside tmux there is nothing to deliver a clear, so the brief is
+served normally and you clear between tasks yourself.
 
 ## Why a pointer and not a summary
 
@@ -150,8 +171,14 @@ A tool that types into a terminal has to be paranoid, so:
 - **It will not guess at an uncertain transition.** Anything ambiguous stays on
   disk in the phase it was in. A stalled run is visible in `pitstop status`; a
   context cleared mid-task is not recoverable.
+- **It will not hand out work while a clear is owed.** A settled task puts the
+  run in a state where the next brief is withheld, so a queue cannot be run
+  start to finish inside one context.
 - **It will not break your agent.** Every hook failure exits 0 and records
   itself in the run file. pitstop stalling must never stop you working.
+- **It will not stall silently.** A run that cannot act records why and when,
+  and both `pitstop status` and `pitstop doctor` report it with the command
+  that clears it.
 
 ## Commands
 

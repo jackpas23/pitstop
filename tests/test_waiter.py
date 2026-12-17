@@ -9,6 +9,8 @@ terminal: three tasks, zero laps.
 
 from __future__ import annotations
 
+import os
+import signal
 from pathlib import Path
 
 import pytest
@@ -153,3 +155,78 @@ def test_a_real_spawn_exits_promptly_when_the_run_is_gone(root: Path, monkeypatc
         proc.wait(timeout=5)
         pytest.fail("the waiter kept polling a run that does not exist")
     assert proc.returncode == 0
+
+
+def test_the_real_spawn_starts_a_process_that_does_the_work(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The detached path itself, end to end, not the stub the fixture installs.
+
+    A run that is already settled makes the waiter exit on its first look, so
+    this covers spawning without waiting on a poll loop.
+    """
+    import time
+
+    monkeypatch.undo()
+    armed(root, phase=machine.RUNNING)
+    assert waiter.spawn(root, state.read(root)["generation"]) is True
+
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        if not _waiters_for(root):
+            break
+        time.sleep(0.2)
+    else:
+        for pid in _waiters_for(root):
+            os.kill(pid, signal.SIGTERM)
+        pytest.fail("the spawned waiter did not exit on a settled run")
+
+
+def test_the_real_spawn_reports_failure_rather_than_raising(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A hook must survive a machine that cannot fork."""
+    monkeypatch.undo()
+
+    def refuse(*args, **kwargs):
+        raise OSError("cannot allocate memory")
+
+    monkeypatch.setattr(waiter.subprocess, "Popen", refuse)
+    assert waiter.spawn(Path("/nonexistent"), "a-generation") is False
+
+
+def test_the_waiter_module_exits_cleanly_with_the_wrong_arity() -> None:
+    assert waiter.main(["one", "two", "three"]) == 2
+
+
+def _waiters_for(root: Path) -> list[int]:
+    """Pids of waiter processes pointed at this root, and only this root."""
+    found = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            cmdline = (entry / "cmdline").read_bytes().decode(errors="replace")
+        except OSError:
+            continue
+        if "pitstop.waiter" in cmdline and str(root) in cmdline:
+            found.append(int(entry.name))
+    return found
+
+
+def test_a_run_deleted_mid_poll_stops_the_waiter(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The race the stray processes were sitting in: the directory goes away."""
+    run = armed(root)
+    monkeypatch.setattr(machine, "is_live", lambda owner: True)
+    monkeypatch.setattr(machine, "readiness", lambda owner: (False, "busy"))
+
+    def vanish(*args, **kwargs):
+        raise state.StateError("the run file is gone")
+
+    monkeypatch.setattr(machine, "tick", vanish)
+    assert waiter.watch(root, run["generation"], deadline=2.0) == "gone"
+
+
+def test_main_runs_a_watch_and_returns_zero(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    run = armed(root, phase=machine.RUNNING)
+    seen: list[tuple] = []
+    monkeypatch.setattr(waiter, "watch", lambda r, g, **k: seen.append((r, g)) or "settled")
+    assert waiter.main([str(root), run["generation"]]) == 0
+    assert seen == [(root, run["generation"])]
+    assert os.environ["PITSTOP_PROJECT_DIR"] == str(root)

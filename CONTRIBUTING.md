@@ -3,14 +3,18 @@
 ## Running the tests
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e . pytest ruff
+python -m venv .venv && .venv/bin/pip install -e . pytest pytest-cov ruff
 .venv/bin/python -m pytest
-.venv/bin/ruff check src tests
+.venv/bin/ruff check src tests benchmarks assets
 ```
 
-The suite is fast and has no network, no model and no sleeps worth noticing.
-`tests/test_tmux_integration.py` runs a private tmux server and skips cleanly
-where tmux is absent.
+The suite has no network and no model. Three parts of it touch real things:
+`test_tmux_integration.py` runs a private tmux server, `test_end_to_end.py`
+drives a stand-in agent through one, and `test_durability.py` spawns real
+processes to exercise the file lock. All skip cleanly where tmux is absent.
+
+CI holds coverage at 90% and fails if any test leaves a `pitstop.waiter`
+process running. Both gates exist because both were broken once.
 
 ## What a good change looks like
 
@@ -40,6 +44,17 @@ belief against tmux.
 
 Never add a path that sends Enter without first confirming the typed text
 rendered. That invariant is the reason this is safe to install.
+
+## The suite must leave nothing behind
+
+`hook.main` spawns a detached waiter by design. A test that calls the real
+hook therefore spawns a real one, and two were once found still alive after a
+suite had finished, polling temp directories that had been deleted.
+
+An autouse fixture in `conftest.py` replaces the spawn for every test and
+returns the generations it would have started. One test opts back out and
+exercises the real detached path against a run that does not exist. If you
+add a test that needs the real spawn, make sure it ends.
 
 ## Reporting a bug
 

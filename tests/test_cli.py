@@ -404,3 +404,108 @@ def test_the_brief_tells_the_agent_to_end_its_turn(root: Path, capsys) -> None:
     out = capsys.readouterr().out
     assert "END YOUR TURN" in out
     assert "Do not fetch another task" in out
+
+
+def test_status_shows_a_wait_with_its_reason(root: Path, capsys) -> None:
+    """A stalled run that says nothing is the failure users cannot debug."""
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    with state.transaction(root) as run:
+        run["phase"] = machine.PREPARED
+        run["waiting_reason"] = "the pane shows 'esc to interrupt', so the agent reads as mid-turn"
+        run["waiting_since"] = __import__("time").time() - 5
+    capsys.readouterr()
+    run_cli("--root", str(root), "status")
+    out = capsys.readouterr().out
+    assert "waiting" in out
+    assert "esc to interrupt" in out
+
+
+def test_status_escalates_a_long_wait_to_a_stall_with_the_way_out(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    with state.transaction(root) as run:
+        run["phase"] = machine.PREPARED
+        run["waiting_reason"] = "the pane is in copy mode"
+        run["waiting_since"] = __import__("time").time() - machine.STALL_SECONDS - 60
+    capsys.readouterr()
+    run_cli("--root", str(root), "status")
+    out = capsys.readouterr().out
+    assert "stalled" in out
+    assert "pitstop doctor" in out
+    assert "pitstop reset" in out
+
+
+def test_status_json_carries_the_wait_for_an_agent_to_read(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    with state.transaction(root) as run:
+        run["phase"] = machine.PREPARED
+        run["waiting_reason"] = "the pane is in copy mode"
+        run["waiting_since"] = __import__("time").time() - machine.STALL_SECONDS - 60
+    capsys.readouterr()
+    run_cli("--root", str(root), "status", "--json")
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["stalled"] is True
+    assert payload["waiting_reason"] == "the pane is in copy mode"
+    assert payload["waiting_seconds"] > machine.STALL_SECONDS
+
+
+def test_durations_read_naturally_at_every_scale() -> None:
+    assert cli._duration(5) == "5s"
+    assert cli._duration(89) == "89s"
+    assert cli._duration(120) == "2m"
+    assert cli._duration(3600) == "60m"
+    assert cli._duration(7200) == "2.0h"
+
+
+def test_doctor_reports_a_stalled_run_as_a_failed_check(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    with state.transaction(root) as run:
+        run["phase"] = machine.PREPARED
+        run["waiting_reason"] = "the pane is in copy mode"
+        run["waiting_since"] = __import__("time").time() - machine.STALL_SECONDS - 60
+    capsys.readouterr()
+    run_cli("--root", str(root), "doctor", "--json")
+    checks = {c["check"]: c for c in json.loads(capsys.readouterr().out)}
+    assert checks["run is making progress"]["ok"] is False
+    assert "copy mode" in checks["run is making progress"]["detail"]
+
+
+def test_doctor_passes_the_progress_check_on_a_healthy_run(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    capsys.readouterr()
+    run_cli("--root", str(root), "doctor", "--json")
+    checks = {c["check"]: c for c in json.loads(capsys.readouterr().out)}
+    assert checks["run is making progress"]["ok"] is True
+    assert "not waiting" in checks["run is making progress"]["detail"]
+
+
+def test_load_rejects_a_task_object_that_is_not_an_object(root: Path, tmp_path: Path, capsys) -> None:
+    source = tmp_path / "bad.json"
+    source.write_text(json.dumps(["just a string"]))
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "load", str(source)) == 1
+    assert "expected a task object" in capsys.readouterr().err
+
+
+def test_add_reads_a_prompt_from_a_file(root: Path, tmp_path: Path) -> None:
+    prompt = tmp_path / "prompt.md"
+    prompt.write_text("The long form instruction.\nOver several lines.")
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "t", "--prompt-file", str(prompt))
+    assert "several lines" in state.read(root)["tasks"][0]["prompt"]
+
+
+def test_fail_and_defer_can_name_a_task_that_is_not_the_cursor(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    for name in ("first", "second"):
+        run_cli("--root", str(root), "add", name, "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    second = state.read(root)["tasks"][1]["id"]
+    run_cli("--root", str(root), "fail", second, "--note", "known bad")
+    assert state.read(root)["tasks"][1]["status"] == queue.FAILED
+    assert state.read(root)["tasks"][0]["status"] == queue.ACTIVE
