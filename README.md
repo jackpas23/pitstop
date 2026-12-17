@@ -163,6 +163,14 @@ A tool that types into a terminal has to be paranoid, so:
 
 ## FAQ
 
+### How is this different from queuing prompts in Claude Code?
+
+[Queue a message in Claude Code](https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works)
+when you want to add something to the current conversation. For example,
+ask Claude to make the invitation more formal while it writes the draft.
+For a separate job like checking receipts, Pitstop waits for a recorded
+outcome, clears the conversation and delivers the next brief from disk.
+
 ### How do I stop Claude Code from auto-compacting?
 
 Pitstop clears context **between** tasks. Auto-compaction can still happen
