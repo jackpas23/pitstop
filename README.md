@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/social-preview.png" alt="pitstop: run a coding agent through a queue of tasks, clearing context between each one instead of compacting" width="840">
+
 # pitstop
 
 **Run Claude Code through a long queue of tasks without auto-compact ever firing.**
