@@ -14,7 +14,7 @@ task fresh instead of dragging a summary of the last twenty behind it.
 [![CI](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/pitstop.svg)](https://pypi.org/project/pitstop/)
+[![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
 
 </div>
@@ -76,7 +76,7 @@ context meter again.
 ## Quickstart
 
 ```bash
-pip install pitstop
+pip install pitstop-queue
 ```
 
 Inside tmux, in your project, with your agent running:

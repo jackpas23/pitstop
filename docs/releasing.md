@@ -1,5 +1,26 @@
 # Releasing
 
+## The distribution name is not the command name
+
+The distribution on PyPI is `pitstop-queue`. The command, the module and the
+repository are all `pitstop`. They differ because `pitstop` on PyPI is
+registered to someone else with no releases published, which PEP 541 can
+eventually transfer and which is not worth blocking a first release on.
+
+## Checking whether a name is free
+
+`https://pypi.org/pypi/<name>/json` is the wrong oracle and will tell you a
+taken name is free. It answers "does this project have a release", so a
+registered name with nothing published returns 404 and reads as available. It
+cost two renames here before the upload error said what the API would not.
+
+Use the simple index, which answers "does this project exist":
+
+    curl -o /dev/null -w '%{http_code}' https://pypi.org/simple/<name>/
+
+404 is free. 200 is taken, released or not. Check every spelling in the
+normalisation family, because PyPI folds `a-b`, `a_b` and `a.b` together.
+
 ## Versions
 
 `pyproject.toml` and `src/pitstop/__init__.py` both carry the version and must
@@ -24,7 +45,7 @@ The workflow uses PyPI Trusted Publishing, so no token is stored in the
 repository or in Actions secrets. PyPI verifies the workflow's OIDC identity
 instead. It needs configuring once, per project, at:
 
-    https://pypi.org/manage/project/pitstop/settings/publishing/
+    https://pypi.org/manage/project/pitstop-queue/settings/publishing/
 
 Owner `recursor-srt`, repository `pitstop`, workflow `release.yml`,
 environment `pypi`.
@@ -50,7 +71,7 @@ Keep that file at mode 600 and never in the repository.
 Check the install path a new user actually takes, in a clean environment:
 
 ```bash
-python -m venv /tmp/check && /tmp/check/bin/pip install pitstop
+python -m venv /tmp/check && /tmp/check/bin/pip install pitstop-queue
 /tmp/check/bin/pitstop --version
 /tmp/check/bin/pip list     # pip and pitstop, nothing else
 ```

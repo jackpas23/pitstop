@@ -1,7 +1,7 @@
 # Installing
 
 ```bash
-pip install pitstop
+pip install pitstop-queue
 ```
 
 Zero dependencies, Python 3.10+.
