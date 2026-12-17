@@ -1,10 +1,10 @@
 # Pitstop · A task queue for Claude Code
 
-**Give Claude Code a list of files. Start each one with fresh context.**
+**Give Claude Code your whole to-do list. Give each task a fresh conversation.**
 
-Pitstop saves the queue and each outcome in `.pitstop/run.json`. Between tasks,
-Claude Code hooks and tmux run `/clear` in the same pane. The next brief brings
-back your standing instructions and one task.
+Compare printing quotes, pull action items from meeting notes, check receipts,
+translate an invitation, draft an email and review code. Pitstop saves each
+outcome to disk and runs `/clear` between tasks in the same tmux pane.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -12,78 +12,103 @@ back your standing instructions and one task.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
 
-[Setup](docs/install.md) · [Examples](examples/) · [Compare alternatives](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+[Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+
+<img src="assets/demo.gif" alt="Pitstop steps through quotes, meeting notes, expenses, translation, an email draft and a code review. Five automatic clears leave all six example notes available." width="960">
+
+[Try this queue](examples/everyday/) or [read the example answers](examples/everyday/README.md).
+The animation uses illustrative answers. The [end-to-end test](tests/test_end_to_end.py)
+verifies six briefs and five clears with real tmux, real hooks and a stand-in agent.
 
 ## Quickstart
 
-On Linux or macOS, use a Python 3.10+ virtual environment.
+Use Python 3.10+ on Linux or macOS. In an active virtual environment, install
+`pitstop-queue`. The command is `pitstop`.
 
 ```bash
 python3 -m pip install pitstop-queue
 ```
 
-The package is `pitstop-queue`. The command is `pitstop`.
-
-<img src="assets/demo.gif" alt="Five-task run in tmux. Claude reads one brief, records its outcome and stops. Pitstop clears the conversation and hands over the next task." width="880">
-
 ### Try the queue without Claude Code
 
-Run this in a shell. It creates a temporary queue, marks the first file done
-and prints the next brief. No hooks, tmux, model calls or project edits are needed.
+Run this in a shell. You play the agent for the first task, then inspect the
+next brief and the saved note. It uses a temporary folder and needs no Git
+repository, model access, hooks or tmux.
 
 ```bash
 (
   unset TMUX TMUX_PANE
   cd "$(mktemp -d)" || exit 1
-  pitstop init --briefing "Check one file at a time."
-  printf '%s\n' parser.py formatter.py | pitstop load - --prompt-template "Review {item}."
+  pitstop init --briefing "Keep each answer to one sentence."
+  pitstop add "Invitation" --prompt "Translate 'See you Friday' into Spanish."
+  pitstop add "Meeting" --prompt "Who owns this action? Maya will book the hall."
   pitstop start
-  pitstop done --note "Reviewed parser.py"
+  pitstop done --note "Nos vemos el viernes."
   pitstop brief
+  pitstop list
 )
 ```
 
-Look for **task 2 of 2** and **1 settled**. The second brief contains
-`formatter.py` and the same standing instruction. This example advances the
-queue by hand. The automatic clear needs a live Claude Code session.
+Look for **task 2 of 2** and **1 settled**. The meeting brief has your
+one-sentence rule. The Spanish answer stays in the task list. In this example
+you move through the queue manually.
 
-### Run a real queue in tmux
+### Automate the handoffs with Claude Code
 
-In a project with Python files under `src/`, open a tmux pane. Activate the
-same environment you installed Pitstop in so `python3` can import the hook.
+Inside tmux, activate the same Python environment so the hook can import
+Pitstop. Open a folder with your files or use the
+[sample folder](examples/everyday/). For example, with `meeting.md` and `invite.txt`:
 
 ```bash
 pitstop install --scope local
-pitstop init --briefing "Run the linter before marking anything done."
-git ls-files 'src/*.py' | pitstop load - --prompt-template "Add type hints to {item}."
+pitstop init --briefing "Keep the originals intact. Save each answer in the task note."
+pitstop add "Meeting" --prompt "List the action items in meeting.md."
+pitstop add "Invitation" --prompt "Translate invite.txt into Spanish."
 pitstop list
 claude
 ```
 
 Review the tasks before starting. At the Claude Code prompt, ask it to
 **run `pitstop start` and follow the brief**. Approve the project hooks if
-prompted. To follow along from another shell in the same directory, use
-`pitstop status`. See [hook setup and removal](docs/install.md).
+prompted. From another shell in the same directory, check `pitstop status`
+for progress or `pitstop list` for the notes. See [hook setup and removal](docs/install.md).
 
-### What happens between files?
+## Why use a queue?
 
-Suppose you're adding type hints to 40 files. When Claude finishes
-`parser.py`, it records a note with `pitstop done` and ends its turn.
-Pitstop waits for an idle prompt, sends `/clear`, waits for a new session ID,
-then sends one line like this.
+| If you normally… | What Pitstop handles |
+| --- | --- |
+| Keep unrelated requests in one long chat | Each new brief starts without the previous conversation. The quote comparison stays out of the email draft. |
+| Open a new chat for every job | Enter the list and shared instructions once. Hooks handle the five clears and five handoffs in this example. |
+| Keep a separate checklist | Each task has a saved status, note and attempt count. Inspect what finished, failed or was deferred. |
+| Run a script in the background | Follow work in one interactive pane, answer questions and interrupt when needed. |
+| Repeat a request for dozens of files | Load a list with one prompt template, or mix different tasks in JSON or JSONL. |
+
+**Choose independent tasks that each fit in one context window.** For an
+ongoing conversation, a summary can preserve useful context. For simultaneous
+work in separate worktrees, consider `/batch`. [Compare approaches](docs/alternatives.md).
+
+## What can I put in a queue?
+
+- **Everyday admin** · Compare quotes, spot duplicate receipts or group items in a CSV.
+- **Writing and research** · Summarize each interview, translate product descriptions or draft replies for review.
+- **Software projects** · [Review pull requests](examples/pr-review.md), [migrate files](examples/type-hints.md) or [update dependencies](examples/dependency-bump.md).
+
+Pitstop organizes the tasks. Your agent does the work with its existing tools
+and permissions. Start with local copies. A fresh conversation still has
+access to the same project files and project instructions.
+
+## How does the handoff work?
+
+After an outcome is recorded, Pitstop waits for an idle prompt, sends
+`/clear`, waits for a new session ID and then sends one line like this.
 
 ```text
 pitstop: next task 7a2f91ab. Run `pitstop brief` and do exactly what it says.
 ```
 
-Claude reads the brief for `formatter.py` from disk. The edits to `parser.py`
-remain in your working tree. The queue retains its note, and the new brief
-omits the previous conversation. A clean run through 40 files has 39 clears.
-
-**Use independent tasks that each fit in one context window.** If the next task
-needs a result from this one, write it to a shared file and name that file in
-the briefing. For a conversation that needs to stay intact, see the
-[comparison with compaction, subagents and batch work](docs/alternatives.md).
+The brief comes from `.pitstop/run.json`. It includes the current prompt, task
+data and shared instructions. Notes on earlier tasks stay on disk. If a later
+task needs a result, save it in a shared file and name it in the brief.
 
 ## Why the agent has to stop
 

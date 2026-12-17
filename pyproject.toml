@@ -12,7 +12,7 @@ license = { file = "LICENSE" }
 keywords = [
     "claude-code", "claude-code-hooks", "coding-agent", "context-window",
     "auto-compact", "context-management", "context-engineering", "cli",
-    "task-queue", "tmux", "llm", "developer-tools",
+    "task-queue", "tmux", "task-automation", "workflow-automation", "developer-tools",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

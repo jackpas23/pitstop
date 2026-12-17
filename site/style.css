@@ -1,0 +1,113 @@
+:root {
+  --paper: #faf9f2;
+  --ink: #14231f;
+  --green: #00744f;
+  --lime: #c5fa72;
+  --line: #cdd1c8;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; font: 17px/1.5 Arial, sans-serif; background: var(--paper); color: var(--ink) }
+.wrap { width: min(1140px, 89%); margin-inline: auto }
+header { border-bottom: 1px solid var(--line) }
+header .wrap, nav, footer, .brand, .install, .toolbar, .demo li, #advance:not([hidden]) {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+header .wrap, footer { min-height: 82px }
+a { color: inherit; text-underline-offset: 4px; font-weight: 600 }
+a:hover { color: var(--green) }
+header a { text-decoration: none }
+.brand { font: italic 900 35px/1 Arial, sans-serif; letter-spacing: -.07em; gap: 9px }
+nav { gap: 2rem; font-size: 15px }
+.github { border: 1px solid; padding: 7px 15px; border-radius: 6px }
+.hero { display: grid; grid-template-columns: 1.16fr 1fr; align-items: center; gap: 6%; padding-block: clamp(40px, 3.4vw, 86px) }
+.hero > div { min-width: 0 }
+.label, .requirements, footer { font: 600 13px/1.4 var(--mono) }
+.label { text-transform: uppercase; letter-spacing: .09em; margin: 0 }
+.stripe { display: inline-block; width: 48px; height: .9em; background: repeating-linear-gradient(115deg, var(--green) 0 4px, transparent 4px 7px); vertical-align: -.05em }
+h1, h2 { letter-spacing: -.063em; line-height: .99 }
+h1 { font-size: clamp(56px, 6.72vw, 86px); margin: .28em 0; font-weight: 800 }
+em { color: var(--green) }
+.intro { font-size: clamp(18px, 1.55vw, 21px); line-height: 1.5; max-width: 49ch; margin: 0 0 1.55em; color: #3c4c46 }
+code { font: .93em var(--mono); font-weight: 600 }
+.install { width: fit-content; border: 1px solid #adb7ac; background: #fff; padding: 7px 7px 7px 15px; gap: 28px; border-radius: 8px }
+.install::before { content: "$"; color: var(--green); font: 700 17px var(--mono); margin-right: -18px }
+button { cursor: pointer; color: var(--ink); font: bold 15px Arial, sans-serif; border: 0; border-radius: 5px }
+#copy { padding: 10px 12px; background: #e9eee6; min-width: 76px }
+#copy:hover { background: var(--lime) }
+.requirements { margin: 16px 0 0; color: #536059; font-weight: 400 }
+.demo {
+  background: var(--ink); color: white; padding: 0 28px 22px; border-radius: 16px;
+  box-shadow: 7px 8px 0 #b6e879; font-family: var(--mono); position: relative;
+}
+.demo::before {
+  content: ""; position: absolute; inset: 14px -4.6% 0 -4.6%; z-index: -1;
+  background: radial-gradient(#acb8a5 1px, transparent 1px) 0 0 / 11px 11px;
+  transform: skewY(-7deg);
+}
+.toolbar { min-height: 52px; color: #d4ded9; border-bottom: 1px solid #42534e }
+.toolbar span:first-child { color: var(--lime) }
+.toolbar span:first-child::before { content: "▸ "; font-size: 16px }
+.demo ol { padding: 5px 0; margin: 0; list-style: none; counter-reset: task; border-bottom: 1px solid #42534e }
+.demo li { padding-block: 6px; font-weight: 600; counter-increment: task }
+.demo li::before { content: "0" counter(task); color: #aabbb5; font: 14px var(--mono) }
+.demo li span { margin-left: auto; color: #b6c9c1; font-size: 13px; padding: 3px 9px; font-weight: 400 }
+.demo li[aria-current=step] span { border-radius: 4px; background: var(--lime); color: var(--ink); font-weight: 700 }
+.readout { margin: 14px 0; font-size: 16px }
+.readout p { margin: 5px 0 }
+#file { color: var(--lime); font-size: 14px }
+#count { text-transform: none; letter-spacing: 0 }
+#answer { color: var(--lime); font-weight: 700 }
+.demo li[data-done] span { color: var(--lime) }
+.demo li[data-done]::before { content: "✓"; min-width: 2ch; color: var(--lime) }
+#event { font: 17px/1.4 Arial, sans-serif }
+#advance { width: 100%; padding: 0 17px; height: 50px; background: var(--lime); font-size: 17px }
+#advance:hover { background: #dfffac }
+#advance span { font-size: 25px }
+button:focus-visible, a:focus-visible { outline: 3px solid #3484ff; outline-offset: 4px }
+.guide { background: white; border-block: 1px solid var(--line); padding: 66px 0 }
+.guide .wrap { max-width: 824px }
+.guide p { max-width: 74ch }
+h2 { font-size: clamp(34px, 4.5vw, 52px); letter-spacing: -.05em; margin: 1.35em 0 .45em }
+h2:first-child { margin-top: 0 }
+pre { overflow-x: auto; padding: 22px; border-radius: 9px; color: white; background: var(--ink); line-height: 1.8 }
+pre code { font-size: 14px; font-weight: 400 }
+@media (max-width: 1020px) {
+  .hero { gap: 4% }
+  .demo { padding-inline: 21px }
+  #event { min-height: 2.8em }
+  .install { font-size: 15px }
+}
+@media (max-width: 840px) {
+  .wrap { width: min(89%, 600px) }
+  .hero { grid-template-columns: 1fr; padding: 48px 0 62px; gap: 40px }
+  h1 { font-size: clamp(40px, 12.7vw, 80px) }
+  .intro { max-width: none }
+  .demo::before { inset-inline: -3% }
+  .guide { padding: 44px 0 }
+}
+@media (max-width: 520px) {
+  header .wrap, footer { min-height: 68px }
+  .brand { font-size: 26px; gap: 6px }
+  .brand img { width: 28px }
+  nav { gap: 13px; font-size: 13px }
+  .github { padding: 5px 8px }
+  .label, .requirements, footer { font-size: 11px }
+  .install { width: 100%; padding-left: 9px; gap: 6px; font-size: clamp(12px, 3.65vw, 15px) }
+  .install::before { display: none }
+  #copy { min-width: 0; padding-inline: 8px; font-size: 13px }
+  .demo { padding-inline: 16px }
+  .demo li { font-size: clamp(12px, 3.5vw, 15px); gap: 6px }
+  .demo li span { padding-inline: 4px; font-size: 11px }
+}
+.demo.saved #event { display: none }
+.demo.saved #file::before { content: "Example note · " }
+.demo .readout { min-height: 72px }
+.complete .readout { display: none }
+.ledger { margin: 16px 0; color: var(--lime); font: 16px/1.6 Arial, sans-serif }
+.handoffs:not([hidden]) {
+  display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); max-width: 600px;
+}
+.handoffs input { width: 100%; accent-color: var(--green) }
+.handoffs output { font-size: 1.25em; color: var(--green); font-weight: 700 }

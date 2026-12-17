@@ -1,0 +1,47 @@
+name: Project site
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - assets/social-preview.png
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Pages can expose a private repository's content. Require both a public
+    # upstream and an explicit opt-in via Settings > Pages > GitHub Actions.
+    if: >-
+      github.repository == 'jackpas23/pitstop' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+      - name: Stage only the project site and preview
+        run: |
+          mkdir _site
+          cp site/index.html site/style.css site/flag.svg site/demo.js site/sitemap.xml assets/social-preview.png _site/
+      - uses: actions/upload-pages-artifact@v5
+      - id: deploy
+        uses: actions/deploy-pages@v5
