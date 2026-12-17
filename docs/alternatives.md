@@ -5,6 +5,7 @@ how you tackle the last? That answer matters more than the size of the queue.
 
 | Workflow | Where the next task starts | A good fit |
 | --- | --- | --- |
+| [Queued message](https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works) | The current conversation, sometimes in the same turn | A follow-up instruction that needs the existing context |
 | `/compact` | A summary of the current conversation | One problem that needs the decisions you've already made |
 | `/clear` | A fresh session with project memory | A manual switch to unrelated work |
 | Pitstop | The next brief from disk in the same tmux pane | Independent tasks you want to watch, pause or correct in order |
