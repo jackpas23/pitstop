@@ -249,10 +249,14 @@ def cmd_status(args: argparse.Namespace) -> int:
     print(
         f"{_colour(tty, BOLD, 'run')} {run['run_id'][:8]}   phase {_phase_label(tty, run['phase'])}   laps {overview['laps']}"
     )
-    print(
-        f"{bar}  {counts[queue.DONE]} done · {counts[queue.FAILED]} failed · "
-        f"{counts[queue.DEFERRED]} deferred · {counts[queue.PENDING]} pending"
+    # Every status, always, even at zero. A line whose numbers do not add up
+    # to the total makes a reader wonder what happened to the missing task,
+    # and the answer was that `active` had nowhere to appear.
+    tally = " · ".join(
+        f"{counts[status]} {status}"
+        for status in (queue.DONE, queue.ACTIVE, queue.PENDING, queue.DEFERRED, queue.FAILED)
     )
+    print(f"{bar}  {tally}")
     task = queue.current(run)
     if task:
         print(f"\n{_colour(tty, BOLD, 'current')}  {task['id']}  {task['title']}")

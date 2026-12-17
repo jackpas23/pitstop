@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="assets/social-preview.png" alt="pitstop: run a coding agent through a queue of tasks, clearing context between each one instead of compacting" width="840">
-
 # pitstop
 
 **Run Claude Code through a long queue of tasks without auto-compact ever firing.**
@@ -9,17 +7,55 @@
 Clears the context between tasks and resumes from disk, so the agent starts every
 task fresh instead of dragging a summary of the last twenty behind it.
 
-*Compaction is a summariser guessing what mattered. A pitstop is you deciding.*
-
 [![CI](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
+
+<img src="assets/demo.gif" alt="pitstop running a five-task queue: load, start, settle a task, context cleared, next brief delivered" width="860">
 
 </div>
 
----
+## Quickstart
+
+```bash
+pip install pitstop-queue      # or: uv tool install pitstop-queue
+```
+
+Inside tmux, in your project, with your agent running:
+
+```bash
+pitstop install                                    # wire the hook into .claude/settings.json
+pitstop init --briefing "Run the linter before marking anything done."
+git ls-files 'src/**/*.py' | pitstop load - --prompt-template "Add type hints to {item}."
+```
+
+Then tell the agent, once:
+
+```
+pitstop start
+```
+
+That prints the first brief into the conversation. The agent does the task,
+records it, and the hook takes over: clear, resume, next brief. It keeps going
+until the queue is empty and the context never grows past one task.
+
+The distribution is `pitstop-queue`; the command is `pitstop`.
+
+*Compaction is a summariser guessing what mattered. A pitstop is you deciding.*
+
+## Turn auto-compact off
+
+pitstop replaces auto-compact, so leaving both on means the compactor can still
+fire mid-task and undo the thing you installed this for.
+
+```bash
+export DISABLE_AUTO_COMPACT=1
+```
+
+Or switch Auto-compact off in `/config`. Manual `/compact` still works if you
+ever want it.
 
 ## The problem
 
@@ -72,47 +108,6 @@ If you already write a handoff note at 70% context, run `/clear`, and paste the
 note into the fresh session, you have been doing this by hand. pitstop is that
 loop, automated, crash safe, and driven by hooks so you never have to watch the
 context meter again.
-
-## Quickstart
-
-```bash
-pip install pitstop-queue      # or: uv tool install pitstop-queue
-```
-
-The distribution is `pitstop-queue`; the command is `pitstop`.
-
-Inside tmux, in your project, with your agent running:
-
-```bash
-pitstop install                 # add the hook to .claude/settings.json
-pitstop init --briefing "Run the linter before marking anything done."
-```
-
-Queue up the work. One task per line, with a template:
-
-```bash
-git ls-files 'src/**/*.py' | pitstop load - \
-  --prompt-template "Add complete type hints to {item}. Run mypy on it. Do not touch other files."
-```
-
-Then tell the agent to start:
-
-```
-pitstop start
-```
-
-That prints the first brief into the conversation. The agent works the task,
-runs `pitstop done <id> --note "..."`, and the hook takes it from there: clear,
-resume, next brief. It keeps going until the queue is empty, and the context
-never grows past one task.
-
-```
-$ pitstop status
-run 8f3c1a2e   phase running   laps 23
-████████████████████▚░░░  23 done · 0 failed · 1 deferred · 16 pending
-
-current  7a2f91  src/auth/session.py
-```
 
 ## What the agent is told, and what it is not allowed to do
 
@@ -197,18 +192,6 @@ A tool that types into a terminal has to be paranoid, so:
 | `pitstop reset --phase <phase>` | Clear an error and re-arm |
 
 Everything the agent touches also takes `--json`.
-
-## Turn auto-compact off
-
-pitstop replaces auto-compact, so leaving both on means the compactor can still
-fire mid-task and undo the thing you installed this for.
-
-```bash
-export DISABLE_AUTO_COMPACT=1
-```
-
-Or switch Auto-compact off in `/config`. Manual `/compact` still works if you
-ever want it.
 
 ## Requirements
 
