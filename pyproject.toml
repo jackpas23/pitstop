@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pitstop-cli"
+name = "pitstop"
 version = "0.1.0"
 description = "Run a coding agent through a queue of tasks, clearing context between each one instead of compacting."
 readme = "README.md"

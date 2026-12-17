@@ -44,7 +44,7 @@ jobs:
     permissions:
       # Trusted publishing: PyPI verifies this workflow's OIDC identity, so no
       # API token is stored anywhere. Configure the publisher once at
-      # https://pypi.org/manage/project/pitstop-cli/settings/publishing/
+      # https://pypi.org/manage/project/pitstop/settings/publishing/
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
