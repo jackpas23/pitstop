@@ -50,6 +50,16 @@ instead. It needs configuring once, per project, at:
 Owner `recursor-srt`, repository `pitstop`, workflow `release.yml`,
 environment `pypi`.
 
+Then set the repository variable `PYPI_TRUSTED_PUBLISHING` to `true`, under
+Settings, Secrets and variables, Actions, Variables.
+
+The publish job is gated on that variable rather than always running. Until
+the publisher is registered on PyPI, publishing fails with
+`invalid-publisher`, and that red cross looks exactly like the red cross that
+means a release is broken. Two different things should not look the same, so
+an unconfigured repository builds, checks, and says in the run summary that it
+published nothing and why.
+
 A token in Actions secrets would also work and is worse: it is long lived, it
 is copyable, and it grants upload rights to anyone who can run a workflow.
 
