@@ -1,7 +1,7 @@
 # Installing
 
 ```bash
-pip install pitstop-cli
+pip install pitstop
 ```
 
 Zero dependencies, Python 3.10+.
@@ -75,6 +75,6 @@ change in `machine.CLEAR_COMMAND`; a config key is on the list.
 
 ```bash
 pitstop uninstall
-pip uninstall pitstop-cli
+pip uninstall pitstop
 rm -rf .pitstop
 ```

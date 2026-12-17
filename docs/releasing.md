@@ -24,7 +24,7 @@ The workflow uses PyPI Trusted Publishing, so no token is stored in the
 repository or in Actions secrets. PyPI verifies the workflow's OIDC identity
 instead. It needs configuring once, per project, at:
 
-    https://pypi.org/manage/project/pitstop-cli/settings/publishing/
+    https://pypi.org/manage/project/pitstop/settings/publishing/
 
 Owner `recursor-srt`, repository `pitstop`, workflow `release.yml`,
 environment `pypi`.
@@ -50,9 +50,9 @@ Keep that file at mode 600 and never in the repository.
 Check the install path a new user actually takes, in a clean environment:
 
 ```bash
-python -m venv /tmp/check && /tmp/check/bin/pip install pitstop-cli
+python -m venv /tmp/check && /tmp/check/bin/pip install pitstop
 /tmp/check/bin/pitstop --version
-/tmp/check/bin/pip list     # pip and pitstop-cli, nothing else
+/tmp/check/bin/pip list     # pip and pitstop, nothing else
 ```
 
 The last line is the zero-dependency claim. It is in the README, so it gets
