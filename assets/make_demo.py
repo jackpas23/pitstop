@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 COLS = 88
 #: Tall enough for the longest beat and no taller. Dead space below the text
 #: shrinks the type in a README thumbnail for nothing.
-ROWS = 7
+ROWS = 6
 PAD, LINE, CHAR = 20, 22, 10
 HEADER = 44
 
@@ -49,13 +49,25 @@ Beat = tuple[str, list[tuple[str, str, tuple[int, int, int] | None]]]
 #: second than the five of easy prose, and a GIF gives you no way to pause, so
 #: every beat is held for its own word count plus a beat to take in the shape
 #: of the screen. Guessed holds were three to six times too short.
-WORDS_PER_SECOND = 3.0
-SETTLE_SECONDS = 1.8
+WORDS_PER_SECOND = 3.6
+SETTLE_SECONDS = 1.3
+
+
+#: A line with a wide gap in it is two columns, and a column is scanned
+#: rather than read. Counting those at the prose rate held the use-case beat
+#: for thirteen seconds, which is longer than anyone looks at a table.
+TABULAR = "   "
+TABULAR_DISCOUNT = 0.55
 
 
 def hold_for(steps: list[tuple[str, str, tuple[int, int, int] | None]]) -> int:
     """Centiseconds to hold a finished beat, from how much there is to read."""
-    words = sum(len(text.split()) for kind, text, _ in steps if kind in {"out", "cmd", "cmd2", "card"})
+    words = 0.0
+    for kind, text, _ in steps:
+        if kind not in {"out", "cmd", "cmd2", "card"}:
+            continue
+        count = len(text.split())
+        words += count * TABULAR_DISCOUNT if TABULAR in text.strip() else count
     return int((words / WORDS_PER_SECOND + SETTLE_SECONDS) * 100)
 
 
@@ -73,14 +85,15 @@ OPENING: Beat = (
 BEATS: list[Beat] = [
     OPENING,
     (
-        "1 of 4    Queue the work",
+        "1 of 5    Queue any list. The template makes each line a task.",
         [
-            ("cmd", "git ls-files 'src/*.py' | pitstop load -", None),
+            ("cmd", "git ls-files 'src/*.py' | pitstop load - \\", None),
+            ("cmd2", "    --prompt-template 'Add type hints to {item}.'", None),
             ("out", "loaded 5 tasks (5 in queue)", GREEN),
         ],
     ),
     (
-        "2 of 4    The agent gets one task, and nothing else",
+        "2 of 5    The agent gets one task, and nothing else.",
         [
             ("cmd", "pitstop start", None),
             ("out", "# pitstop task 1 of 5", WHITE),
@@ -91,25 +104,34 @@ BEATS: list[Beat] = [
         ],
     ),
     (
-        "3 of 4    It records the outcome, and stops there",
+        "3 of 5    It records the outcome, and stops there.",
         [
             ("cmd", "pitstop done ce0201e9 --note 'typed, mypy clean'", None),
             ("out", "ce0201e9 done. 4 open.", GREEN),
             ("gap", "", None),
-            ("out", "Stop here and end your turn. This context is about", AMBER),
-            ("out", "to be cleared.", AMBER),
+            ("out", "Stop here. This context is about to be cleared.", AMBER),
         ],
     ),
     (
-        "4 of 4    Context cleared. Next task arrives fresh.",
+        "4 of 5    Context cleared. The next task arrives fresh.",
         [
             ("out", "  /clear                context -> 0 tokens", DIM),
             ("gap", "", None),
             ("out", "  pitstop: next task a394fc2e. Run `pitstop brief`.", CYAN),
             ("gap", "", None),
             ("out", "  That one line is the whole handover.", WHITE),
-            ("gap", "", None),
             ("bar", "3", None),
+        ],
+    ),
+    (
+        "5 of 5    Anything that is a long list of independent work.",
+        [
+            ("out", "git ls-files     migrate a directory, file by file", FG),
+            ("out", "gh pr list       review a backlog, one PR each", FG),
+            ("out", "cat repos.txt    one change across thirty repos", FG),
+            ("out", "find . -name     audit every doc, one at a time", FG),
+            ("gap", "", None),
+            ("out", "The context never grows past one task.", GREEN),
         ],
     ),
 ]
