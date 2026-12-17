@@ -111,7 +111,9 @@ def bar_line(done: int) -> list[tuple[str, tuple[int, int, int]]]:
     width, per = 24, 24 // TOTAL_TASKS
     cells: list[tuple[str, tuple[int, int, int]]] = []
     for index in range(TOTAL_TASKS):
-        glyph, colour = ("\u2588", GREEN) if index < done else (("\u259a", WHITE) if index == done else ("\u2591", EDGE))
+        glyph, colour = (
+            ("\u2588", GREEN) if index < done else (("\u259a", WHITE) if index == done else ("\u2591", EDGE))
+        )
         cells.append((glyph * per, colour))
     cells.append(("\u2591" * (width - per * TOTAL_TASKS), EDGE))
     cells.append((f"  {done} done · 1 active · {TOTAL_TASKS - done - 1} pending", DIM))
@@ -148,7 +150,11 @@ def build(out: Path) -> None:
     for caption, steps in BEATS:
         lines: list[list[tuple[str, tuple[int, int, int]]]] = []
 
-        def snap(hold: int, cursor: bool = True) -> None:
+        # caption and lines are bound as defaults rather than closed over.
+        # Closing over a loop variable is correct only while the closure is
+        # called inside the same iteration, which is true here and is exactly
+        # the kind of true-for-now that breaks when someone moves a call.
+        def snap(hold: int, cursor: bool = True, caption: str = caption, lines: list = lines) -> None:
             frames.append(render(caption, lines, cursor))
             delays.append(hold)
 
