@@ -14,6 +14,7 @@ task fresh instead of dragging a summary of the last twenty behind it.
 [![CI](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/recursor-srt/pitstop/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/pitstop-cli.svg)](https://pypi.org/project/pitstop-cli/)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
 
 </div>
@@ -196,6 +197,7 @@ ever want it.
 - [Installing](docs/install.md): hooks, scopes, other harnesses
 - [Measuring it yourself](docs/benchmark.md): how to measure the difference on your own queue
 - [Design notes](docs/design.md): why a pointer, why disk, why it refuses to guess
+- [Releasing](docs/releasing.md): how a version gets cut and published
 
 ## Good fits
 
