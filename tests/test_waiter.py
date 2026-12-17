@@ -89,9 +89,6 @@ def test_the_hook_leaves_exactly_one_waiter_per_generation(root: Path, monkeypat
     armed(root)
     spawned: list[str] = []
     monkeypatch.setattr(waiter, "spawn", lambda r, g: spawned.append(g) or True)
-    monkeypatch.setattr(hook.waiter, "spawn", lambda r, g: spawned.append(g) or True)
-    monkeypatch.setattr(machine, "is_live", lambda owner: False)
-    monkeypatch.setattr(machine, "discover_owner", lambda: (_ for _ in ()).throw(RuntimeError()))
 
     for _ in range(5):
         hook._leave_a_waiter(root)
@@ -103,7 +100,7 @@ def test_a_new_generation_gets_its_own_waiter(root: Path, monkeypatch: pytest.Mo
 
     armed(root)
     spawned: list[str] = []
-    monkeypatch.setattr(hook.waiter, "spawn", lambda r, g: spawned.append(g) or True)
+    monkeypatch.setattr(waiter, "spawn", lambda r, g: spawned.append(g) or True)
 
     hook._leave_a_waiter(root)
     with state.transaction(root) as run:
@@ -113,15 +110,46 @@ def test_a_new_generation_gets_its_own_waiter(root: Path, monkeypatch: pytest.Mo
     assert spawned[1] == "a-brand-new-generation"
 
 
-def test_spawn_is_detached_so_a_hook_never_waits_on_it(root: Path) -> None:
-    """A hook that blocks is a hook that holds up the agent."""
-    import inspect
+def test_spawn_is_detached_so_a_hook_never_waits_on_it() -> None:
+    """A hook that blocks is a hook that holds up the agent.
 
-    source = inspect.getsource(waiter.spawn)
-    assert "start_new_session=True" in source
-    assert ".wait(" not in source and "communicate" not in source
+    Read from the module file rather than through `waiter.spawn`, because the
+    autouse fixture replaces that attribute and introspecting it would check
+    the stub instead of the code that ships.
+    """
+    source = Path(waiter.__file__).read_text(encoding="utf-8")
+    body = source[source.index("def spawn(") : source.index("def watch(")]
+    assert "start_new_session=True" in body
+    assert ".wait(" not in body
+    assert "communicate" not in body
 
 
 def test_the_module_runs_as_a_script(root: Path) -> None:
     assert waiter.main([]) == 2
     assert waiter.main(["only-one-arg"]) == 2
+
+
+def test_a_real_spawn_exits_promptly_when_the_run_is_gone(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The one test that runs the real detached path, so it is covered too.
+
+    Pointed at a run that does not exist, which is what a deleted temp
+    directory leaves behind. It must exit on its own rather than poll out its
+    full deadline.
+    """
+    import subprocess
+    import sys
+
+    monkeypatch.undo()
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "pitstop.waiter", str(root / "nowhere"), "some-generation"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        proc.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+        pytest.fail("the waiter kept polling a run that does not exist")
+    assert proc.returncode == 0
