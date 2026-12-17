@@ -112,10 +112,6 @@ def cmd_setup(args: argparse.Namespace) -> int:
 
 def cmd_run(args: argparse.Namespace) -> int:
     """Start Claude in an interactive pane, with normal permissions and an explicit prompt."""
-    import os
-    import shutil
-    import subprocess
-
     root = _root(args)
     run = state.read(root)
     if run["phase"] != machine.IDLE:
@@ -124,6 +120,23 @@ def cmd_run(args: argparse.Namespace) -> int:
         raise RuntimeError("the queue is empty. Add tasks with `pitstop add` or `pitstop load`.")
     if all(installer.plan(installer.settings_path(root, scope=scope)) for scope in ("local", "project", "user")):
         raise RuntimeError("set up the hooks first with `pitstop install --scope local`.")
+    return _launch(root, ["Run pitstop start and follow the brief."])
+
+
+def cmd_chat(args: argparse.Namespace) -> int:
+    import tempfile
+
+    from . import chat
+
+    with tempfile.TemporaryDirectory(prefix="pitstop-chat-") as private:
+        return _launch(_root(args), chat.options(Path(private)))
+
+
+def _launch(root: Path, arguments: list[str]) -> int:
+    import os
+    import shutil
+    import subprocess
+
     claude, tmux = shutil.which("claude"), shutil.which("tmux")
     if not claude:
         raise RuntimeError("install Claude Code and check `claude --version` in this terminal.")
@@ -131,7 +144,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         raise RuntimeError("install tmux for automatic clears, or use `pitstop start` for a manual run.")
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise RuntimeError("run this command in an interactive terminal so you can review Claude's requests.")
-    command = [claude, "Run pitstop start and follow the brief."]
+    command = [claude, *arguments]
     if not os.environ.get("TMUX"):
         command = [tmux, "new-session", *command]
     return subprocess.run(command, cwd=root, check=False).returncode
@@ -140,6 +153,13 @@ def cmd_run(args: argparse.Namespace) -> int:
 def cmd_hook(args: argparse.Namespace) -> int:
     from . import hook
 
+    if args.chat:
+        from . import chat
+
+        reply = chat.handle(args.chat, hook._payload())
+        if reply:
+            print(json.dumps(reply))
+        return 0
     return hook.main()
 
 
@@ -502,9 +522,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pitstop",
-        description="Queue independent tasks for Claude Code. Start each with fresh context.",
+        description="Start fresh in Claude Code with /pitstop or queue independent tasks.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="Try a sample queue     pitstop demo\nUse your own list      pitstop setup todo.txt\nPreview the tasks      pitstop setup todo.txt --dry-run",
+        epilog="Use /pitstop in chat  pitstop chat\nTry a sample queue     pitstop demo\nUse your own list      pitstop setup todo.txt\nPreview the tasks      pitstop setup todo.txt --dry-run",
     )
     parser.add_argument("--version", action="version", version=f"pitstop {__version__}")
     parser.add_argument("--root", help="project root holding .pitstop/ (default: cwd)")
@@ -529,7 +549,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "run", help="Open Claude Code in tmux and start the prepared queue. Uses your Claude account."
     ).set_defaults(handler=cmd_run)
-    sub.add_parser("hook", help="Handle a Claude Code hook event from stdin.").set_defaults(handler=cmd_hook)
+    sub.add_parser(
+        "chat", help="Open Claude Code with /pitstop for one-off handoffs. No queue required."
+    ).set_defaults(handler=cmd_chat)
+    hook = sub.add_parser("hook", help="Handle a Claude Code hook event from stdin.")
+    hook.add_argument("--chat", type=Path, help=argparse.SUPPRESS)
+    hook.set_defaults(handler=cmd_hook)
 
     init = add("init", cmd_init, "Start a run in this project.")
     init.add_argument("--briefing", help="standing instructions shown with every task")

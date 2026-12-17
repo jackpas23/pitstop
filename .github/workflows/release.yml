@@ -39,6 +39,8 @@ jobs:
           export PATH="$RUNNER_TEMP/installed/bin:$PATH"
           python -m pip install --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
+          python -c 'import pathlib, pitstop
+          assert (pathlib.Path(pitstop.__file__).parent / "skills/pitstop/SKILL.md").is_file()'
           pitstop demo
           cd pitstop-demo
           pitstop list --json | python -c 'import json, pathlib, sys

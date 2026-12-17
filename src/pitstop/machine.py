@@ -155,6 +155,8 @@ def continuation(run: dict[str, Any]) -> str:
     stops matching.
     """
     task = queue.current(run)
+    if "handoff" in run:
+        return "Follow my Pitstop handoff."
     marker = task["id"] if task else "none"
     return f"pitstop: {marker}. Run `pitstop brief` and follow it."
 
