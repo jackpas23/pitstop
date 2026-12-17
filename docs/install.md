@@ -4,7 +4,12 @@
 pip install pitstop-queue
 ```
 
-Zero dependencies, Python 3.10+.
+Use Python 3.10+ on Linux or macOS. Install in an active virtual environment
+and start Claude Code from that same environment. The hook runs
+`python3 -m pitstop.hook`, so putting only the `pitstop` executable on PATH
+(for example via an isolated tool install) can leave the hook unable to import
+the package. Check with `python3 -c "import pitstop"` before starting Claude.
+The queue itself has no third-party Python dependencies.
 
 ## Wiring the hook
 
@@ -28,6 +33,11 @@ The hook exits 0 on every failure and records the error in the run file. A
 broken pitstop must never stop the agent that hosts it.
 
 ## Checking it
+
+After `pitstop init`, ask Claude Code to run the following from the project
+directory. Add `--scope local` or `--scope user` if you used that scope at
+install time. A standalone shell may fail the pane ownership check because it
+is outside the agent process tree.
 
 ```bash
 pitstop doctor
@@ -75,6 +85,9 @@ change in `machine.CLEAR_COMMAND`; a config key is on the list.
 
 ```bash
 pitstop uninstall
-pip uninstall pitstop
-rm -rf .pitstop
+python3 -m pip uninstall pitstop-queue
 ```
+
+Match the scope you installed, for example `pitstop uninstall --scope local`.
+The queue and notes remain in `.pitstop/`. Archive or delete that directory
+only when you no longer need the run.

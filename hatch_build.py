@@ -1,16 +1,4 @@
-"""Rewrite relative asset URLs to absolute ones for the PyPI long description.
-
-The README is read by two renderers that disagree. GitHub resolves a relative
-path against the repository, and serves it on a private repository too.
-PyPI resolves the same path against pypi.org, where nothing is, so the image
-is broken on every project page.
-
-Picking one of them to break is the obvious move and the wrong one, because
-the two surfaces are the two places anyone finds this project. So the file on
-disk stays relative, which is correct for GitHub at every stage of its life,
-and this hook rewrites the URLs while building the distribution, which is the
-only moment PyPI's answer matters.
-"""
+"""Keep README paths relative on GitHub and resolve them for the PyPI page."""
 
 from __future__ import annotations
 
@@ -18,15 +6,25 @@ import re
 from pathlib import Path
 from typing import Any
 
+REPO = "https://github.com/jackpas23/pitstop"
 RAW = "https://raw.githubusercontent.com/jackpas23/pitstop/main"
-#: Only these resolve differently. A relative link to a markdown file is left
-#: alone, because GitHub renders it and PyPI simply shows it as text.
 ASSET = re.compile(r'(<img[^>]*\ssrc=")(?!https?://)([^"]+)(")')
+# The README uses inline links and nested badges. Match only repository paths,
+# leaving anchors, URLs and other schemes alone.
+LINK = re.compile(r"(!\[[^\]\n]*\]|\])\((?:\./)?(\w[\w./-]*(?:#[\w-]+)?)\)")
 
 
 def absolutise(markdown: str, base: str = RAW) -> str:
-    """Point every relative image at the repository it actually lives in."""
-    return ASSET.sub(lambda m: f"{m.group(1)}{base}/{m.group(2).lstrip('./')}{m.group(3)}", markdown)
+    """Use raw files for images and browsable GitHub URLs for readers."""
+
+    def link(match: re.Match[str]) -> str:
+        label, target = match.groups()
+        kind = "tree" if target.partition("#")[0].endswith("/") else "blob"
+        prefix = base if label.startswith("!") else f"{REPO}/{kind}/main"
+        return f"{label}({prefix}/{target})"
+
+    markdown = ASSET.sub(lambda m: f"{m[1]}{base}/{m[2].removeprefix('./')}{m[3]}", markdown)
+    return LINK.sub(link, markdown)
 
 
 # The rewrite above is a pure function of a string and is tested as one. The
