@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 COLS = 88
 #: Tall enough for the longest beat and no taller. Dead space below the text
 #: shrinks the type in a README thumbnail for nothing.
-ROWS = 12
+ROWS = 7
 PAD, LINE, CHAR = 20, 22, 10
 HEADER = 44
 
@@ -38,10 +38,26 @@ PALETTE = [BG, FG, DIM, GREEN, CYAN, AMBER, WHITE, PANEL, EDGE]
 
 #: Centiseconds. Typing is slow enough to read along with, and every beat ends
 #: on a hold long enough to finish the screen before it is replaced.
-TYPE_CHUNK, TYPE_HOLD = 2, 5
-OUT_HOLD, BEAT_HOLD, FINAL_HOLD = 16, 200, 320
+TYPE_CHUNK, TYPE_HOLD = 2, 6
+#: How long each line sits before the next appears. Slow enough to watch the
+#: screen build rather than having it arrive all at once.
+OUT_HOLD = 30
 
 Beat = tuple[str, list[tuple[str, str, tuple[int, int, int] | None]]]
+
+#: Reading speed. Careful reading of a terminal runs nearer three words a
+#: second than the five of easy prose, and a GIF gives you no way to pause, so
+#: every beat is held for its own word count plus a beat to take in the shape
+#: of the screen. Guessed holds were three to six times too short.
+WORDS_PER_SECOND = 3.0
+SETTLE_SECONDS = 1.8
+
+
+def hold_for(steps: list[tuple[str, str, tuple[int, int, int] | None]]) -> int:
+    """Centiseconds to hold a finished beat, from how much there is to read."""
+    words = sum(len(text.split()) for kind, text, _ in steps if kind in {"out", "cmd", "cmd2", "card"})
+    return int((words / WORDS_PER_SECOND + SETTLE_SECONDS) * 100)
+
 
 #: An opening card. It states the problem in prose rather than staging a fake
 #: compaction transcript, because every other frame in this file is real
@@ -49,81 +65,51 @@ Beat = tuple[str, list[tuple[str, str, tuple[int, int, int] | None]]]
 OPENING: Beat = (
     "The problem",
     [
-        ("card", "You give an agent forty independent tasks.", WHITE),
-        ("gap", "", None),
-        ("card", "Around task six the context fills. Auto-compact fires and", FG),
-        ("card", "you wait while a model summarises the conversation.", FG),
-        ("gap", "", None),
-        ("card", "By task fifteen it is redoing work it already finished,", AMBER),
-        ("card", "because the record of finishing it was in the part that", AMBER),
-        ("card", "got summarised away.", AMBER),
-        ("gap", "", None),
-        ("card", "None of that context was needed. The tasks were independent.", GREEN),
+        ("card", "Forty independent tasks. The context fills,", WHITE),
+        ("card", "compaction fires, and work gets redone.", WHITE),
     ],
 )
 
 BEATS: list[Beat] = [
     OPENING,
     (
-        "1 / 5   Queue the work. One task per file.",
+        "1 of 4    Queue the work",
         [
-            ("cmd", "pitstop init --briefing 'Run mypy before marking anything done.'", None),
-            ("out", "started run 126b32c9", DIM),
-            ("gap", "", None),
             ("cmd", "git ls-files 'src/*.py' | pitstop load -", None),
-            ("cmd2", "    --prompt-template 'Add type hints to {item}.'", None),
             ("out", "loaded 5 tasks (5 in queue)", GREEN),
         ],
     ),
     (
-        "2 / 5   The agent asks for its brief. One task, nothing else.",
+        "2 of 4    The agent gets one task, and nothing else",
         [
             ("cmd", "pitstop start", None),
-            ("out", "# pitstop task 1 of 5  ·  0 settled  ·  5 open", WHITE),
-            ("gap", "", None),
+            ("out", "# pitstop task 1 of 5", WHITE),
             ("out", "## src/auth.py", WHITE),
             ("out", "Add type hints to src/auth.py.", FG),
             ("gap", "", None),
-            ("out", "### Standing instructions for every task in this run", WHITE),
-            ("out", "Run mypy before marking anything done.", FG),
-            ("gap", "", None),
             ("out", "### When you finish, record it and then stop", WHITE),
-            ("out", "    pitstop done ce0201e9 --note '<what you did>'", CYAN),
         ],
     ),
     (
-        "3 / 5   It records the outcome, and is told to stop there.",
+        "3 of 4    It records the outcome, and stops there",
         [
             ("cmd", "pitstop done ce0201e9 --note 'typed, mypy clean'", None),
             ("out", "ce0201e9 done. 4 open.", GREEN),
             ("gap", "", None),
-            ("out", "Stop here and end your turn. This context is about to be", AMBER),
-            ("out", "cleared and the next task arrives by itself.", AMBER),
-            ("out", "Do not run `pitstop brief` again.", AMBER),
+            ("out", "Stop here and end your turn. This context is about", AMBER),
+            ("out", "to be cleared.", AMBER),
         ],
     ),
     (
-        "4 / 5   The context is cleared. Nothing carries forward but a task id.",
+        "4 of 4    Context cleared. Next task arrives fresh.",
         [
-            ("out", "  /clear                      context -> 0 tokens", DIM),
-            ("out", "  session 35bf8654 -> f48c79fe", DIM),
+            ("out", "  /clear                context -> 0 tokens", DIM),
             ("gap", "", None),
-            ("out", "  pitstop: next task a394fc2e. Run `pitstop brief` and do", CYAN),
-            ("out", "  exactly what it says.", CYAN),
+            ("out", "  pitstop: next task a394fc2e. Run `pitstop brief`.", CYAN),
             ("gap", "", None),
-            ("out", "  ^ the whole handover. Not a summary of the last four tasks.", DIM),
-        ],
-    ),
-    (
-        "5 / 5   Repeat until the queue is empty.",
-        [
-            ("cmd", "pitstop status", None),
-            ("out", "run 126b32c9   phase running   laps 3", WHITE),
+            ("out", "  That one line is the whole handover.", WHITE),
+            ("gap", "", None),
             ("bar", "3", None),
-            ("gap", "", None),
-            ("out", "current  a394fc2e  src/oauth.py", FG),
-            ("gap", "", None),
-            ("out", "The context never grows past one task.", GREEN),
         ],
     ),
 ]
@@ -181,7 +167,7 @@ def build(out: Path) -> None:
             frames.append(render(caption, lines, cursor))
             delays.append(hold)
 
-        snap(40, cursor=False)  # the caption alone, before anything happens
+        snap(70, cursor=False)  # the caption alone, so it is read first
         for kind, text, colour in steps:
             if kind in {"cmd", "cmd2"}:
                 lines.append([("$ ", GREEN)] if kind == "cmd" else [("  ", BG)])
@@ -194,15 +180,14 @@ def build(out: Path) -> None:
                 snap(OUT_HOLD, cursor=False)
             elif kind == "card":
                 lines.append([(text, colour or FG)])
-                snap(26, cursor=False)
+                snap(38, cursor=False)
             elif kind == "gap":
                 lines.append([("", FG)])
                 snap(4, cursor=False)
             elif kind == "bar":
                 lines.append(bar_line(int(text)))
                 snap(OUT_HOLD, cursor=False)
-        last = FINAL_HOLD if caption.startswith("5") else BEAT_HOLD
-        snap(last + 80 if caption == "The problem" else last, cursor=False)
+        snap(hold_for(steps), cursor=False)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     # Build the palette from a swatch of every colour the render uses, not

@@ -5,24 +5,20 @@ rather than quietly going stale.
 
 ## `demo.gif`
 
-The README banner. Thirty seconds: an opening card stating the problem, then
-five captioned beats of a real five-task queue. Queue the work, the agent gets
-one brief, it records the outcome and is told to stop, the context is cleared,
-the next task arrives fresh.
+The README banner. Five captioned beats: the problem in one line, queue the
+work, the agent gets one task, it records the outcome and stops, the context
+clears and the next task arrives.
 
-The opening card is prose on a panel, not a staged terminal capture. Every
-other frame is real captured output, and faking one would make all of it worth
-less.
+Every line of terminal output in it was produced by actually running the
+commands. The typing animation, the pacing and the captions are the additions,
+because a still frame cannot show a queue advancing and a queue advancing is
+the product. The opening line is prose on a panel, not a staged compaction
+transcript, since faking one frame would make the real ones worth less.
 
-Every line of output in it was produced by actually running the commands. The
-typing animation, the pacing and the captions are the additions, because a
-still frame cannot show a queue advancing and a queue advancing is the product.
-
-The first version was one accumulating wall of text at eight seconds, which is
-unreadable: by the time you work out what you are looking at it has moved on.
-Each beat now clears before the next and holds long enough to read. It is three
-times longer and slightly smaller, because clearing between beats compresses
-far better than a screen that only ever gains text.
+Pacing is computed, not guessed. Each beat is held for its own word count at
+three words a second plus a moment to take in the shape of the screen. Guessed
+holds were three to six times too short to read, and the first version was
+also carrying twice the words it needed.
 
 ```bash
 python assets/make_demo.py
