@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-17
+
+No behaviour changes. The README on PyPI was missing the thing a reader
+most needs to know, and the suite was missing the cases that only matter
+when something goes wrong.
+
+### Documentation
+- The README now states that the agent is told to end its turn after
+  settling, that `pitstop brief` enforces it by withholding work while a
+  clear is owed, and why the instruction alone was not enough.
+- `uv tool install` is documented, and the distribution name is stated
+  plainly next to the command name, since they differ.
+
+### Tests
+- Durability: a run read by an unrelated process, a lap interrupted
+  between settling and clearing, a crash after `/clear` but before the
+  new session, concurrent writers across threads and processes through
+  the real file lock, a thousand-task queue, and prompts full of quotes,
+  backticks and unicode.
+- The stall diagnostics, which existed and were never exercised.
+- CI holds coverage at 90% and fails if a test leaves a waiter process
+  running. 217 tests, 95% coverage.
+
 ## [0.1.1] - 2026-12-17
 
 The first release that does what it says. 0.1.0 completed a queue without
