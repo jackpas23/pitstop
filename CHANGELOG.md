@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-17
+
+### Fixed
+- The README used a repository-relative image path, so every PyPI project
+  page rendered a broken image at the top. Absolute URLs now, with tests
+  for the other mistakes that are invisible where the README is written and
+  only visible where it is read.
+
+### Documentation
+- The demo is five captioned beats at a readable pace instead of one
+  accumulating wall of text in eight seconds. Three times longer and
+  slightly smaller, because a screen that clears compresses better than one
+  that only gains text.
+- 225 tests, 95% coverage.
+
 ## [0.1.4] - 2026-12-17
 
 ### Fixed
