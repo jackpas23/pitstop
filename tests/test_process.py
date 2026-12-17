@@ -142,3 +142,25 @@ def test_ancestry_is_bounded_against_a_reader_that_lies(monkeypatch) -> None:
     """A bad ppid must not spin forever inside a hook."""
     monkeypatch.setattr(process, "read", lambda pid: info(pid=pid, ppid=pid + 1))
     assert len(process.ancestry(10, limit=5)) == 5
+
+
+def test_proc_is_referenced_in_exactly_one_module() -> None:
+    """A platform check belongs in one place, or it is wrong in several.
+
+    /proc does not exist on macOS. The product learned that when CI first ran
+    a macOS job, and then a test helper reintroduced it and broke macOS again.
+    process.py is the one module allowed to know about /proc; everything else
+    asks it. The tests are included, because the second failure came from a
+    test.
+    """
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[1]
+    offenders = []
+    for path in sorted((repo / "src").rglob("*.py")) + sorted((repo / "tests").rglob("*.py")):
+        if path.name in {"process.py", "test_process.py"}:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "/proc" in line and not line.lstrip().startswith("#"):
+                offenders.append(f"{path.relative_to(repo)}:{number}: {line.strip()}")
+    assert not offenders, "only process.py may reference /proc:\n  " + "\n  ".join(offenders)

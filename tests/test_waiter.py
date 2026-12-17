@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import signal
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -196,18 +197,17 @@ def test_the_waiter_module_exits_cleanly_with_the_wrong_arity() -> None:
 
 
 def _waiters_for(root: Path) -> list[int]:
-    """Pids of waiter processes pointed at this root, and only this root."""
-    found = []
-    for entry in Path("/proc").iterdir():
-        if not entry.name.isdigit():
-            continue
-        try:
-            cmdline = (entry / "cmdline").read_bytes().decode(errors="replace")
-        except OSError:
-            continue
-        if "pitstop.waiter" in cmdline and str(root) in cmdline:
-            found.append(int(entry.name))
-    return found
+    """Pids of waiter processes pointed at this root, and only this root.
+
+    Uses `pgrep` rather than walking /proc, because macOS has no /proc. That
+    is the same mistake the product itself made once, and it reached CI again
+    through a test helper: a platform check belongs in one place, and a test
+    that invents its own is a second place for it to be wrong.
+    """
+    found = subprocess.run(
+        ["pgrep", "-f", f"pitstop.waiter {root}"], capture_output=True, text=True, timeout=10, check=False
+    )
+    return [int(line) for line in found.stdout.split() if line.isdigit()]
 
 
 def test_a_run_deleted_mid_poll_stops_the_waiter(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
