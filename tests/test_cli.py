@@ -1,0 +1,305 @@
+"""End to end through the command line, which is the only surface users touch."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from pitstop import cli, machine, queue, state, terminal
+
+
+@pytest.fixture(autouse=True)
+def no_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Default to "there is no tmux", so nothing in these tests can type anywhere."""
+    monkeypatch.setattr(machine, "discover_owner", lambda: (_ for _ in ()).throw(terminal.TerminalError("no tmux")))
+    monkeypatch.setattr(cli, "discover_owner", lambda: (_ for _ in ()).throw(terminal.TerminalError("no tmux")))
+    monkeypatch.setattr(machine, "is_live", lambda owner: False)
+
+
+def run_cli(*args: str) -> int:
+    return cli.main(list(args))
+
+
+def test_init_creates_a_run(root: Path, capsys) -> None:
+    assert run_cli("--root", str(root), "init") == 0
+    assert state.exists(root)
+    assert "started run" in capsys.readouterr().out
+
+
+def test_init_refuses_to_clobber_without_force(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "init") == 1
+    assert "--force" in capsys.readouterr().err
+
+
+def test_init_force_replaces_the_run(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    first = state.read(root)["run_id"]
+    run_cli("--root", str(root), "init", "--force")
+    assert state.read(root)["run_id"] != first
+
+
+def test_init_carries_a_briefing_file(root: Path, tmp_path: Path) -> None:
+    briefing = tmp_path / "brief.md"
+    briefing.write_text("Always run the linter.")
+    run_cli("--root", str(root), "init", "--briefing-file", str(briefing))
+    assert "linter" in state.read(root)["briefing"]
+
+
+def test_add_appends_a_task(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "add", "Fix auth", "--prompt", "Make it async") == 0
+    assert state.read(root)["tasks"][0]["title"] == "Fix auth"
+
+
+def test_add_without_a_prompt_fails_loudly(root: Path, capsys, monkeypatch: pytest.MonkeyPatch) -> None:
+    run_cli("--root", str(root), "init")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    assert run_cli("--root", str(root), "add", "No prompt") == 1
+    assert "--prompt" in capsys.readouterr().err
+
+
+def test_add_attaches_metadata(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "t", "--prompt", "p", "--metadata", '{"path": "a.py"}')
+    assert state.read(root)["tasks"][0]["metadata"] == {"path": "a.py"}
+
+
+def test_load_reads_a_json_array(root: Path, tmp_path: Path) -> None:
+    source = tmp_path / "tasks.json"
+    source.write_text(json.dumps([{"title": "one", "prompt": "do one"}, {"title": "two", "prompt": "do two"}]))
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "load", str(source)) == 0
+    assert len(state.read(root)["tasks"]) == 2
+
+
+def test_load_reads_jsonl(root: Path, tmp_path: Path) -> None:
+    source = tmp_path / "tasks.jsonl"
+    source.write_text('{"title":"one","prompt":"do one"}\n{"title":"two","prompt":"do two"}\n')
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "load", str(source))
+    assert len(state.read(root)["tasks"]) == 2
+
+
+def test_load_expands_a_template_over_plain_lines(root: Path, tmp_path: Path) -> None:
+    source = tmp_path / "files.txt"
+    source.write_text("# a comment\nsrc/a.py\nsrc/b.py\n\n")
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "load", str(source), "--prompt-template", "Add type hints to {item}.")
+    tasks = state.read(root)["tasks"]
+    assert len(tasks) == 2
+    assert tasks[0]["prompt"] == "Add type hints to src/a.py."
+    assert tasks[1]["metadata"]["item"] == "src/b.py"
+
+
+def test_load_rejects_an_empty_file(root: Path, tmp_path: Path, capsys) -> None:
+    source = tmp_path / "empty.txt"
+    source.write_text("\n\n")
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "load", str(source)) == 1
+    assert "no tasks" in capsys.readouterr().err
+
+
+def test_start_prints_the_brief_and_marks_active(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "First", "--prompt", "Do the thing")
+    assert run_cli("--root", str(root), "start") == 0
+    assert "Do the thing" in capsys.readouterr().out
+    assert state.read(root)["tasks"][0]["status"] == queue.ACTIVE
+
+
+def test_start_refuses_an_empty_queue(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    assert run_cli("--root", str(root), "start") == 1
+    assert "empty" in capsys.readouterr().err
+
+
+def test_done_settles_and_arms_the_next_lap(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    run_cli("--root", str(root), "add", "b", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    assert run_cli("--root", str(root), "done", "--note", "did it") == 0
+    run = state.read(root)
+    assert run["tasks"][0]["status"] == queue.DONE
+    assert run["tasks"][0]["note"] == "did it"
+    assert run["phase"] == machine.PREPARED
+
+
+def test_done_on_the_last_task_completes_the_run(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "only", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    run_cli("--root", str(root), "done")
+    assert state.read(root)["phase"] == machine.COMPLETE
+
+
+def test_defer_requires_a_reason(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    with pytest.raises(SystemExit):
+        run_cli("--root", str(root), "defer")
+    assert run_cli("--root", str(root), "defer", "--reason", "blocked on CI") == 0
+    assert state.read(root)["tasks"][0]["note"] == "blocked on CI"
+
+
+def test_fail_is_terminal(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    run_cli("--root", str(root), "fail", "--note", "impossible")
+    assert state.read(root)["tasks"][0]["status"] == queue.FAILED
+    assert state.read(root)["phase"] == machine.COMPLETE
+
+
+def test_brief_prints_what_the_agent_reads(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init", "--briefing", "Never push.")
+    run_cli("--root", str(root), "add", "Task", "--prompt", "The instruction")
+    run_cli("--root", str(root), "start")
+    capsys.readouterr()
+    run_cli("--root", str(root), "brief")
+    out = capsys.readouterr().out
+    assert "The instruction" in out
+    assert "Never push." in out
+
+
+def test_brief_json_is_parseable(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "Task", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    capsys.readouterr()
+    run_cli("--root", str(root), "brief", "--json")
+    assert json.loads(capsys.readouterr().out)["task"]["title"] == "Task"
+
+
+def test_status_json_is_parseable(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    capsys.readouterr()
+    run_cli("--root", str(root), "status", "--json")
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["total"] == 1
+    assert payload["complete"] is False
+
+
+def test_status_renders_without_a_tty(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "a", "--prompt", "p")
+    capsys.readouterr()
+    assert run_cli("--root", str(root), "status") == 0
+    assert "run" in capsys.readouterr().out
+
+
+def test_list_filters_by_status(root: Path, capsys) -> None:
+    """Titles are distinctive on purpose: a bare "a"/"b" collides with hex task ids."""
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "SETTLED-TASK", "--prompt", "p")
+    run_cli("--root", str(root), "add", "PENDING-TASK", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    run_cli("--root", str(root), "done")
+    capsys.readouterr()
+    run_cli("--root", str(root), "list", "--status", "done")
+    out = capsys.readouterr().out
+    assert "SETTLED-TASK" in out
+    assert "PENDING-TASK" not in out
+
+
+def test_list_without_a_filter_shows_everything(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "SETTLED-TASK", "--prompt", "p")
+    run_cli("--root", str(root), "add", "PENDING-TASK", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    run_cli("--root", str(root), "done")
+    capsys.readouterr()
+    run_cli("--root", str(root), "list")
+    out = capsys.readouterr().out
+    assert "SETTLED-TASK" in out and "PENDING-TASK" in out
+
+
+def test_list_marks_the_cursor(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "init")
+    run_cli("--root", str(root), "add", "FIRST", "--prompt", "p")
+    run_cli("--root", str(root), "add", "SECOND", "--prompt", "p")
+    run_cli("--root", str(root), "start")
+    capsys.readouterr()
+    run_cli("--root", str(root), "list")
+    cursor_rows = [line for line in capsys.readouterr().out.splitlines() if line.startswith("\u25b6")]
+    assert len(cursor_rows) == 1
+    assert "FIRST" in cursor_rows[0]
+
+
+def test_a_missing_run_reports_the_fix(root: Path, capsys) -> None:
+    assert run_cli("--root", str(root), "status") == 1
+    assert "pitstop init" in capsys.readouterr().err
+
+
+def test_reset_rearms_from_error(root: Path) -> None:
+    run_cli("--root", str(root), "init")
+    with state.transaction(root) as run:
+        run["phase"] = machine.ERROR
+        run["last_terminal_error"] = "stuck"
+    run_cli("--root", str(root), "reset")
+    assert state.read(root)["phase"] == machine.RUNNING
+    assert "last_terminal_error" not in state.read(root)
+
+
+def test_install_and_uninstall_round_trip(root: Path) -> None:
+    assert run_cli("--root", str(root), "install") == 0
+    settings = root / ".claude" / "settings.json"
+    assert settings.is_file()
+    assert run_cli("--root", str(root), "uninstall") == 0
+    assert json.loads(settings.read_text()).get("hooks", {}) == {}
+
+
+def test_doctor_reports_failures_without_crashing(root: Path, capsys) -> None:
+    code = run_cli("--root", str(root), "doctor")
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "run file present" in out
+
+
+def test_doctor_json_lists_every_check(root: Path, capsys) -> None:
+    run_cli("--root", str(root), "doctor", "--json")
+    checks = json.loads(capsys.readouterr().out)
+    assert {"check", "ok", "detail"} <= set(checks[0])
+
+
+def test_version_is_exposed(capsys) -> None:
+    with pytest.raises(SystemExit):
+        run_cli("--version")
+    assert "pitstop" in capsys.readouterr().out
+
+
+def test_a_full_three_task_run_settles_everything(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The whole product in one test: three tasks, three laps, nothing left open."""
+    sent: list[str] = []
+    monkeypatch.setattr(machine, "is_live", lambda owner: True)
+    monkeypatch.setattr(machine, "is_idle", lambda owner: True)
+    monkeypatch.setattr(machine, "send", lambda owner, text: sent.append(text))
+
+    run_cli("--root", str(root), "init")
+    for name in ("a", "b", "c"):
+        run_cli("--root", str(root), "add", name, "--prompt", f"do {name}")
+    with state.transaction(root) as run:
+        run["owner"] = {
+            "socket": "/tmp/s",
+            "pane": "%1",
+            "pane_pid": 1,
+            "pane_start": 2,
+            "cli_pid": 3,
+            "cli_start": 4,
+        }
+    run_cli("--root", str(root), "start")
+
+    for lap in range(3):
+        run_cli("--root", str(root), "done", "--note", f"lap {lap}")
+        machine.tick(root, session_id=f"session-{lap}")
+
+    run = state.read(root)
+    assert run["phase"] == machine.COMPLETE
+    assert [task["status"] for task in run["tasks"]] == [queue.DONE] * 3
+    assert sent.count("/clear") == 2
+    assert run["laps"] == 2

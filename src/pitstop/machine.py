@@ -1,0 +1,197 @@
+"""The lap: settle a task, clear to zero, resume pointed at the next one.
+
+    running ──task settled──▶ prepared ──/clear──▶ clear_sent
+       ▲                                               │
+       │                                        new session seen
+       └──── continuation sent ◀── resume_pending ◀────┘
+
+Every transition mints a new generation id. Anything that acts on the run
+carries the generation it was scheduled for and does nothing if that no longer
+matches, which is how a hook that fires late cannot clear a context the agent
+has already moved on from. Generations are cheap; a stale `/clear` is not.
+
+Two rules decide everything here:
+
+**Only move on proof.** The cursor advances because a task's outcome was
+recorded, never because a turn ended. An agent that stops without settling its
+task leaves the run exactly where it was, which is the correct reading: a task
+whose outcome was never written down is indistinguishable from one that never
+ran, and guessing between those is how work silently disappears.
+
+**An uncertain transition stays on disk.** If the terminal cannot be proven
+ready, nothing is sent and the phase does not change. The next hook tries
+again. There is no timeout that forces a guess, because the cost of waiting is
+a stalled run a human can see, and the cost of guessing is a cleared context
+mid-task.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from . import queue, state
+from .terminal import Owner, TerminalError, discover_owner, is_idle, is_live, send
+
+IDLE = "idle"
+RUNNING = "running"
+PREPARED = "prepared"
+CLEAR_SENT = "clear_sent"
+RESUME_PENDING = "resume_pending"
+COMPLETE = "complete"
+ERROR = "error"
+
+#: Phases where the driver owes the terminal an action.
+ACTIONABLE = frozenset({PREPARED, RESUME_PENDING})
+CLEAR_COMMAND = "/clear"
+#: Keep the tail bounded; this is a debugging aid, not an audit log.
+HISTORY_LIMIT = 200
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _mint(run: dict[str, Any]) -> str:
+    run["generation"] = str(uuid.uuid4())
+    return run["generation"]
+
+
+def _record(run: dict[str, Any], event: str, detail: str = "") -> None:
+    run.setdefault("history", []).append({"at": _now(), "phase": run["phase"], "event": event, "detail": detail})
+    del run["history"][:-HISTORY_LIMIT]
+
+
+def _owner(run: dict[str, Any]) -> Owner | None:
+    payload = run.get("owner")
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return Owner.from_dict(payload)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def bind(run: dict[str, Any]) -> Owner:
+    """Attach this run to the pane that owns the calling agent process."""
+    owner = discover_owner()
+    run["owner"] = owner.as_dict()
+    _record(run, "bound", f"pane {owner.pane} pid {owner.cli_pid}")
+    return owner
+
+
+def settle_current(run: dict[str, Any], status: str, note: str = "") -> dict[str, Any]:
+    """Record the cursor task's outcome. The only thing that lets a lap finish."""
+    task = queue.current(run)
+    if task is None:
+        raise queue.QueueError("there is no current task to settle")
+    queue.settle(run, task["id"], status, note)
+    _record(run, "settled", f"{task['id']} {status}")
+    return task
+
+
+def prepare(run: dict[str, Any]) -> str:
+    """Decide what the run owes now that the cursor task has settled.
+
+    Returns the new phase. Complete when nothing is open, prepared when there
+    is a next task to clear for, and the phase is left alone if the cursor task
+    has not actually settled yet.
+    """
+    task = queue.current(run)
+    if task is not None and task["status"] in queue.OPEN_STATUSES and task["status"] != queue.DEFERRED:
+        return run["phase"]
+    if queue.is_complete(run):
+        run["phase"] = COMPLETE
+        _record(run, "complete", f"{len(run['tasks'])} tasks")
+        return COMPLETE
+    queue.advance(run)
+    run["phase"] = PREPARED
+    _mint(run)
+    _record(run, "prepared", f"next {queue.current(run)['id'] if queue.current(run) else '-'}")
+    return PREPARED
+
+
+def continuation(run: dict[str, Any]) -> str:
+    """The line sent after a clear. A pointer to disk, never a summary.
+
+    It is deliberately this short. Everything the next context needs is in the
+    run file, and the agent reads it with one command. Anything written here
+    instead would be a summary that a future change to the brief silently
+    stops matching.
+    """
+    task = queue.current(run)
+    marker = task["id"] if task else "none"
+    return f"pitstop: next task {marker}. Run `pitstop brief` and do exactly what it says."
+
+
+def _try_send(run: dict[str, Any], owner: Owner, text: str) -> bool:
+    """Send if the terminal proves ready. Never raises into a hook."""
+    try:
+        send(owner, text)
+    except TerminalError as error:
+        run["last_terminal_error"] = str(error)
+        return False
+    run.pop("last_terminal_error", None)
+    return True
+
+
+def act(run: dict[str, Any], *, session_id: str = "") -> str:
+    """Advance the machine as far as the terminal currently allows.
+
+    This is the single entry point for every hook. It is safe to call at any
+    moment, as often as the hooks fire: each phase does its own readiness check
+    and a phase with nothing to do returns immediately.
+    """
+    phase = run.get("phase", IDLE)
+    if phase in {IDLE, COMPLETE, ERROR}:
+        return phase
+
+    if session_id and run.get("session_id") != session_id:
+        previous = run.get("session_id", "")
+        run["session_id"] = session_id
+        if phase == CLEAR_SENT:
+            # A new session id after a clear is the acknowledgement. Nothing
+            # else produces one, so this is the only place the lap counter moves.
+            run["phase"] = phase = RESUME_PENDING
+            run["laps"] = int(run.get("laps", 0)) + 1
+            _mint(run)
+            _record(run, "cleared", f"{previous[:8] or '-'} -> {session_id[:8]}")
+
+    owner = _owner(run)
+    if owner is None or not is_live(owner):
+        return phase
+    if not is_idle(owner):
+        return phase
+
+    if phase == PREPARED:
+        if _try_send(run, owner, CLEAR_COMMAND):
+            run["phase"] = CLEAR_SENT
+            _record(run, "clear_sent")
+        return run["phase"]
+
+    if phase == RESUME_PENDING:
+        text = continuation(run)
+        if _try_send(run, owner, text):
+            queue.start(run)
+            run["phase"] = RUNNING
+            _record(run, "resumed", text)
+        return run["phase"]
+
+    return phase
+
+
+def tick(root: Path, *, session_id: str = "") -> str:
+    """One locked read-modify-write of the machine. What the hook calls."""
+    with state.transaction(root) as run:
+        return act(run, session_id=session_id)
+
+
+def reset(run: dict[str, Any], *, phase: str = RUNNING) -> str:
+    """Clear an error and put the run back in a phase a human chose."""
+    run["phase"] = phase
+    run.pop("last_terminal_error", None)
+    _mint(run)
+    _record(run, "reset", phase)
+    return phase

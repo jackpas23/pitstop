@@ -1,0 +1,106 @@
+# How it works
+
+## The lap
+
+```
+  running ──task settled──▶ prepared ──/clear──▶ clear_sent
+     ▲                                               │
+     │                                        new session seen
+     └──── continuation sent ◀── resume_pending ◀────┘
+```
+
+| Phase | Meaning | What moves it on |
+|---|---|---|
+| `running` | The agent is working the cursor task | The task's outcome being recorded |
+| `prepared` | The cursor has advanced; a clear is owed | An idle prompt, which lets `/clear` be sent |
+| `clear_sent` | `/clear` was submitted | A new session id arriving at a hook |
+| `resume_pending` | Context is empty; the pointer is owed | An idle prompt, which lets the pointer be sent |
+| `complete` | Nothing is open | Nothing; the run is finished |
+| `error` | A human needs to look | `pitstop reset` |
+
+Every transition mints a new generation id. Anything acting on the run carries
+the generation it was scheduled under and does nothing if that no longer
+matches. This is why a hook that fires late cannot clear a context the agent
+has already moved on from.
+
+## Why a new session id is the acknowledgement
+
+There is no reliable way to ask a terminal "did that slash command finish".
+But a clear starts a new agent session, and the harness tells every hook which
+session it is in. So the arrival of a session id that differs from the one in
+the run file is proof the clear landed — nothing else produces one. That single
+observation is what advances `clear_sent` to `resume_pending`, and it is the
+only place the lap counter moves.
+
+## Why the cursor only moves on a recorded outcome
+
+A turn ending means nothing. An agent stops because it finished, because it
+asked a question, because it hit an error, or because it decided to tell you
+about something. Three of those four must not advance a queue.
+
+So the cursor moves when a task's outcome is *written down*, by the agent
+calling `pitstop done`, `defer` or `fail`. An agent that stops without settling
+leaves the run exactly where it was, and `pitstop status` shows a task stuck in
+`active`.
+
+That is the correct reading. A task whose outcome was never recorded is
+indistinguishable from one that never ran, and the only safe thing to do
+between those two is stop and be visible about it.
+
+## The three proofs before anything is typed
+
+**Ownership.** The pane's process must be an ancestor of the agent process, and
+an agent CLI must appear in that ancestry. Checking `TMUX_PANE` alone is not
+enough: it is inherited by every child process, so a shell the agent spawned in
+another window would claim the pane and pass.
+
+**Liveness.** The CLI must be running, must be the foreground process group of
+its terminal (`pgrp == tpgid`, which is what says input reaches it rather than
+some child), and must be the same process it was at bind time. Process ids get
+reused, so start ticks from `/proc/<pid>/stat` are recorded and re-checked;
+same pid with different start ticks is a different process wearing its number.
+
+**Readiness.** The prompt must be visibly empty. The pane is captured, the
+cursor row is read, and anything ambiguous — copy mode, a busy marker, a row
+that is not a prompt, a cursor outside the pane — returns "no prompt" rather
+than "empty prompt". Not-ready always means do nothing and try again.
+
+## The two-phase send
+
+```
+type the literal text  ─▶  poll until that exact string is at the prompt  ─▶  Enter
+                                          │
+                                       timeout
+                                          ▼
+                              leave it editable, send nothing
+```
+
+`send-keys -l` types without key interpretation. Enter is a separate call, sent
+only after the pane confirms the full string rendered. If it never renders, the
+failure is a visible line of unsubmitted text — never half a command submitted
+into an agent's input.
+
+## What crosses the boundary
+
+One line:
+
+```
+pitstop: next task 7a2f91. Run `pitstop brief` and do exactly what it says.
+```
+
+The brief itself is regenerated from `.pitstop/run.json` when the agent asks
+for it. Nothing is cached, so nothing can go stale: edit the briefing mid-run
+and the next task sees the new text.
+
+## Cost
+
+The queue machinery costs **0.150 ms per boundary** (median, 40 tasks × 20
+trials, `benchmarks/lap_cost.py`) — settling the task, advancing the cursor,
+writing the run file, building the next brief. Six milliseconds across a
+forty-task run.
+
+What it replaces is a model round-trip over the entire conversation, which
+Claude Code users report as
+[30–60 second pauses](https://github.com/anthropics/claude-code/issues/32691).
+See [benchmark.md](benchmark.md) for measuring the real end-to-end difference
+on your own queue rather than taking either number on faith.

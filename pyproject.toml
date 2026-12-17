@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pitstop-cli"
+version = "0.1.0"
+description = "Run a coding agent through a queue of tasks, clearing context between each one instead of compacting."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+keywords = [
+    "claude-code", "codex", "coding-agent", "ai-agent", "context-window",
+    "compaction", "context-management", "agent-orchestration", "batch",
+    "task-queue", "tmux", "llm", "developer-tools",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/recursor-srt/pitstop"
+Source = "https://github.com/recursor-srt/pitstop"
+Issues = "https://github.com/recursor-srt/pitstop/issues"
+
+[project.scripts]
+pitstop = "pitstop.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pitstop"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 118
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
