@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-17
+
+### Fixed
+- The quickstart's own example queued two files out of four. `git ls-files
+  'src/**/*.py'` means "at least one directory deep" and silently skips
+  anything sitting directly in `src/`; git's default pathspec already lets a
+  `*` match `/`, so `src/*.py` is what finds them all. Nothing errored, the
+  queue was just short. Found by following the quickstart from `pip install`
+  in a clean environment rather than by reading it.
+- A test fails on any documented `ls-files` command containing `**/`.
+
+### Changed
+- Releases publish themselves through PyPI Trusted Publishing. No token is
+  stored in the repository, in Actions secrets, or anywhere else.
+- 226 tests, 95% coverage.
+
 ## [0.1.5] - 2026-12-17
 
 ### Fixed
