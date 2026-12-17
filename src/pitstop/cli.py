@@ -139,13 +139,32 @@ def _task_from_object(item: Any) -> dict[str, Any]:
     return queue.new_task(title, prompt, metadata=metadata)
 
 
+def _clear_is_owed(run: dict[str, Any]) -> bool:
+    """A clear is coming and the agent must not be handed more work.
+
+    Only true when something can actually deliver it. An unbound run reaches
+    the same phases with no driver behind them, and refusing to show a brief
+    there would strand anyone clearing by hand.
+    """
+    return run.get("phase") in {machine.PREPARED, machine.CLEAR_SENT, machine.RESUME_PENDING} and isinstance(
+        run.get("owner"), dict
+    )
+
+
 def cmd_brief(args: argparse.Namespace) -> int:
     run = state.read(_root(args))
+    holding = _clear_is_owed(run)
     if getattr(args, "json", False):
-        task = queue.current(run)
-        print(json.dumps({"task": task, "briefing": run.get("briefing", "")}, indent=2, sort_keys=True))
+        task = None if holding else queue.current(run)
+        print(
+            json.dumps(
+                {"task": task, "briefing": run.get("briefing", ""), "hold": holding, "phase": run["phase"]},
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 0
-    print(queue.brief(run))
+    print(queue.HOLD if holding else queue.brief(run))
     return 0
 
 
@@ -161,10 +180,14 @@ def _settle(args: argparse.Namespace, status: str, note: str) -> int:
         phase = machine.prepare(run)
         machine.act(run)
         remaining = len(queue.remaining(run))
+    human = f"{task['id']} {status}. {remaining} open."
+    if phase in {machine.PREPARED, machine.CLEAR_SENT, machine.RESUME_PENDING}:
+        human += "\nStop here and end your turn. This context is about to be cleared and the"
+        human += "\nnext task arrives by itself. Do not run `pitstop brief` again."
+    elif phase == machine.COMPLETE:
+        human += "\nThe run is complete. Nothing is left open."
     return _emit(
-        args,
-        {"task": task, "phase": phase, "remaining": remaining},
-        f"{task['id']} {status}. {remaining} open, phase {phase}.",
+        args, {"task": task, "phase": phase, "remaining": remaining, "stop_now": phase != machine.COMPLETE}, human
     )
 
 

@@ -13,6 +13,10 @@ starts being "my agent won't start". So:
 * The hook re-binds the run to its own pane. It is spawned by the agent, so its
   pane is the agent's pane; a queue set up from another terminal is corrected
   here rather than typing into that other terminal.
+* When there is work the terminal is not ready for yet, the hook leaves a
+  waiter behind and returns. Hooks are edge-triggered and readiness is a
+  level: the Stop hook fires while the busy marker is still painted, and the
+  idle prompt that arrives a moment later has no event attached to it.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import machine, state
+from . import machine, state, waiter
 
 
 def _payload() -> dict[str, Any]:
@@ -51,6 +55,24 @@ def project_root(payload: dict[str, Any]) -> Path:
     return Path(env) if env else Path.cwd()
 
 
+def _leave_a_waiter(root: Path) -> None:
+    """Spawn one watcher for this generation, and only one.
+
+    The generation is recorded under a separate key so a burst of hooks around
+    a single turn cannot start a crowd of them, and so a waiter from a lap
+    that has already finished never counts as the current one.
+    """
+    try:
+        with state.transaction(root) as run:
+            generation = str(run.get("generation") or "")
+            if not generation or run.get("waiter_generation") == generation:
+                return
+            run["waiter_generation"] = generation
+    except state.StateError:
+        return
+    waiter.spawn(root, generation)
+
+
 def main(argv: list[str] | None = None) -> int:
     payload = _payload()
     root = project_root(payload)
@@ -58,7 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     session = str(payload.get("session_id") or "")
     try:
-        machine.tick(root, session_id=session, rebind=True)
+        phase = machine.tick(root, session_id=session, rebind=True)
+        if phase in machine.ACTIONABLE:
+            _leave_a_waiter(root)
     except state.StateError:
         return 0
     except Exception as error:

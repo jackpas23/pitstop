@@ -181,8 +181,7 @@ def brief(run: dict[str, Any]) -> str:
         lines += ["", "### Standing instructions for every task in this run", run["briefing"]]
     lines += [
         "",
-        "### When you finish",
-        "Record the outcome so the next context knows it happened:",
+        "### When you finish, record it and then stop",
         "",
         f"    pitstop done {task['id']} --note '<one line on what you did>'",
         "",
@@ -190,10 +189,29 @@ def brief(run: dict[str, Any]) -> str:
         "",
         f"    pitstop defer {task['id']} --reason '<what is blocking it>'",
         "",
-        "Do neither and the run stalls here on purpose, because a task whose",
-        "outcome was never recorded is indistinguishable from one never run.",
+        "Then END YOUR TURN. Do not fetch another task, do not run `pitstop",
+        "brief` again, do not carry on. This context is about to be cleared",
+        "and the next task arrives in a fresh one by itself. Working ahead",
+        "keeps this context alive and defeats the point of the queue.",
+        "",
+        "Record nothing and the run stalls here on purpose, because a task",
+        "whose outcome was never recorded cannot be told from one never run.",
     ]
     return "\n".join(lines)
+
+
+#: Shown instead of a task while a clear is owed. Without it there is nothing
+#: to stop a capable agent settling a task and pulling the next brief in the
+#: same turn, finishing the whole queue in one context while the tool quietly
+#: does nothing. Measured on a live Claude Code run: three tasks, zero laps.
+HOLD = """# Stop here
+
+Your task is settled and pitstop is about to clear this context.
+
+Do not fetch another task and do not keep working. End your turn now, with one
+short line about what you did if you like. The next brief arrives by itself in
+a fresh context, which is the entire point of this tool.
+"""
 
 
 def _pretty(payload: dict[str, Any]) -> str:
