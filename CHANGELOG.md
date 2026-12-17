@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-17
+
+### Changed
+- The project moved to `github.com/jackpas23/pitstop`. Releases up to 0.1.6
+  carry the old URLs in their metadata, which is immutable; this one and
+  everything after it carry the new ones. A test now fails if any GitHub URL
+  in the repository names more than one owner.
+- Only a tag publishes. A manual workflow run builds, tests and checks the
+  artifacts without trying to upload a version that is already released.
+
+### Documentation
+- `docs/alternatives.md` compares `/batch`, subagents, dynamic workflows,
+  agent teams and `claude -p` in a loop, says what each is better at, and
+  lists the cases where pitstop is the wrong tool.
+- The README answers the first question anyone asks, quoting Anthropic's own
+  documentation rather than asserting anything.
+- Corrects a claim: `CLAUDE.md` is re-read from disk after compaction, so it
+  survives. Only what you said in the conversation is summarised.
+- 227 tests, 95% coverage.
+
 ## [0.1.6] - 2026-12-17
 
 ### Fixed
