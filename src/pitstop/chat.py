@@ -6,6 +6,7 @@ import contextlib
 import json
 import re
 import shlex
+import shutil
 from pathlib import Path
 
 from . import hook, machine, queue, state, waiter
@@ -15,9 +16,15 @@ COMMAND = re.compile(r"/pitstop(?::pitstop)?(?:\s+(.*))?", re.DOTALL)
 
 
 def options(private: Path) -> list[str]:
+    # Keep both the skill and its hooks in one session plugin. This leaves
+    # --settings available to the user's Claude Code launcher.
+    plugin = private / "pitstop"
+    shutil.copytree(Path(__file__).with_name("skills"), plugin / "skills")
+    (plugin / "hooks").mkdir()
     command = {"type": "command", "command": f"pitstop hook --chat {shlex.quote(str(private))}"}
     hooks = {name: [{"hooks": [command]}] for name in ("UserPromptSubmit", "SessionStart")}
-    return ["--plugin-dir", str(Path(__file__).resolve().parent), "--settings", json.dumps({"hooks": hooks})]
+    (plugin / "hooks" / "hooks.json").write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
+    return ["--plugin-dir", str(plugin)]
 
 
 def _prepare(private: Path, payload: dict, note: str) -> str:

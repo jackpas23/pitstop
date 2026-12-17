@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.10] - 2026-12-17
+
+### Added
+- `pitstop chat` and `pitstop run` accept `--launcher` to start Claude Code
+  through a wrapper. The default remains `claude`.
+
+### Fixed
+- `pitstop chat` loads its hooks and slash command together in a temporary
+  plugin. Launchers can now supply their own `--settings` without a conflict.
+
 ## [0.1.9] - 2026-12-17
 
 ### Added

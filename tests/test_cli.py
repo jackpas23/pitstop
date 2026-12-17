@@ -764,7 +764,8 @@ def test_preview_shows_plain_tasks_once(root, capsys):
 
 
 @pytest.mark.parametrize("inside", [True, False])
-def test_run_opens_claude_in_this_project_and_only_starts_tmux_when_needed(root, monkeypatch, inside):
+@pytest.mark.parametrize("launcher", [None, "ccode"])
+def test_run_opens_claude_in_this_project_and_only_starts_tmux_when_needed(root, monkeypatch, inside, launcher):
     import shutil
     import subprocess
     import sys
@@ -782,11 +783,12 @@ def test_run_opens_claude_in_this_project_and_only_starts_tmux_when_needed(root,
     monkeypatch.setattr(
         subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)) or subprocess.CompletedProcess(cmd, 0)
     )
-    assert run_cli("--root", str(root), "run") == 0
+    flags = ["--launcher", launcher] if launcher else []
+    assert run_cli("--root", str(root), "run", *flags) == 0
     ((cmd, options),) = calls
     assert options["cwd"] == root
     assert cmd[:-2] == ([] if inside else ["/opt/bin/tmux", "new-session"])
-    assert cmd[-2] == "/opt/bin/claude" and "pitstop start" in cmd[-1]
+    assert cmd[-2] == "/opt/bin/" + (launcher or "claude") and "pitstop start" in cmd[-1]
     assert state.run_path(root).read_bytes() == before
 
 
