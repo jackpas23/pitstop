@@ -33,3 +33,8 @@ Release feed,owned,2026-12-18,https://github.com/jackpas23/pitstop/releases.atom
 Awesome llms.txt,open-pr,2026-12-18,https://github.com/SecretiveShell/Awesome-llms-txt/pull/811,pages,"Keep the full project path and regenerate both JSON indexes after a URL change."
 Get Seen,live,2026-12-18,https://get-seen.live/product/pitstop-for-claude-code,pages,"Verify the destination link and request an update before moving the project site."
 Checkpoint experiment,owned,2026-12-18,https://github.com/jackpas23/pitstop/discussions/49,repo pages raw gist,"Refresh the notebook and walkthrough links. Preserve the versioned demo and reproducible trial."
+Toolgrep,live,2026-12-18,https://toolgrep.com/p/pitstop-for-claude-code,pages repo,"Check both the product website and the public source link after any move."
+Toolgrep product API,mirror,2026-12-18,https://toolgrep.com/api/products/pitstop-for-claude-code,pages repo,"Verify url and repo_url on the machine-readable record after an update."
+DevShelf,open-pr,2026-12-18,https://github.com/RitualDev-Lab/DevShelf/pull/559,repo pages,"Submitted through issue 558. Verify the CLI shelf and generated pages when merged."
+Claude Code Workflows,open-pr,2026-12-18,https://github.com/ithiria894/awesome-claude-code-workflows/pull/53,repo marketplace,"Check the example skill invocation and its source under Context and Memory Management."
+Claude Plugins Community,open-pr,2026-12-18,https://github.com/devycelabs/claude-plugins-community/pull/1,repo marketplace,"Update the registry repository and marketplace fields. Verify the generated marketplace."

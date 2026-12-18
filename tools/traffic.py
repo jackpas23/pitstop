@@ -6,12 +6,13 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 REPO = "jackpas23/pitstop"
-STATS = "https://pypistats.org/api/packages/pitstop-queue/recent"
+STATS = "https://pypistats.org/api/packages/pitstop-queue/"
 DEPTH = 20
 SEARCHES = (
     "pitstop claude-code",
@@ -43,10 +44,11 @@ SOURCES = {
     "paths": "traffic/popular/paths",
     "search": "graphql",
     "release": "releases/latest",
+    "release_downloads": "releases",
 }
 
 
-def _request(*args: str) -> dict:
+def _request(*args: str) -> dict | list:
     result = subprocess.run(["gh", "api", *args], capture_output=True, check=True, timeout=20)
     return json.loads(result.stdout)
 
@@ -61,6 +63,20 @@ def _search(start: int, terms: tuple[str, ...]) -> dict:
 
 
 def github(path: str):
+    if path == "releases":
+        counts = Counter()
+        page = 1
+        while True:
+            releases = _request(f"repos/{REPO}/releases?per_page=100&page={page}")
+            if not isinstance(releases, list):
+                raise TypeError("expected a list of releases")
+            for release in releases:
+                if not release["draft"]:
+                    for asset in release["assets"]:
+                        counts[asset["name"]] += asset["download_count"]
+            if len(releases) < 100:
+                return dict(counts)
+            page += 1
     if path != "graphql":
         return _request(f"repos/{REPO}/{path}".rstrip("/"))
     try:
@@ -87,10 +103,30 @@ def positions(data: dict) -> dict:
     return result
 
 
-def downloads() -> dict:
-    request = Request(STATS, headers={"User-Agent": f"pitstop-maintainer (https://github.com/{REPO})"})
+def _stats(endpoint: str):
+    request = Request(STATS + endpoint, headers={"User-Agent": f"pitstop-maintainer (https://github.com/{REPO})"})
     with urlopen(request, timeout=12) as response:
         return json.load(response)["data"]
+
+
+def _daily(day: str, counts: dict) -> dict:
+    total, filtered = counts["with_mirrors"], counts["without_mirrors"]
+    if type(total) is not int or type(filtered) is not int or not total >= filtered >= 0:
+        raise ValueError("inconsistent PyPI counts")
+    return {"date": date.fromisoformat(day).isoformat(), "with_mirrors": total, "without_mirrors": filtered}
+
+
+def downloads() -> dict:
+    recent = _stats("recent")
+    result = {key: recent[key] for key in ("last_day", "last_week", "last_month")}
+    try:
+        rows = _stats("overall")
+        day = max(r["date"] for r in rows)
+        counts = {r["category"]: r["downloads"] for r in rows if r["date"] == day}
+        result["daily"] = _daily(day, counts)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass  # An incomplete daily breakdown must not hide the rolling counts.
+    return result
 
 
 def snapshot(directory: Path, now: datetime) -> dict:
@@ -112,7 +148,7 @@ def snapshot(directory: Path, now: datetime) -> dict:
                 data = {"tag": data["tag_name"], "assets": assets}
             elif name == "search":
                 data = positions(data["data"])
-            else:
+            elif name in ("referrers", "paths"):
                 if not isinstance(data, list):
                     raise TypeError("expected a list of traffic sources")
                 field = "referrer" if name == "referrers" else "path"
@@ -122,13 +158,22 @@ def snapshot(directory: Path, now: datetime) -> dict:
             print(f"{name} unavailable ({type(error).__name__})", file=sys.stderr)
             result[name] = None
 
-    # PyPI Stats refreshes daily. Cache even a missing package until tomorrow.
-    today = sorted(directory.glob(f"{now:%Y-%m-%d}T*.json"))
+    # PyPI Stats starts its daily refresh at 01:00 UTC. Recheck after the update,
+    # even when a sample just after midnight cached the previous report.
+    cutoff = now.replace(hour=1, minute=30, second=0, microsecond=0)
+    if now < cutoff:
+        cutoff -= timedelta(days=1)
+    latest = max(directory.glob("????-??-??T*.json"), default=None)
     try:
-        package = json.loads(today[-1].read_text())["downloads"] if today else downloads()
-        result["downloads"] = (
-            {key: package[key] for key in ("last_day", "last_week", "last_month")} if package else None
-        )
+        if latest and latest.name >= f"{cutoff:%Y-%m-%dT%H%M%S}":
+            package = json.loads(latest.read_text())["downloads"]
+        else:
+            package = downloads()
+        result["downloads"] = None
+        if package is not None:
+            result["downloads"] = {k: package[k] for k in ("last_day", "last_week", "last_month")}
+            if isinstance(daily := package.get("daily"), dict):
+                result["downloads"]["daily"] = _daily(daily["date"], daily)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"PyPI Stats unavailable ({type(error).__name__})", file=sys.stderr)
         result["downloads"] = None
@@ -159,11 +204,22 @@ def report(data: dict) -> str:
         for row in rows or []:
             lines.append(f"    {row['count']} / {row['uniques']}  {row[field]!r}")
     package = data["downloads"]
-    counts = "   ".join(f"{period} {value}" for period, value in package.items()) if package else "unavailable"
+    counts = (
+        "   ".join(f"{period} {value}" for period, value in package.items() if period != "daily")
+        if package
+        else "unavailable"
+    )
     lines.append(f"PyPI downloads · {counts}")
+    if daily := (package or {}).get("daily"):
+        lines.append(
+            f"  {daily['date']} · {daily['with_mirrors']} total · {daily['without_mirrors']} excluding known mirrors"
+        )
     if release := data.get("release"):
         lines.append(f"GitHub release downloads · {release['tag']}")
         lines.extend(f"  {name!r} · {count}" for name, count in release["assets"].items())
+    if assets := data.get("release_downloads"):
+        lines.append("Downloads across published releases")
+        lines.extend(f"  {name!r} · {count}" for name, count in assets.items())
     if search := data.get("search"):
         lines.append("GitHub public repository search · default relevance")
         for term, row in search.items():

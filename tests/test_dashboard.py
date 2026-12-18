@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -128,3 +129,121 @@ def test_public_register_contains_no_private_or_duplicate_links():
         or row["public_url"].startswith("https://techtools.cz/tools/launchpad/?tool=")
         for row in rows
     )
+
+
+def test_package_data_refreshes_after_the_pypi_publish_window(tmp_path, monkeypatch):
+    monkeypatch.setattr(traffic, "github", Mock(side_effect=TimeoutError))
+    records = {"last_day": 7, "last_week": 10, "last_month": 25}
+    source = Mock(side_effect=[OSError(), records])
+    monkeypatch.setattr(traffic, "downloads", source)
+    assert traffic.snapshot(tmp_path, NOW.replace(hour=0))["downloads"] is None
+    assert traffic.snapshot(tmp_path, NOW.replace(hour=2))["downloads"] == records
+    assert traffic.snapshot(tmp_path, NOW)["downloads"] == records
+    assert source.call_count == 2
+
+
+def test_mirror_counts_compare_matching_days_only_and_are_cached(tmp_path, monkeypatch):
+    recent = {"last_day": 7, "last_week": 10, "last_month": 25}
+    rows = [
+        {"date": "2026-12-17", "category": "without_mirrors", "downloads": 7},
+        {"date": "2026-12-16", "category": "with_mirrors", "downloads": 126},
+        {"date": "2026-12-17", "category": "with_mirrors", "downloads": 20, "extra": "private"},
+    ]
+
+    def response(req, timeout):
+        assert timeout
+        data = rows if req.full_url.endswith("/overall") else recent
+        return BytesIO(json.dumps({"data": data}).encode())
+
+    fetch = Mock(side_effect=response)
+    monkeypatch.setattr(traffic, "urlopen", fetch)
+    monkeypatch.setattr(traffic, "github", Mock(side_effect=TimeoutError))
+    data = traffic.snapshot(tmp_path, NOW)
+    again = traffic.snapshot(tmp_path, NOW.replace(hour=22))
+    assert (
+        data["downloads"]
+        == again["downloads"]
+        == dict(recent, daily={"date": "2026-12-17", "with_mirrors": 20, "without_mirrors": 7})
+    )
+    assert fetch.call_count == 2
+    html = dashboard.render(data, {}, [])
+    assert "2026-12-17" in html and "13 known mirror" in html and "20 total" in html
+    assert "private" not in json.dumps(data)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        None,
+        [],
+        [{"date": "2026-12-17", "category": "with_mirrors", "downloads": 10}],
+        [
+            {"date": "2026-12-16", "category": "without_mirrors", "downloads": 3},
+            {"date": "2026-12-17", "category": "with_mirrors", "downloads": 10},
+        ],
+        [
+            {"date": "2026-12-17", "category": "without_mirrors", "downloads": 11},
+            {"date": "2026-12-17", "category": "with_mirrors", "downloads": 10},
+        ],
+    ],
+)
+def test_partial_mirror_feed_preserves_recent_counts(monkeypatch, other):
+    recent = {"last_day": 7, "last_week": 10, "last_month": 25}
+
+    def response(req, timeout):
+        if req.full_url.endswith("/overall") and other is None:
+            raise TimeoutError
+        return BytesIO(json.dumps({"data": other if req.full_url.endswith("/overall") else recent}).encode())
+
+    monkeypatch.setattr(traffic, "urlopen", response)
+    assert traffic.downloads() == recent
+
+
+def test_dates_and_website_referrals_distinguish_missing_from_zero():
+    data = sample(18, 1)
+    data["views"]["views"].append({"timestamp": "2026-12-15T00:00:00Z", "count": 26, "uniques": 14})
+    html = dashboard.render(data, {}, [])
+    assert "Views through 2026-12-17" in html and "Latest clone date unavailable" in html
+    assert "Website referrals" in html and "No separate row" in html
+    data["referrers"] = [{"referrer": "jackpas23.github.io", "count": 8, "uniques": 2}]
+    html = dashboard.render(data, {}, [])
+    assert (
+        "8 repository views" in html and "2 unique visitors" in html and "Website page views are unmeasured" in html
+    )
+    data["referrers"] = None
+    assert "No separate row" not in dashboard.render(data, {}, [])
+
+
+def test_public_release_history_paginates_without_draft_assets(tmp_path, monkeypatch):
+    def get(path, *args):
+        def item(tag, count, draft=False):
+            return {
+                "tag_name": tag,
+                "draft": draft,
+                "assets": [{"name": "demo.zip", "download_count": count, "uploader": "private"}],
+            }
+
+        if path.endswith("releases?per_page=100&page=1"):
+            return [item("v1", 2), item("preview", 100, True)] + [item(f"tag{x}", 0) for x in range(98)]
+        if path.endswith("releases?per_page=100&page=2"):
+            return [item("v0", 4)]
+        raise TimeoutError
+
+    monkeypatch.setattr(traffic, "_request", get)
+    monkeypatch.setattr(traffic, "downloads", Mock(side_effect=TimeoutError))
+    data = traffic.snapshot(tmp_path, NOW)
+    assert data["release"] is None
+    assert data["release_downloads"] == {"demo.zip": 6}
+    assert "private" not in json.dumps(data) and "preview" not in json.dumps(data)
+    assert "6 downloads across published releases" in dashboard.render(data, {}, [])
+    assert "demo.zip" in traffic.report(data)
+
+
+def test_partial_cached_package_data_does_not_break_the_report(tmp_path, monkeypatch):
+    broken = sample(18, 1, "18")
+    broken["downloads"] = {"last_day": 7}
+    write(tmp_path, broken)
+    monkeypatch.setattr(traffic, "github", Mock(side_effect=TimeoutError))
+    data = traffic.snapshot(tmp_path, NOW)
+    assert "Unavailable" in dashboard.render(data, {}, [])
+    assert data["downloads"] is None
