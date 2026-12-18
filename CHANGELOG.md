@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## [0.2.1] - 2026-12-18
+
+### Changed
+- The PyPI description now includes the one-command Claude Code plugin install,
+  its live handoff check, and the plugin setup and privacy links. The CLI and
+  hook behavior are unchanged from 0.2.0.
+
 ## Claude Code plugin 0.1.0 - 2026-12-18
 
 - Publish a self-hosted Claude Code marketplace in this repository. The plugin
