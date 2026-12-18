@@ -1,7 +1,7 @@
 {
   "name": "pitstop",
   "displayName": "Pitstop for Claude Code",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Skip the summary request with manual /compact handoffs or an explicit /pitstop:pitstop instruction. Automatic switches are opt-in.",
   "author": {
     "name": "jackpas23",
@@ -14,6 +14,7 @@
   "supportUrl": "https://github.com/jackpas23/pitstop/issues",
   "privacyPolicyUrl": "https://github.com/jackpas23/pitstop/blob/main/PRIVACY.md",
   "license": "MIT",
+  "network": { "hosts": [] },
   "keywords": ["context-management", "compact-alternative", "claude-code", "task-automation"],
   "userConfig": {
     "auto_at": {
@@ -25,5 +26,6 @@
       "max": 2000000
     }
   },
+  "hooks": "./hooks/claude.json",
   "skills": ["./src/pitstop/skills/"]
 }

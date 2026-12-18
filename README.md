@@ -168,6 +168,11 @@ Setup creates local hooks and a new queue. It leaves an existing run intact.
 
 ## What can I use Pitstop for?
 
+Working across tools? [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
+lets Codex or Gemini CLI review one task or the latest paused Claude Code
+checkpoint. For example, check which invoices Claude has reconciled before
+you pick up the report in another editor.
+
 | Goal | What to run |
 | --- | --- |
 | Finish a research report across sessions | `pitstop focus "Compare the papers in sources/. Save citations and draft the report."` |
@@ -321,11 +326,20 @@ you can watch and steer in one pane. [Compare workflows](docs/alternatives.md).
 
 ### Does this work with Codex or Gemini CLI?
 
-The direct integration currently targets Claude Code. Codex has a
-[different `PreCompact` hook](https://developers.openai.com/codex/hooks), and
-this release does not install a Codex `/compact` replacement. The queue can
-recognise other process names, but they need compatible hooks, an observable
-prompt and a clear command. See [other agents](docs/install.md#other-agents).
+Yes, for read-only handoffs. With `pitstop-queue` installed, add
+[Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
+to the client you use.
+
+```bash
+# Codex
+npx skills add jackpas23/pitstop --skill pitstop-brief -a codex
+
+# Gemini CLI
+gemini extensions install https://github.com/jackpas23/pitstop --ref main
+```
+
+Ask for the current Pitstop assignment or give a Focus ID. Automatic
+continuation and the `/compact` integration still require Claude Code.
 
 ### My run is stuck. What now?
 
