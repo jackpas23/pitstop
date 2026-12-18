@@ -705,3 +705,116 @@ def test_reusing_tmux_keeps_user_plugin_disabled_only_for_focus_session(project,
     assert server_marker is None
     assert "PITSTOP_CHAT_SESSION=1" in args[2 : args.index("/opt/bin/claude")]
     assert not any(GOAL in arg for arg in args)
+
+
+def test_forget_cleans_orphans_from_previous_launches_without_following_links(project, monkeypatch):
+    key = run(monkeypatch, lambda s: s.begin(), GOAL)
+    folder = Path(os.environ["PITSTOP_STATE_HOME"]) / "pitstop" / "focus" / key
+    private = folder / status(key)["launch"]
+    state.write(private, {"handoff": GOAL})
+    pending = folder / ".tmp-123abc45.json"
+    pending.write_text(GOAL)
+    other = folder / "session-not-mine"
+    other.mkdir()
+    (other / "keep").write_text("unrelated")
+    (project / "keep").write_text("project files")
+    (private / "nested").symlink_to(project, target_is_directory=True)
+    (folder / "session-123abc45").symlink_to(project, target_is_directory=True)
+    run(monkeypatch, lambda s: s.begin(), "--resume", key)
+
+    command("--forget", key)
+
+    assert not private.exists()
+    assert not pending.exists()
+    assert not (folder / "task.json").exists()
+    assert (project / "keep").read_text() == "project files"
+    assert (other / "keep").read_text() == "unrelated"
+
+
+def test_pending_refresh_does_not_copy_goal_and_facts_into_temporary_state(project, monkeypatch, no_detached_waiters):
+    def work(s):
+        s.begin()
+        message = report(1, facts={"reference": "PENCIL-791"})
+        s.stop(message, transcript_path=s.usage(250000, message))
+        assert status(s.task)["status"] == "switching"
+        pending = state.run_path(s.private).read_text()
+        assert GOAL not in pending and "PENCIL-791" not in pending
+
+    run(monkeypatch, work, GOAL)
+
+
+@pytest.mark.parametrize(
+    ("window", "pct", "override", "expected"),
+    [
+        ("120000", "95", None, 72000),
+        ("120k", "", None, 72000),
+        ("100K", "50", None, 40000),
+        ("1M", "", None, 120000),
+        ("100000", "", "78000", 78000),
+        ("200k", "50", None, 80000),
+        ("", "", None, 120000),
+        ("auto", "33", None, 120000),
+        ("-2", "100", None, 120000),
+        ("0", "100", None, 120000),
+        ("120k", "999", None, 72000),
+        ("120k", "0", None, 72000),
+    ],
+)
+def test_refresh_earlier_for_explicit_small_claude_window(project, monkeypatch, window, pct, override, expected):
+    monkeypatch.setenv("CLAUDE_CODE_AUTO_COMPACT_WINDOW", window)
+    monkeypatch.setenv("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE", pct)
+    args = ["--auto-at", override] if override else []
+    key = run(monkeypatch, lambda s: s.begin(), GOAL, *args)
+    assert status(key)["auto_at"] == expected
+
+
+def test_large_milestone_gets_one_checkpoint_reminder_and_never_clears_mid_tool(
+    project, monkeypatch, no_detached_waiters
+):
+    def work(s):
+        s.begin()
+
+        def tool(count):
+            return s.emit("PostToolUse", tool_name="Read", transcript_path=s.usage(count))
+
+        assert not tool(1000)
+        reminder = tool(80000)["hookSpecificOutput"]
+        assert reminder["hookEventName"] == "PostToolUse"
+        assert "checkpoint" in reminder["additionalContext"].lower()
+        assert not tool(81000)
+        assert not no_detached_waiters and status(s.task)["status"] == "running"
+        assert status(s.task)["activity"] == {"Read": 3}
+        assert "hookSpecificOutput" in s.stop(report(1), transcript_path=s.usage(69000))
+        assert tool(85000)["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+        assert not no_detached_waiters
+        message = report(2, result="Checked next page")
+        s.stop(message, transcript_path=s.usage(85000, message))
+        assert len(no_detached_waiters) == 1
+
+    run(monkeypatch, work, GOAL, "--auto-at", "70000")
+
+
+@pytest.mark.parametrize("appears", [True, False])
+def test_first_tool_can_see_delayed_usage_and_never_waits_on_every_tool(project, monkeypatch, appears):
+    import time
+
+    def work(s):
+        s.begin()
+        path = s.private / f"{s.session}.jsonl"
+        path.write_text("")
+        delays = []
+
+        def write_late(delay):
+            delays.append(delay)
+            if appears:
+                s.usage(76000)
+
+        monkeypatch.setattr(time, "sleep", write_late)
+        first = s.emit("PostToolUse", tool_name="Read", transcript_path=str(path))
+        assert bool(first) is appears
+        for _ in range(6):
+            assert not s.emit("PostToolUse", tool_name="Read", transcript_path=str(path))
+        assert 0 < sum(delays) <= 0.2
+        assert status(s.task)["status"] == "running"
+
+    run(monkeypatch, work, GOAL, "--auto-at", "72000")

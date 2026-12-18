@@ -258,7 +258,7 @@ def _usage(path: object, session: str, *, expected: str | None = None) -> int | 
     return None
 
 
-def _resume(private: Path, session: str) -> dict | None:
+def _resume(private: Path, session: str, *, focus_brief: str = "") -> dict | None:
     if not session or not state.exists(private):
         return None
     with state.transaction(private) as run:
@@ -266,7 +266,7 @@ def _resume(private: Path, session: str) -> dict | None:
             return None
         if machine.discover_owner().as_dict() != run["owner"]:
             return None
-        note, run["handoff"] = run["handoff"], ""
+        note, run["handoff"] = focus_brief or run["handoff"], ""
         previous = run["session_id"]
         request = run.pop("next_user", "")
         phase = machine.act(run, session_id=session)

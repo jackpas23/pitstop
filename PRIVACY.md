@@ -20,7 +20,9 @@ facts, next steps, tool counts and recent token counts. Its hooks use the
 latest matching Claude transcript entry for usage. They discard raw tool
 arguments and output. Claude can still include sensitive text in a progress
 report. Avoid secrets in prompts, reports and shell history. Exit the session
-and use `pitstop focus --forget ID` to delete the saved checkpoint.
+and use `pitstop focus --forget ID` to delete the saved checkpoint and
+temporary session data left by an interrupted launcher. Empty lock files
+can remain.
 Claude's transcripts and any project files have their own lifetimes.
 
 Pitstop's task queue stores briefs, status and results in `.pitstop/run.json`

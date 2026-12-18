@@ -165,7 +165,8 @@ def cmd_focus(args: argparse.Namespace) -> int:
         return _emit(args, {"forgotten": args.forget}, f"Removed checkpoint {args.forget}.")
     if args.json:
         raise RuntimeError("--json is for --status or --forget.")
-    with focus.session(project, args.goal, args.resume, args.auto_at, args.max_steps, args.note) as (key, options):
+    threshold = focus.default_threshold() if args.auto_at is None else args.auto_at
+    with focus.session(project, args.goal, args.resume, threshold, args.max_steps, args.note) as (key, options):
         print(f"Pitstop focus {key} · Check progress with `pitstop focus --status {key}`.", flush=True)
         result = _session(args, options)
     print(focus.describe(focus.inspect(project, key)))
@@ -661,9 +662,8 @@ def build_parser() -> argparse.ArgumentParser:
     focus.add_argument(
         "--auto-at",
         type=int,
-        default=120000,
         metavar="TOKENS",
-        help="refresh after a milestone at this many recent input tokens (default: 120000)",
+        help="refresh at a milestone with this many input tokens (default: 120000, lower for smaller configured windows)",
     )
     focus.add_argument(
         "--max-steps",

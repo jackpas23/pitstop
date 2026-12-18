@@ -42,19 +42,49 @@ saved results against the actual tool calls and compaction boundaries in
 the test transcripts. Each row below had three milestones, exactly one
 Read per file in order, no other tool calls and the expected reference and total.
 
-| Test settings | Claude auto-compactions | Pitstop refreshes | Claude sessions |
+| Test settings | Claude auto-compactions | Focus refresh times | First request to final report |
 | --- | ---: | ---: | ---: |
-| Force a fresh context at each completed milestone with `--auto-at 1` | 0 | 2 | 3 |
-| Refresh only at 70,000 recent input tokens | 0 | 1 | 2 |
-| 70,000 threshold plus a reduced Claude auto-compact window | 1 | 1 | 2 |
+| Force a fresh context at each non-final milestone with `--auto-at 1` | 0 | 1.098 s, 0.521 s | 28.967 s |
+| Refresh only at 70,000 recent input tokens | 0 | 0.634 s | 20.230 s |
+| 70,000 threshold plus a reduced Claude auto-compact window | 1 | 0.867 s | 73.349 s |
+
+Each refresh starts at the timestamp of Claude's last `PITSTOP` report in
+the old transcript and ends at the first `api-request` in the new one.
+That includes saving the checkpoint, waiting for the idle prompt, clearing
+and submitting the continuation. The next answer takes additional time.
+The last column includes model and tool time and excludes CLI startup.
+The verifier omits a timing if a required timestamp is missing or reversed.
 
 In the combined run, Claude recorded a 46,869 ms native compaction while
 processing the first large manifest. The three matching input counts were
 62,809, 84,340 and 80,119 tokens, including cached input. Pitstop kept the
 first conversation through the correction, refreshed after milestone two,
 then stopped at completion. The final step kept the reference and correction.
-These are functional checks with different settings. They establish no
-general speed, billing or token advantage.
+The native compaction and the Focus refresh happened at different points
+in the same run. The trials used different settings and development builds.
+Dividing those timings would give a misleading speedup. We did not measure
+total billed tokens or cost.
+
+### Did the refresh actually skip a summary request?
+
+We ran Claude Code 2.1.352 against a local scripted Messages endpoint
+with two order slips. Both runs used the same two reads and two milestone
+reports. The endpoint reported 74,000 input tokens for a fresh step and
+96,000 on the next read if the first slip remained in context. The test
+set a 120,000-token auto-compact window and 95% override.
+
+| Focus setting | Work requests | Summary requests | Other background requests | Fresh sessions after startup |
+| --- | ---: | ---: | ---: | ---: |
+| `--auto-at 999999` to let Claude compact | 4 | 1 | 1 | 0 |
+| Automatic threshold of 72,000 | 4 | 0 | 4 | 1 |
+
+The fresh session kept the first decision and omitted the first slip's
+raw content. It skipped a summary request even though Claude made more
+small background requests. A longer scripted run completed 12 milestones
+across 11 refreshes, retaining the first decision through the final step.
+These checks use the real terminal and hooks with scripted responses and
+usage counts. They test which requests happen. Use the hosted trials above
+for observed timing.
 
 In a separate interruption test, we paused after milestone one, exited
 Claude and resumed the same ID. The second process used the saved reference

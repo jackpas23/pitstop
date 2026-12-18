@@ -14,8 +14,10 @@ a signed-in Claude Code. From a trusted project folder, run one command.
 pitstop focus "Check every invoice against corrections.csv. Save discrepancies to review.md. Do not pay or send anything."
 ```
 
-Focus opens Claude with a temporary plugin. It leaves existing settings
-alone. Normal permissions and model charges apply. To detach and come back,
+Give the goal in your own words. Claude decides where to checkpoint. You
+can also specify milestones when order matters. Focus opens Claude with a
+temporary plugin and leaves existing settings alone. Normal permissions
+and model charges apply. To detach and come back,
 start inside a tmux session you control. Keep the launcher running. For a
 custom Claude Code executable, use `--launcher /path/to/launcher`.
 
@@ -57,13 +59,32 @@ cannot be restarted by accident. To remove its checkpoint, use
    saves the reported result and any changed facts. A later value for the
    same fact key replaces its earlier value.
 3. Below the threshold, Claude receives a [Stop hook continuation](https://code.claude.com/docs/en/hooks#stop-decision-control)
-   in the current conversation. At **120,000 recent input tokens** or above,
-   Pitstop can clear the verified idle tmux pane, restore the checkpoint and
-   send one fixed continuation. The goal and tool content never become
+   in the current conversation. At or above the threshold, Pitstop can
+   clear the verified idle tmux pane, restore the checkpoint and send one
+   fixed continuation. This skips the model request to summarize the
+   previous transcript. The goal and tool content never become
    terminal keystrokes. If usage is unavailable, the conversation stays in place.
 4. If Claude auto-compacts during a turn, a [SessionStart hook](https://code.claude.com/docs/en/hooks#sessionstart)
    returns the saved checkpoint alongside Claude’s summary. It never injects
    an extra user turn for that event.
+
+## How Focus avoids waiting for a summary
+
+The usual threshold is **120,000 recent input tokens** including cached
+input. When you launch Pitstop with a smaller [Claude auto-compact window](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window)
+in `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, Focus caps the threshold at 60% of
+that window. With both the window and `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`
+set, it also caps the threshold at 80% of the requested trigger. For
+example, a 120,000-token window gives a 72,000-token threshold at 95%.
+These estimates leave room for another tool result. They only use the
+launch environment. An explicit `--auto-at` takes precedence.
+
+During a long step, a [tool hook](https://code.claude.com/docs/en/hooks#posttooluse)
+can remind Claude once to checkpoint when recent usage reaches the threshold.
+Only a completed milestone with matching usage can trigger a refresh. A
+large tool response can still fill the context in one turn. Focus leaves
+[native recovery](https://code.claude.com/docs/en/hooks#precompact) enabled
+because blocking it at the context limit can fail the request.
 
 Choose a smaller budget for a trial. This example pauses after at most
 three reported milestones and checks for a refresh at 70,000 tokens.

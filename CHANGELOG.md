@@ -11,8 +11,11 @@ The Claude Code plugin has its own version, separate from the PyPI package.
 ### Added
 - Run `pitstop focus "your goal"` to keep one task moving across context
   windows. Pitstop records reported results, decisions and the next action
-  locally. It restores them after Claude auto-compacts and can start fresh
-  at a completed milestone.
+  locally. It can skip the summary request at a completed milestone and
+  restore the checkpoint if Claude auto-compacts during a step.
+- Focus adjusts the refresh threshold for smaller auto-compact windows
+  set in the launch environment. It can remind Claude to checkpoint
+  during tool-heavy work. Use `--auto-at` to choose your own threshold.
 - Inspect tasks with `pitstop focus --list` or `--status ID`. Resume an
   interrupted task with `--resume ID`, add a correction with `--note`, or
   delete its checkpoint with `--forget ID`.

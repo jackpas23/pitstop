@@ -2,7 +2,7 @@
 
 **Keep one long Claude Code task moving across context windows, or run a checklist one job at a time.**
 
-**Long tasks** · [`pitstop focus`](docs/focus.md) saves the goal, decisions and verified steps Claude reports. Resume after an interruption or keep going across compactions.
+**Long tasks** · Give [`pitstop focus`](docs/focus.md) one goal. Claude saves decisions as it works, then continues in a fresh context at a checkpoint without waiting for a summary. You can also resume after an interruption.
 
 **Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
 When the completed text exchanges fit, `/compact` carries them into a fresh session
@@ -51,10 +51,17 @@ With the CLI installed, start in the folder containing your work.
 pitstop focus "Reconcile the invoices in receipts/. Save a discrepancy report. Do not send payments."
 ```
 
-Pitstop opens Claude Code and records each milestone locally. When Claude
-auto-compacts, the saved goal and progress return. At a completed milestone
-above the token threshold, Pitstop can start fresh and continue without
-waiting for a summary. No permanent hook installation is required.
+Pitstop opens Claude Code and records each milestone locally. You can use
+plain language. Claude handles the checkpoints and Pitstop handles the
+switches. No task list, permanent hook installation or manual `/compact` required.
+
+**Skip the summary wait.** At a completed milestone above the token threshold,
+Focus restores the goal, corrected facts and next action in a fresh session.
+In [three live trials](docs/benchmark.md#one-task-across-context-windows),
+all four refreshes took **0.52–1.10 seconds** from milestone report to the
+next model request. Claude finished each trial with the correct total and
+zero repeated reads. A large step can still trigger native compaction.
+If it does, Focus restores the checkpoint alongside Claude’s summary.
 
 Run `pitstop focus --list` to find the task, then `pitstop focus --status ID`
 to see what Claude recorded. After an interruption, check the files for
@@ -186,6 +193,7 @@ or [reproduce the measurements](docs/benchmark.md).
 | --- | --- |
 | Native queued message | Add a detail to the current request while Claude is working. |
 | Native `/compact` | Preserve earlier decisions while you keep working on one problem. |
+| **`pitstop focus`** | Carry one goal across many steps, skip summary requests at checkpoints and resume after interruptions. |
 | Manual `/clear` | Switch topics once. You supply the next instructions. |
 | **Direct Pitstop integration** | Turn `/compact` into a bounded handoff and continue unfinished work automatically. |
 | **`/pitstop`** | Start fresh with one instruction or a pointer to your saved work. |

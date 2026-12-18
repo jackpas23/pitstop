@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import stat
 import tempfile
 import time
@@ -20,6 +21,22 @@ START = "Start my Pitstop focus task. Stop if the saved goal is missing."
 ACTIVE = {"starting", "running", "switching", "ready"}
 MARKER = "PITSTOP "
 MAX_BRIEF = 9500
+
+
+def default_threshold() -> int:
+    """Leave room for a large tool result when Claude has a smaller configured window."""
+    window = os.getenv("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "").strip().lower()
+    match = re.fullmatch(r"([0-9]{1,9})([km]?)", window)
+    if not match:
+        return 120000
+    size = int(match[1]) * {"": 1, "k": 1000, "m": 1000000}[match[2]]
+    if size < 100000:
+        return 120000
+    target = min(120000, size * 60 // 100)
+    pct = os.getenv("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE", "").strip()
+    if re.fullmatch(r"[0-9]{1,3}", pct) and 1 <= int(pct) <= 100:
+        target = min(target, size * int(pct) * 80 // 10000)
+    return target
 
 
 def _location(key: str) -> Path:
@@ -141,6 +158,15 @@ def forget(project: Path, key: str) -> None:
     folder = _location(key)
     inspect(project, key)
     with _exclusive(folder), state.file_lock(folder / "events.lock"):
+        # SIGKILL can bypass TemporaryDirectory cleanup and interrupt atomic_write.
+        # Leave the lock inodes, symlinks and unrelated files alone.
+        for path in folder.iterdir():
+            if path.is_symlink():
+                continue
+            if re.fullmatch(r"session-[a-z0-9_]{8}", path.name) and path.is_dir():
+                shutil.rmtree(path)
+            elif re.fullmatch(r"\.tmp-[a-z0-9_]{8}\.json", path.name) and path.is_file():
+                path.unlink()
         (folder / "task.json").unlink()
 
 
@@ -196,6 +222,7 @@ def session(
                 status="starting",
                 reason="Waiting for Claude",
                 session=None,
+                reminded=False,
                 launch=private.name,
                 auto_at=auto_at,
                 limit=len(task["steps"]) + max_steps,
@@ -327,6 +354,7 @@ def _stop(task: dict, private: Path, payload: dict) -> dict | None:
         }
     )
     task["activity"] = {}
+    task["reminded"] = False
     task["facts"] = facts
     if payload.get("background_tasks") or payload.get("session_crons"):
         return _pause(task, private, "Check outstanding background work.")
@@ -349,7 +377,8 @@ def _stop(task: dict, private: Path, payload: dict) -> dict | None:
     task.update(status="switching", reason="Waiting for fresh context")
     state.atomic_write(private.parent / "task.json", task)
     try:
-        reason = chat._prepare(private, payload, _brief(task), focus=True)
+        # The durable checkpoint is authoritative. Keep the temporary handoff data-free.
+        reason = chat._prepare(private, payload, "Restore the saved focus checkpoint.", focus=True)
     except (OSError, state.StateError, TerminalError):
         reason = "Could not verify the pane or start the handoff."
     if reason != chat.STARTED:
@@ -380,7 +409,7 @@ def _event(task: dict, private: Path, payload: dict) -> dict | None:
         return None
     if event == "SessionStart" and source == "clear":
         if task["status"] == "switching":
-            response = chat._resume(private, session)
+            response = chat._resume(private, session, focus_brief=_brief(task))
             if response:
                 task.update(
                     status="ready", session=session, refreshes=task["refreshes"] + 1, reason="Handoff delivered"
@@ -416,6 +445,26 @@ def _event(task: dict, private: Path, payload: dict) -> dict | None:
             name = "other"
         activity = task.setdefault("activity", {})
         activity[name] = activity.get(name, 0) + 1
+        # A tool call is never a safe point to clear. Encourage an early report
+        # once, then require an actual Stop with matching usage before switching.
+        path = payload.get("transcript_path")
+        if task.get("reminded") or not path:
+            return None
+        usage = chat._usage(path, session)
+        # Claude can buffer the very first transcript entry. Retry just once
+        # on the first tool, never on every call in a large batch.
+        if usage is None and sum(activity.values()) == 1:
+            time.sleep(0.16)
+            usage = chat._usage(path, session)
+        if usage is not None and usage >= task["auto_at"]:
+            task["reminded"] = True
+            return {
+                "hookSpecificOutput": {
+                    "hookEventName": event,
+                    "additionalContext": "Context is filling. At the next safe point, report a verified PITSTOP "
+                    "checkpoint before more large tool calls. Include unfinished work in next.",
+                }
+            }
         return None
     if event == "SessionStart" and source == "compact":
         task["compactions"] += 1

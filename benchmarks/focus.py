@@ -8,6 +8,8 @@ import random
 import re
 import shlex
 import subprocess
+from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 GOAL = (
@@ -32,6 +34,17 @@ def inputs() -> dict[str, str]:
     return files
 
 
+def _interval(start: str | None, end: str | None) -> int | None:
+    """Timestamps are optional. Do not invent a duration when a record is missing."""
+    if not start or not end:
+        return None
+    try:
+        a, b = (datetime.fromisoformat(s.replace("Z", "+00:00")) for s in (start, end))
+        return round((b - a).total_seconds() * 1000) if b >= a else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 def verify(task: dict, transcripts: list[Path]) -> dict:
     """Only read the named test sessions. Emit aggregate counts, never model messages."""
     steps = task["steps"]
@@ -45,6 +58,7 @@ def verify(task: dict, transcripts: list[Path]) -> dict:
     if any((project / name).read_text() != data for name, data in files.items()):
         raise ValueError("The fixture changed.")
     reads, durations = [], []
+    requests, reports = {}, {}
     for session in expected:
         path = next(p for p in transcripts if p.stem == session)
         with path.open(encoding="utf-8") as stream:
@@ -52,6 +66,8 @@ def verify(task: dict, transcripts: list[Path]) -> dict:
                 event = json.loads(line)
                 if event.get("sessionId") != session:
                     continue
+                if event.get("type") == "api-request":
+                    requests.setdefault(session, event.get("timestamp"))
                 if event.get("subtype") == "compact_boundary":
                     metadata = event["compactMetadata"]
                     if metadata["trigger"] != "auto":
@@ -60,6 +76,8 @@ def verify(task: dict, transcripts: list[Path]) -> dict:
                 if event.get("type") != "assistant":
                     continue
                 for part in event["message"]["content"]:
+                    if part["type"] == "text" and re.search(r"(?m)^PITSTOP \{", part.get("text", "")):
+                        reports[session] = event.get("timestamp")
                     if part["type"] != "tool_use":
                         continue
                     if part["name"] != "Read":
@@ -85,7 +103,7 @@ def verify(task: dict, transcripts: list[Path]) -> dict:
         )
     ):
         raise ValueError("Missing original reference, correction or expected total.")
-    return {
+    result = {
         "steps": len(steps),
         "sessions": len(expected),
         "auto_compactions_ms": durations,
@@ -94,6 +112,13 @@ def verify(task: dict, transcripts: list[Path]) -> dict:
         "reference": "RT-384",
         "total_cad": total,
     }
+    gaps = [_interval(reports.get(a), requests.get(b)) for a, b in pairwise(expected)]
+    if gaps and None not in gaps:
+        result["refresh_to_request_ms"] = gaps
+    elapsed = _interval(requests.get(expected[0]), reports.get(expected[-1]))
+    if elapsed is not None:
+        result["first_request_to_final_report_ms"] = elapsed
+    return result
 
 
 def main() -> None:

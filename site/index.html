@@ -114,8 +114,9 @@
         <h2 id="focus">One long task across context windows</h2>
         <p>When each step depends on an earlier decision, use the Focus command in
           <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a>.
-          It saves the goal and the milestones Claude reports, restores progress after
-          auto-compaction and can start a fresh session between milestones.</p>
+          It saves the goal, decisions and next step. A refresh between milestones
+          skips the summary wait and continues automatically. If Claude auto-compacts
+          mid-step, Focus restores your checkpoint.</p>
         <pre class="note"><code>pitstop focus "Check the invoices and draft a discrepancy report. No payments."</code></pre>
         <p>Run <code>pitstop focus --list</code> to find interrupted work.
           <a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md">Inspect or resume a task ↗</a>

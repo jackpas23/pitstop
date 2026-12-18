@@ -5,7 +5,9 @@
 Use [`pitstop focus`](focus.md) when later steps depend on earlier results.
 For example, the last step of a reconciliation needs the invoice ID from
 the first file and the correction from the second. Focus saves those facts
-when Claude reports them. A queue works best when each job has its own inputs.
+when Claude reports them. At a milestone over the threshold, it can refresh
+the session without asking Claude to summarize the transcript. A queue
+works best when each job has its own inputs.
 
 ## Can Pitstop replace `/compact`?
 
@@ -28,6 +30,7 @@ the new session at it. Shared files and project instructions remain accessible.
 | --- | --- | --- |
 | [Queued message](https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works) | The current conversation, sometimes in the same turn | A follow-up instruction that needs the existing context |
 | Native `/compact` | A summary of the current conversation | One problem that needs decisions spread across many turns |
+| [`pitstop focus`](focus.md) | A checkpoint with the goal, facts and next action | A long task with verifiable milestones that you want Claude to continue automatically |
 | `/clear` | A fresh session with project memory | A manual switch to unrelated work |
 | `/pitstop` | Your handoff text in a new session | An immediate switch without a queue or a summary request |
 | Direct Pitstop `/compact` | Completed text exchanges within the checkpoint budget | Continue unfinished work when the exchanges fit and important tool results are saved |

@@ -100,3 +100,34 @@ def test_fixture_refuses_to_overwrite_existing_files(tmp_path):
     (out / "invoice.txt").write_text("Mine")
     assert subprocess.run(prepare, capture_output=True).returncode != 0
     assert (out / "invoice.txt").read_text() == "Mine"
+
+
+@pytest.mark.parametrize("gap", [634, 1098, -5, None])
+def test_refresh_timing_measures_final_report_through_next_request_or_omits_unreliable_samples(sample, gap):
+    task, path = sample
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    task["refreshes"] = 1
+    task["steps"][-1]["session_id"] = "fresh"
+    last = events.pop()
+    last["sessionId"] = "fresh"
+    events.append(
+        {
+            "sessionId": "live",
+            "type": "assistant",
+            "timestamp": "2026-12-18T00:01:01.000Z",
+            "message": {"content": [{"type": "text", "text": 'Saved.\nPITSTOP {"step":2}'}]},
+        }
+    )
+    path.write_text("".join(json.dumps(e) + "\n" for e in events))
+    other = path.with_name("fresh.jsonl")
+    start = {"type": "api-request", "sessionId": "fresh"}
+    if gap is not None:
+        start["timestamp"] = f"2026-12-18T00:01:{1 + gap / 1000:06.3f}Z"
+    later = dict(start, timestamp="2026-12-18T00:01:12.200Z")
+    other.write_text("".join(json.dumps(e) + "\n" for e in [start, last, later]))
+    result = verify(task, [other, path])
+    if gap is None or gap < 0:
+        assert "refresh_to_request_ms" not in result
+    else:
+        assert result["refresh_to_request_ms"] == [gap]
+    assert result["auto_compactions_ms"] == [1800]
