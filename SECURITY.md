@@ -2,9 +2,15 @@
 
 ## What pitstop can do
 
-It types two things into a terminal: `/clear`, and one line naming the next
-task. It reads and writes one file, `.pitstop/run.json`, in your project. It
-makes no network requests, has no runtime dependencies, and collects nothing.
+It types two things into a terminal: `/clear`, and one fixed line asking Claude
+to follow a handoff. A task queue stores its run and notes in
+`.pitstop/run.json`. `pitstop chat` uses a temporary private directory. The
+direct Claude integration writes a bounded checkpoint under
+`~/.local/state/pitstop/chat/` or `XDG_STATE_HOME` and reads recent token usage
+metadata from Claude's own session transcript when `--auto` is enabled. It
+makes no network requests, has no runtime dependencies and sends no telemetry.
+The checkpoint may include your last request and assistant answer. Keep that
+directory private. `PITSTOP_STATE_HOME` selects a separate location if needed.
 
 The interesting part of its attack surface is that it sends keystrokes to a
 terminal. Before it sends anything it requires the pane to be an ancestor of
@@ -13,8 +19,16 @@ and the prompt to be verifiably empty. It types the text, confirms that exact
 string rendered, and only then sends Enter. A bug in any of those is worth
 reporting.
 
-Task prompts come from you and are shown to your agent. pitstop does not
-execute them, and treats them as text throughout.
+Task prompts come from you and are shown to your agent. Pitstop does not
+execute them, and treats them as text throughout. Direct integration hooks
+exit without blocking Claude when Pitstop is unavailable. A manual `/compact`
+is intercepted only with a verified pane and complete checkpoint. In-flight
+auto-compaction stays under Claude Code's control. If a session exits during a
+handoff, private state can remain; remove the corresponding directory when
+the session is no longer running.
+
+The repository's Actions use pinned commit hashes and minimal permissions.
+Releases use PyPI Trusted Publishing, so no PyPI API token is stored in GitHub.
 
 ## Reporting
 

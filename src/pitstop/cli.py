@@ -124,12 +124,22 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_chat(args: argparse.Namespace) -> int:
+    import os
     import tempfile
 
     from . import chat
 
+    _validate_auto_at(args.auto_at)
     with tempfile.TemporaryDirectory(prefix="pitstop-chat-") as private:
-        return _launch(_root(args), args.launcher, chat.options(Path(private)))
+        previous = os.environ.get("PITSTOP_CHAT_SESSION")
+        os.environ["PITSTOP_CHAT_SESSION"] = "1"
+        try:
+            return _launch(_root(args), args.launcher, chat.options(Path(private), args.auto_at))
+        finally:
+            if previous is None:
+                os.environ.pop("PITSTOP_CHAT_SESSION", None)
+            else:
+                os.environ["PITSTOP_CHAT_SESSION"] = previous
 
 
 def _launch(root: Path, launcher: str, arguments: list[str]) -> int:
@@ -154,14 +164,40 @@ def _launch(root: Path, launcher: str, arguments: list[str]) -> int:
 def cmd_hook(args: argparse.Namespace) -> int:
     from . import hook
 
+    if args.direct:
+        from . import chat
+
+        with contextlib.suppress(Exception):
+            reply = chat.direct(hook._payload(), args.auto_at)
+            if reply:
+                print(json.dumps(reply))
+        return 0
     if args.chat:
         from . import chat
 
-        reply = chat.handle(args.chat, hook._payload())
+        reply = chat.handle(args.chat, hook._payload(), args.auto_at)
         if reply:
             print(json.dumps(reply))
         return 0
     return hook.main()
+
+
+def cmd_integrate(args: argparse.Namespace) -> int:
+    from . import integrate
+
+    _validate_auto_at(args.auto_at)
+    settings, skill = integrate.configure(_root(args), args.scope, auto_at=args.auto_at, remove=args.remove)
+    if args.remove:
+        print(f"Removed Pitstop Claude Code hooks from {settings}.")
+        print(f"{'Kept modified' if skill.exists() else 'Removed managed'} skill at {skill}.")
+    else:
+        print(f"Installed Claude Code integration in {settings} and {skill}.")
+    return 0
+
+
+def _validate_auto_at(value: int | None) -> None:
+    if value is not None and value <= 0:
+        raise RuntimeError("--auto-at must be a positive token count.")
 
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -555,10 +591,37 @@ def build_parser() -> argparse.ArgumentParser:
         child.add_argument(
             "--launcher", default="claude", help="Claude Code executable name or path (default: claude)"
         )
+        if name == "chat":
+            auto = child.add_mutually_exclusive_group()
+            auto.add_argument(
+                "--auto",
+                dest="auto_at",
+                action="store_const",
+                const=160000,
+                help="hand off before the next user turn when context reaches 160,000 tokens",
+            )
+            auto.add_argument("--auto-at", type=int, metavar="TOKENS", help="choose the automatic handoff threshold")
         child.set_defaults(handler=handler)
     hook = sub.add_parser("hook", help="Handle a Claude Code hook event from stdin.")
     hook.add_argument("--chat", type=Path, help=argparse.SUPPRESS)
+    hook.add_argument("--direct", action="store_true", help=argparse.SUPPRESS)
+    hook.add_argument("--auto-at", type=int, help=argparse.SUPPRESS)
     hook.set_defaults(handler=cmd_hook)
+
+    integrate = sub.add_parser("integrate", help="Install or remove the direct Claude Code integration.")
+    integrate.add_argument("host", choices=["claude"])
+    integrate.add_argument("--scope", choices=["user", "project"], default="user")
+    integrate.add_argument("--remove", action="store_true", help="remove only Pitstop's hooks and skill")
+    auto = integrate.add_mutually_exclusive_group()
+    auto.add_argument(
+        "--auto",
+        dest="auto_at",
+        action="store_const",
+        const=160000,
+        help="enable proactive handoffs at 160,000 tokens",
+    )
+    auto.add_argument("--auto-at", type=int, metavar="TOKENS", help="choose the automatic handoff threshold")
+    integrate.set_defaults(handler=cmd_integrate)
 
     init = add("init", cmd_init, "Start a run in this project.")
     init.add_argument("--briefing", help="standing instructions shown with every task")

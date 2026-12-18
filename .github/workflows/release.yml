@@ -12,10 +12,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+
+      - name: Verify the release tag and main commit
+        if: github.event_name == 'push'
+        run: |
+          set -eu
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          python -c 'import os, tomllib
+          with open("pyproject.toml", "rb") as project:
+              version = tomllib.load(project)["project"]["version"]
+          assert os.environ["GITHUB_REF_NAME"] == "v" + version'
 
       - name: Install tmux, so the release is tested the way it is used
         run: sudo apt-get update && sudo apt-get install -y tmux
@@ -50,7 +64,7 @@ jobs:
           echo '{"hook_event_name":"SessionStart"}' | pitstop hook
           pitstop status
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist/
@@ -82,11 +96,11 @@ jobs:
       # in the repository or in Actions secrets.
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
 
   publish-skipped:
     needs: build

@@ -1,0 +1,28 @@
+"""Release and CI permissions are part of the project's security boundary."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+
+
+def test_external_actions_are_pinned_and_checkouts_drop_credentials():
+    for workflow in WORKFLOWS.glob("*.yml"):
+        text = workflow.read_text(encoding="utf-8")
+        for action in re.findall(r"^\s*- uses: (.+)$", text, re.MULTILINE):
+            assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}(?:\s+#.*)?", action), (
+                workflow,
+                action,
+            )
+        for checkout in re.finditer(r"^\s*- uses: actions/checkout@.*(?:\n(?!\s*- ).*)*", text, re.MULTILINE):
+            assert "persist-credentials: false" in checkout.group(), workflow
+
+
+def test_release_checks_tag_version_and_main_ancestry_before_building():
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    assert "git merge-base --is-ancestor" in release
+    assert "git rev-parse HEAD" in release and "git rev-parse origin/main" in release
+    assert "GITHUB_REF_NAME" in release and "pyproject.toml" in release
+    assert "id-token: write" in release and "environment: pypi" in release

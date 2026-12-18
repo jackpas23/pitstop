@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-18
+
+### Added
+- `pitstop integrate claude --auto` installs a direct user or project integration
+  for ordinary `claude` and wrapper launches. A verified manual `/compact`
+  hands off the last complete exchange into a fresh session without a summary
+  request or extra model turn. `/pitstop` still accepts an explicit handoff.
+- Optional `--auto` or `--auto-at TOKENS` starts a fresh session at the next
+  user turn when recent usage reaches the threshold. The current request is
+  delivered in that session. Claude Code keeps control of in-flight auto-compaction.
+- Session checkpoints are bounded, owner-scoped and stored with private file
+  permissions. Hooks use the installed Python path and fail open when unavailable.
+- Reinstalling upgrades an unchanged Pitstop skill and preserves user edits.
+
+### Security
+- Pin GitHub Actions to commit hashes, drop checkout credentials, guard release
+  tags against the package version and main branch, and add Dependabot updates.
+- Reject symlinked Claude settings directories during direct installation.
+
 ## [0.1.10] - 2026-12-17
 
 ### Added

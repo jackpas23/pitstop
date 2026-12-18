@@ -2,11 +2,13 @@
 
 ## Can Pitstop replace `/compact`?
 
-If you know the decision and the next step, yes. Run `pitstop chat` and use
+If you know the decision and the next step, yes. Run
+`pitstop integrate claude --auto` once and use `/compact` in your usual Claude
+Code session inside tmux.
+After a complete exchange, Pitstop carries the last request and response into
+a fresh session without a summary request. For a specific handoff, use
 `/pitstop Keep the approved price of $84. Read email.txt and draft the reply.`
-Pitstop skips reading the old conversation to summarize it. The new session
-gets your exact instruction. You can use it for the next step of the same
-project or an entirely different task.
+The new session can continue in the same project or work on another task.
 
 If you need Claude to infer which tradeoffs mattered, `/compact` keeps a
 summary. If the next step needs exact details, save a document and point
@@ -16,9 +18,11 @@ the new session at it. Shared files and project instructions remain accessible.
 | Workflow | Where the next task starts | A good fit |
 | --- | --- | --- |
 | [Queued message](https://code.claude.com/docs/en/interactive-mode#queue-messages-while-claude-works) | The current conversation, sometimes in the same turn | A follow-up instruction that needs the existing context |
-| `/compact` | A summary of the current conversation | One problem that needs the decisions you've already made |
+| Native `/compact` | A summary of the current conversation | One problem that needs decisions spread across many turns |
 | `/clear` | A fresh session with project memory | A manual switch to unrelated work |
 | `/pitstop` | Your handoff text in a new session | An immediate switch without a queue or a summary request |
+| Direct Pitstop `/compact` | Last completed exchange in a new session | A quick continuation when the last exchange contains enough context |
+| Pitstop `--auto` | Last exchange and next request in a new session | A proactive switch at a user-turn boundary |
 | Pitstop queue | The next brief from disk in the same tmux pane | Independent tasks you want to watch, pause or correct in order |
 | `claude -p` in a loop | A new process per invocation | Scriptable jobs with well-defined inputs |
 | `/batch` | Separate worktrees | A large Git change that can run in parallel |
@@ -78,10 +82,11 @@ and adjust the instructions for later tasks. See [the design tradeoffs](design.m
 
 ## Can I turn off auto-compaction?
 
-Yes. Start Claude with `DISABLE_AUTO_COMPACT=1 claude` to disable automatic
-compaction for that process. This preserves manual `/compact`. A single
-large task can still reach the context limit. The queue only clears after
-an outcome is recorded and another task remains.
+Claude Code supports `DISABLE_AUTO_COMPACT=1 claude`, but a single large task
+can then reach the context limit. Pitstop's `--auto` mode clears proactively
+at the next user turn. It leaves Claude's in-flight auto-compaction as a
+fallback. The queue only clears after an outcome is recorded and another task
+remains.
 
 [Claude Code environment variables](https://code.claude.com/docs/en/env-vars)
 describe the setting. [Measure your own run](benchmark.md) before assuming
