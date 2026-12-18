@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code /compact vs /clear vs Pitstop – What carries over?</title>
+  <meta name="description" content="See what Claude Code keeps with /compact, /clear and a Pitstop handoff. Compare two timed task switches, try a memory check and learn when auto-compact still runs.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://jackpas23.github.io/pitstop/claude-code-compact.html">
+  <link rel="icon" href="flag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code /compact vs /clear vs Pitstop – What carries over?">
+  <meta property="og:description" content="Choose between a summary, a fresh conversation and a text checkpoint. See two timed switches and try a memory check.">
+  <meta property="og:url" content="https://jackpas23.github.io/pitstop/claude-code-compact.html">
+  <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta property="og:image:alt" content="Pitstop queue with six independent tasks in Claude Code.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Claude Code /compact vs /clear vs Pitstop – What carries over?",
+      "url": "https://jackpas23.github.io/pitstop/claude-code-compact.html",
+      "about": {"@id": "https://jackpas23.github.io/pitstop/#software", "name": "Pitstop for Claude Code"},
+      "author": {"@type": "Person", "name": "jackpas23", "url": "https://github.com/jackpas23"},
+      "image": "https://jackpas23.github.io/pitstop/social-preview.png",
+      "citation": "https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md"
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="flag.svg" width="38" height="32" alt="">pitstop</a>
+      <nav aria-label="Project">
+        <a href="https://jackpas23.github.io/pitstop/#setup">Setup</a>
+        <a href="https://pypi.org/project/pitstop-queue/">PyPI</a>
+        <a class="github" href="https://github.com/jackpas23/pitstop">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <article class="wrap">
+      <h1><span class="label"><span class="stripe"></span> Pitstop for Claude Code</span>
+        <code>/compact</code>, <code>/clear</code> or <em>a handoff?</em></h1>
+      <p class="intro">In Claude Code, use native <code>/compact</code> to keep a summary of a long conversation.
+        Use <code>/clear</code> to start unrelated work. Use Pitstop when you know the next step or the recorded text fits a small checkpoint.</p>
+      <h2 id="example">What survives the switch?</h2>
+      <p>You compared three printers. Early in the chat, you ruled one out because it couldn’t deliver by Friday.
+        The last reply says “Oak Print, $84 delivered.” What do you need next?</p>
+      <dl>
+        <dt>Explain why we rejected the other quotes → native <code>/compact</code></dt>
+        <dd>Keep a summary of the conversation. Ask Claude to retain deadlines and tradeoffs.
+          For exact figures, keep the quotes in a file.</dd>
+        <dt>Draft the order for the chosen printer → Pitstop plugin</dt>
+        <dd>After a complete exchange, type <code>/compact</code>. Pitstop can pass completed requests and replies
+          to a fresh session without a summary call. It asks Claude to continue unfinished work.
+          Save critical tool results to a file before switching.</dd>
+        <dt>Switch to translating an invitation → native <code>/clear</code></dt>
+        <dd>Start a fresh conversation and supply the invitation. Project files, instructions and other persistent context can still be available.</dd>
+        <dt>Check 25 unrelated invoices → Pitstop task queue</dt>
+        <dd>Use a shared review rule and one file per job. The queue records the outcome, clears the conversation and sends the next brief.
+          <a href="https://jackpas23.github.io/pitstop/#queue">Try a six-task example ↗</a></dd>
+      </dl>
+      <h2 id="timing">How long did a switch take?</h2>
+      <p>We asked Claude Code to read 120 orders, then switched to an unrelated arithmetic question.
+        We timed each switch <strong>through the correct answer</strong>, reversing the order on the second run.</p>
+      <table>
+        <caption>Pitstop CLI 0.1.10 · Claude Code 2.1.352 · December 17, 2026</caption>
+        <thead><tr><th scope="col">Method</th><th scope="col">Pair 1</th><th scope="col">Pair 2</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>/pitstop</code> with the question</th><td>3.97 s</td><td>3.93 s</td></tr>
+          <tr><th scope="row">Native <code>/compact</code> then question</th><td>29.90 s</td><td>39.16 s</td></tr>
+        </tbody>
+      </table>
+      <p>Both commands returned 45. The CLI skipped a summary that the new question didn’t need.
+        These two pairs measure the explicit command in <code>pitstop chat</code>. Plugin latency, token costs and other workloads
+        need separate tests. <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#live-task-switches">Read the protocol and prompts ↗</a></p>
+      <h2 id="try">Check a handoff in your own session</h2>
+      <p>With Python 3.10+, tmux and Claude Code 2.1.292+ on macOS or Linux,
+        <a href="https://jackpas23.github.io/pitstop/#compact">install the plugin</a>. Open <code>claude</code> inside tmux.
+        Start a new conversation and send these lines one at a time, waiting for each turn to finish.</p>
+      <pre class="note"><code>Remember room RAVEN-832 and color amber. Use no tools. Reply OK.
+Change the color to plum. After this pause, print the room and updated color. Pause now and reply WAITING.
+/compact</code></pre>
+      <p>The new session should reply <code>RAVEN-832, plum</code> automatically.
+        This uses a continuation turn on your Claude account. Pitstop shows the earlier session ID for recovery.
+        <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#continuation-and-context-checks">See our plugin checks ↗</a></p>
+      <p>The hook needs a verified tmux pane and a usable checkpoint. Each saved message is limited to
+        4,000 characters and the serialized checkpoint must fit in 10,000 bytes.
+        Without those conditions, native compaction remains available. For long outputs, save a file and use
+        <code>/pitstop:pitstop Read PLAN.md and draft the order.</code></p>
+      <h2 id="auto">Does Pitstop replace auto-compact?</h2>
+      <p>Automatic switches are off by default. With an opt-in threshold such as 160,000 tokens,
+        the plugin can hand off a single completed exchange and the new request to a fresh session.
+        It skips this switch if there are earlier turns or inherited history. Token usage cannot tell which task you’re on.
+        Native auto-compaction can still run mid-turn. For a lengthy tool call, leave room for its output.</p>
+      <p>Change <code>auto_at</code> in Claude Code’s <code>/config</code> panel and restart Claude Code.
+        Set it to <code>0</code> for manual handoffs only.
+        <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#install-the-claude-code-plugin">Settings and uninstall ↗</a></p>
+      <p><a href="https://code.claude.com/docs/en/costs">Claude Code context guidance ↗</a> ·
+        <a href="https://github.com/jackpas23/pitstop/blob/main/src/pitstop/chat.py">Read the handoff code ↗</a></p>
+    </article>
+  </main>
+  <footer class="wrap">
+    <span>Pitstop &nbsp; / &nbsp; MIT</span>
+    <a href="llms.txt">Docs index</a>
+    <a href="https://github.com/jackpas23/pitstop/discussions">Ask a question ↗</a>
+  </footer>
+</body>
+</html>

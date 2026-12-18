@@ -207,6 +207,22 @@ def test_list_filters_by_status(root: Path, capsys) -> None:
     assert "PENDING-TASK" not in out
 
 
+def test_list_json_filters_by_status_without_modifying_the_queue(root, capsys):
+    opts = ("--root", str(root))
+    assert run_cli(*opts, "setup", "-t", "First", "-t", "Second") == 0
+    assert run_cli(*opts, "start") == 0
+    assert run_cli(*opts, "done", "--note", "OK") == 0
+    original = state.read(root)["tasks"]
+    capsys.readouterr()
+    assert run_cli(*opts, "list", "--json", "--status", "done") == 0
+    assert json.loads(capsys.readouterr().out) == [original[0]]
+    assert run_cli(*opts, "list", "--status", "failed", "--json") == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert run_cli(*opts, "list", "--json") == 0
+    assert json.loads(capsys.readouterr().out) == original
+    assert state.read(root)["tasks"] == original
+
+
 def test_list_without_a_filter_shows_everything(root: Path, capsys) -> None:
     run_cli("--root", str(root), "init")
     run_cli("--root", str(root), "add", "SETTLED-TASK", "--prompt", "p")
@@ -764,7 +780,7 @@ def test_preview_shows_plain_tasks_once(root, capsys):
 
 
 @pytest.mark.parametrize("inside", [True, False])
-@pytest.mark.parametrize("launcher", [None, "ccode"])
+@pytest.mark.parametrize("launcher", [None, "custom-launcher"])
 def test_run_opens_claude_in_this_project_and_only_starts_tmux_when_needed(root, monkeypatch, inside, launcher):
     import shutil
     import subprocess

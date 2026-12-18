@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## [0.2.2] and Claude Code plugin 0.1.1 - 2026-12-18
+
+### Changed
+- Automatic threshold switches are **off by default** in the plugin.
+  If you previously enabled them, set `auto_at` to `0` for manual use.
+  Install the updated plugin and restart Claude Code to load the new hooks.
+- A successful manual `/compact` hands off the completed text exchanges that
+  fit together and submits one continuation. This uses a Claude model turn.
+  The new session shows how to reopen the previous session by ID.
+- Checkpoints now retain bounded text from multiple turns locally. If the
+  conversation is incomplete or exceeds the checkpoint budget, manual
+  compaction stays with Claude Code. Use an explicit handoff for a specific
+  next step.
+
+### Fixed
+- A token threshold alone could interrupt ongoing work. Even when opted in,
+  automatic switches now require a single complete exchange. Earlier turns,
+  resumed sessions, forks and prior compactions keep their context.
+- Unsupported messages invalidate the checkpoint so a later reply cannot
+  be paired with a stale request. Invalid plugin thresholds stay off.
+- `pitstop list --json --status done` now applies the same filter as the
+  text output. Empty matches return an empty array.
+
 ## [0.2.1] - 2026-12-18
 
 ### Changed

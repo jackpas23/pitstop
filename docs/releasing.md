@@ -34,7 +34,8 @@ mismatch means a user's bug report names a version that was never released.
 2. Bump both version strings.
 3. `python -m pytest` must pass, including the tmux suites. A release that
    skipped them is a release nobody tested on the thing it drives.
-4. Commit, tag `vX.Y.Z`, push the tag.
+4. Merge a pull request after checks pass. Tag the merged commit on
+   `main` as `vX.Y.Z` and push the tag.
 
 The `Release` workflow then tests again on a clean runner, builds, checks the
 artifacts the way PyPI will, and publishes.
@@ -92,3 +93,42 @@ python -m venv /tmp/check && /tmp/check/bin/pip install pitstop-queue
 
 The last line is the zero-dependency claim. It is in the README, so it gets
 checked on every release rather than assumed.
+
+## Moving the repository
+
+Use the [distribution register](distribution.csv) before changing owners.
+Each row includes a public URL, the last UTC check, what it relies on and
+how to update it. Filter by `repo`, `pages`, `raw`, `marketplace`, `package`
+or `gist` in `depends_on`. Keep edit credentials, private links, contact
+details and submission receipts outside the repository.
+
+- `owned` covers the project, releases and directly maintained publications.
+- `mirror` means a third party renders or indexes an existing publication.
+- `live` means a public directory entry was observed on the recorded date.
+  Some entries expire or opt out of search indexing.
+- `open-pr` means a proposed catalog entry still needs review. On acceptance,
+  replace its URL with the actual entry and confirm the install path before
+  marking it live. Record closed proposals as `closed`.
+
+1. Save a private baseline with `python3 tools/traffic.py`. Export the current
+   register and inventory of pending requests. Give the new maintainers
+   access to the project accounts through the relevant services.
+2. Run `git grep -n -e jackpas23 -e github.io -e raw.githubusercontent.com`.
+   Update install commands, badge and raw URLs, `hatch_build.py`, package
+   metadata, both plugin manifests, tests and the traffic tool. Preserve
+   the marketplace ID `jackpas23-pitstop` for existing installs unless
+   publishing a migration plan for a new ID.
+3. Update the repository guard and base URL in `.github/workflows/pages.yml`.
+   Update the canonical URLs, social cards, structured data, sitemap and
+   `llms.txt`. [GitHub redirects repository links after a transfer](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository),
+   but the old Pages address needs separate handling. Avoid reusing the old
+   repository path. Verify the new deployment before updating external links.
+4. Check branch rules, Actions environments and the
+   [PyPI trusted publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+   for the new owner, repository, workflow and environment. Remove obsolete
+   publisher access. Build and test before tagging a new CLI or plugin release.
+5. Test a clean marketplace install, a PyPI install and the demo archive.
+   Update each directory, open PR, discussion and notebook separately.
+   For Claude Mods, check the pinned revision and regenerate the marketplace
+   using the catalog's sync and build scripts. Verify public destinations
+   without signing in, then update the register and take a new snapshot.

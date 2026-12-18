@@ -45,7 +45,7 @@ ERROR = "error"
 
 #: Phases where the driver owes the terminal an action.
 ACTIONABLE = frozenset({PREPARED, RESUME_PENDING})
-HANDOFF_PROMPT = "Follow my Pitstop handoff."
+HANDOFF_PROMPT = "Continue my Pitstop handoff. Ask if the request is missing."
 CLEAR_COMMAND = "/clear"
 #: Keep the tail bounded; this is a debugging aid, not an audit log.
 HISTORY_LIMIT = 200

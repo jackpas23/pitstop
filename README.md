@@ -1,17 +1,16 @@
-# Pitstop · Fresh context and task queues for Claude Code
+# Pitstop for Claude Code
 
-**Start a fresh Claude Code context without waiting for a conversation summary.**
+**Continue a task in fresh context or run a whole checklist one job at a time.**
 
-Install the Claude Code plugin or the optional direct integration once and use your usual `claude` command
-or a wrapper such as `ccode`. A completed `/compact` becomes a handoff built from
-the last exchange, and `--auto` can start a fresh session before the next user
-turn. Or start `pitstop chat` and type an explicit `/pitstop` instruction.
-The old transcript is not sent to the new session. Skipping a
-[summary request](https://code.claude.com/docs/en/costs) can save time and input tokens.
+**Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
+When the completed text exchanges fit, `/compact` carries them into a fresh session
+and asks Claude to continue unfinished work. Skipping the [summary request](https://code.claude.com/docs/en/costs)
+can save time and input tokens. Automatic context switches are **off by default**.
 
-**Have a whole to-do list?** Compare quotes, summarize a meeting, check receipts,
-translate an invitation, draft a reply and review code. Pitstop saves the
-results and runs `/clear` between jobs. Each starts with its own brief.
+**Task queue** · The separate [`pitstop-queue` CLI](https://pypi.org/project/pitstop-queue/)
+can compare quotes, summarize a meeting, check receipts, translate an invitation, draft a reply
+and review code. It saves each result and runs `/clear` between jobs.
+[Try the 1 MB experiment](https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb) to see exactly what the next task receives.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -32,32 +31,33 @@ On Linux or macOS with Python 3.10+ and tmux, install the Claude Code plugin in 
 ```bash
 claude plugin install pitstop --marketplace jackpas23/pitstop
 tmux new -s work
-claude  # or ccode
+claude
 ```
 
 This bundles Pitstop's hook and `/pitstop:pitstop` skill, so a separate PyPI
-install is unnecessary for handoffs. It enables the 160,000-token turn-boundary
-switch. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
+install is unnecessary for handoffs. An eligible `/compact` starts one continuation turn
+using your Claude account. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
 For the task queue and CLI, use `uv tool install pitstop-queue` or
 `python3 -m pip install pitstop-queue` in a virtual environment.
 
-### Use your usual Claude Code command with the CLI
+### Alternative setup with the CLI
+
+Use this if you want handoffs through the CLI. Skip it if you installed the plugin.
+Only one set of hooks should handle each exchange.
 
 ```bash
-pitstop integrate claude --auto  # one-time user setup after installing the CLI
+pitstop integrate claude  # one-time user setup after installing the CLI
 tmux new -s work
-claude                        # or ccode
+claude
 ```
 
-After a complete text exchange, typing `/compact` starts a fresh session with
-the last user request and assistant answer as a bounded handoff. It returns to
-an idle prompt without a model request. Type
+If the conversation fits the checkpoint, `/compact` continues automatically.
+Pitstop displays a `claude --resume` command for the previous chat. Type
 `/pitstop Read PLAN.md and finish the outline.` to give your own instruction
 (or `/pitstop:pitstop ...` with the plugin).
-With `--auto`, Pitstop checks recent token usage before each new user turn and
-hands off when it reaches 160,000 tokens. The new request goes with the handoff.
-If there is no safe checkpoint or verified tmux pane, native `/compact` stays
-available. Claude Code's in-flight auto-compaction remains a fallback.
+Pitstop keeps completed text exchanges within a 10,000-byte checkpoint.
+Tool outputs and shell state stay behind. Claude handles compaction when the
+checkpoint is incomplete, too large or the tmux pane cannot be verified.
 [Setup, removal and limits](docs/install.md#use-pitstop-in-your-usual-claude-code-command)
 
 ### One conversation · No persistent integration
@@ -79,8 +79,7 @@ No queue, configuration file or separate hook installation required. It waits
 for an idle prompt, clears the chat and gives Claude the note you wrote.
 Claude then continues with your usual permissions.
 
-If you start Claude Code with a wrapper such as `ccode`, use
-`pitstop chat --launcher ccode`. [Launcher setup](docs/install.md#use-your-usual-claude-code-launcher)
+[Using a custom Claude Code launcher](docs/install.md#use-your-usual-claude-code-launcher)
 
 **What should survive the switch?** Include those facts in the note or point
 to a saved file. Pitstop skips the summary step. A native summary remains
@@ -165,7 +164,7 @@ or [reproduce the measurements](docs/benchmark.md).
 | Native queued message | Add a detail to the current request while Claude is working. |
 | Native `/compact` | Preserve earlier decisions while you keep working on one problem. |
 | Manual `/clear` | Switch topics once. You supply the next instructions. |
-| **Direct Pitstop integration** | Turn `/compact` into a bounded handoff from the last complete exchange; optionally switch at the next user turn. |
+| **Direct Pitstop integration** | Turn `/compact` into a bounded handoff and continue unfinished work automatically. |
 | **`/pitstop`** | Start fresh with one instruction or a pointer to your saved work. |
 | **Pitstop queue** | Switch repeatedly. Set the order once, reuse your rules, skip summary requests and keep a record of each outcome. |
 | `claude -p` in a loop | Run jobs from a script with no interactive terminal. |
@@ -255,17 +254,19 @@ outcome, clears the conversation and delivers the next brief from disk.
 
 ### Can I replace `/compact` in an ongoing project?
 
-Yes. Run `pitstop integrate claude --auto` once, launch Claude inside tmux and
-use `/compact` after a complete exchange. Pitstop carries the last user request
-and assistant answer across a clear without asking a model to build a summary.
+Install the plugin or run `pitstop integrate claude`, launch Claude inside tmux
+and use `/compact` after a complete exchange. Pitstop can skip the summary
+when the recorded text fits. [Compare what carries over](https://jackpas23.github.io/pitstop/claude-code-compact.html).
 For an exact next step, use `/pitstop We picked Oak Print. Read quotes.csv and
 draft a purchase request.` If the earlier backstory matters, put it in a file
 or use native compaction when Pitstop has no safe checkpoint.
 
 ### How do I stop Claude Code from auto-compacting?
 
-`pitstop integrate claude --auto` or `pitstop chat --auto` clears proactively
-**before the next user turn** when a checkpoint and usage count are available.
+For one session, `pitstop chat --auto` can clear **before the next user turn**
+after a single completed exchange at 160,000 recent tokens. It carries the
+new request along. The threshold cannot tell whether you changed tasks.
+With earlier turns or a resumed conversation Pitstop leaves the chat intact.
 Claude Code can still auto-compact **during** a large turn. If a task reaches
 the context limit, split it into smaller pieces. See
 [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars).

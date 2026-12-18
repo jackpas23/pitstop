@@ -26,15 +26,22 @@ nav { gap: 2rem; font-size: 15px }
 .label { text-transform: uppercase; letter-spacing: .09em; margin: 0 }
 .stripe { display: inline-block; width: 48px; height: .9em; background: repeating-linear-gradient(115deg, var(--green) 0 4px, transparent 4px 7px); vertical-align: -.05em }
 h1, h2 { letter-spacing: -.063em; line-height: .99 }
-h1 { font-size: clamp(56px, 6.72vw, 86px); margin: .28em 0; font-weight: 800 }
+h1 { font-size: clamp(56px, 6.72vw, 86px); margin: 0 0 .28em; font-weight: 800 }
+h1 .label { display: block; margin-bottom: 20px }
+.actions { display: flex; gap: 12px; flex-wrap: wrap }
+.actions a { padding: 11px 16px; border: 1px solid; text-decoration: none; border-radius: 7px }
+.actions a:first-child { background: var(--ink); color: var(--lime) }
+.actions a:first-child:hover { background: var(--green); color: white }
+:target { scroll-margin: 28px }
 em { color: var(--green) }
 .intro { font-size: clamp(18px, 1.55vw, 21px); line-height: 1.5; max-width: 49ch; margin: 0 0 1.55em; color: #3c4c46 }
 code { font: .93em var(--mono); font-weight: 600 }
-.install { width: fit-content; border: 1px solid #adb7ac; background: #fff; padding: 7px 7px 7px 15px; gap: 28px; border-radius: 8px }
+.install { width: fit-content; max-width: 100%; border: 1px solid #adb7ac; background: var(--paper); padding: 7px 7px 7px 15px; gap: 28px; border-radius: 8px }
+.install code { overflow-wrap: anywhere }
 .install::before { content: "$"; color: var(--green); font: 700 17px var(--mono); margin-right: -18px }
 button { cursor: pointer; color: var(--ink); font: bold 15px Arial, sans-serif; border: 0; border-radius: 5px }
-#copy { padding: 10px 12px; background: #e9eee6; min-width: 76px }
-#copy:hover { background: var(--lime) }
+.install button { padding: 10px 12px; background: #e9eee6; min-width: 76px }
+.install button:hover { background: var(--lime) }
 .requirements { margin: 16px 0 0; color: #536059; font-weight: 400 }
 .demo {
   background: var(--ink); color: white; padding: 0 28px 22px; border-radius: 16px;
@@ -68,6 +75,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid #3484ff; outline-offs
 .guide { background: white; border-block: 1px solid var(--line); padding: 66px 0 }
 .guide .wrap { max-width: 824px }
 .guide p { max-width: 74ch }
+article h1 { font-size: clamp(36px, 6vw, 70px); line-height: 1.1 }
+article .intro { max-width: 64ch }
+dt { font-weight: bold; margin-top: 18px }
+dd { margin: 6px 0; padding-left: 16px; border-left: 3px solid var(--green) }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+caption { font: 14px/1.5 var(--mono); padding: 12px; background: var(--paper) }
+th, td { text-align: left; padding: 12px 6px; border-bottom: 1px solid var(--line) }
+td { white-space: nowrap }
+tbody tr:first-child td { color: var(--green); font-weight: bold }
 h2 { font-size: clamp(34px, 4.5vw, 52px); letter-spacing: -.05em; margin: 1.35em 0 .45em }
 h2:first-child { margin-top: 0 }
 pre { overflow-x: auto; padding: 22px; border-radius: 9px; color: white; background: var(--ink); line-height: 1.8 }
@@ -95,7 +111,10 @@ pre code { font-size: 14px; font-weight: 400 }
   .label, .requirements, footer { font-size: 11px }
   .install { width: 100%; padding-left: 9px; gap: 6px; font-size: clamp(12px, 3.65vw, 15px) }
   .install::before { display: none }
-  #copy { min-width: 0; padding-inline: 8px; font-size: 13px }
+  .install button { min-width: 0; padding-inline: 8px; font-size: 13px }
+  .actions { gap: 8px; font-size: 14px }
+  .actions a { padding-inline: 10px }
+  footer { flex-wrap: wrap }
   .demo { padding-inline: 16px }
   .demo li { font-size: clamp(12px, 3.5vw, 15px); gap: 6px }
   .demo li span { padding-inline: 4px; font-size: 11px }

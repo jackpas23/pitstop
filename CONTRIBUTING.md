@@ -89,4 +89,17 @@ overlapping periods. [PyPI Stats](https://pypistats.org/api/) refreshes daily,
 so the tool checks once per UTC day per directory. Downloads can include CI
 and repeated installs.
 
-For the website, previews and deployment, see [assets](assets/README.md).
+The same command checks six fixed GitHub repository searches in one GraphQL
+request. Each uses default relevance and `is:public`. It saves only the
+query, total matches and Pitstop's position in the first 20. A null position
+means Pitstop was absent from that page. A null search means the request
+failed. Compare the same queries over time. The results measure GitHub
+visibility only. They can fluctuate even if nothing changed.
+
+For citations in AI answers, record the exact question, service, date and
+source URL when you observe one. A crawler request or successful IndexNow
+response alone cannot demonstrate a citation.
+
+See [public listings](docs/distribution.csv), the
+[transfer checklist](docs/releasing.md#moving-the-repository) and
+[site deployment](assets/README.md).

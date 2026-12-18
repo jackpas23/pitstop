@@ -1,0 +1,25 @@
+# Pitstop for Claude Code
+
+> Pitstop (jackpas23/pitstop) is an MIT-licensed Claude Code plugin for context handoffs and a separate Python task queue for independent work. The PyPI distribution is pitstop-queue. The shell command is pitstop.
+
+The plugin can replace a manual /compact in a verified tmux pane. It carries completed text exchanges in a 10,000-byte checkpoint, skips the summary and asks Claude to continue unfinished work in a new model turn. Tool results and shell state are excluded. Incomplete or oversized history uses native compaction. Automatic switches are off by default and require a single complete exchange when enabled. Claude Code can still auto-compact mid-turn.
+
+For Linux or macOS with Python 3.10+, tmux and Claude Code 2.1.292+, install the plugin with `claude plugin install pitstop --marketplace jackpas23/pitstop`. The plugin bundles the hooks. Use the CLI integration or the plugin for handoffs, never both together.
+
+For a task queue, install the CLI with `uv tool install pitstop-queue`. Run `pitstop demo`, then `cd pitstop-demo` and `pitstop list` to preview six jobs without an account. With Claude Code signed in, `pitstop run` runs the queue in order. It records results locally and clears the conversation between tasks. Project files and instructions remain shared.
+
+## Setup and examples
+
+- [Pitstop source and releases](https://github.com/jackpas23/pitstop): Canonical repository and plugin marketplace.
+- [Interactive queue](https://jackpas23.github.io/pitstop/): Quotes, meeting notes, receipts, translation, email and code review.
+- [Install and remove](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/install.md): Plugin, CLI, tmux, hooks and configuration.
+- [Python package](https://pypi.org/project/pitstop-queue/): CLI releases and requirements.
+- [Examples](https://raw.githubusercontent.com/jackpas23/pitstop/main/examples/README.md): Checklists, templates and structured input.
+
+## Evidence and limits
+
+- [Claude Code /compact vs /clear vs Pitstop](https://jackpas23.github.io/pitstop/claude-code-compact.html): What carries over, a memory check and two timed switches.
+- [Measurement protocol](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/benchmark.md): The paired timings are for the CLI command through the answer. Plugin checks and context size are separate measurements.
+- [Runnable queue experiment](https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb): Add a megabyte of earlier notes and compare the next brief byte for byte.
+- [Workflow comparison](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/alternatives.md): When to use a queue, a handoff, native compaction, or parallel work.
+- [Privacy](https://raw.githubusercontent.com/jackpas23/pitstop/main/PRIVACY.md): Local state, Claude Code and network boundaries.

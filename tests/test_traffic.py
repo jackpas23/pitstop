@@ -78,3 +78,51 @@ def test_a_malformed_response_does_not_hide_valid_metrics(tmp_path, monkeypatch)
     sample = traffic.snapshot(tmp_path, TIME)
     assert sample["paths"] is sample["referrers"] is sample["clones"] is sample["downloads"] is None
     assert "777" in traffic.report(sample)
+
+
+def test_github_search_uses_one_public_query_and_keeps_only_positions(tmp_path, monkeypatch):
+    data = {f"q{i}": {"repositoryCount": 0, "nodes": []} for i in range(len(traffic.SEARCHES))}
+    data["q0"] = {
+        "repositoryCount": 2,
+        "nodes": [{"nameWithOwner": "other/pitstop"}, {"nameWithOwner": traffic.REPO.upper()}],
+    }
+    data["q1"] = {
+        "repositoryCount": 81,
+        "nodes": [{"nameWithOwner": f"another/repo{i}"} for i in range(traffic.DEPTH)],
+    }
+    calls = []
+
+    def run(args, **kwargs):
+        if args[:3] != ["gh", "api", "graphql"]:
+            raise TimeoutError
+        calls.append(args[-1])
+        assert kwargs["timeout"] and kwargs["check"] and kwargs["capture_output"]
+        return Mock(stdout=json.dumps({"data": data}))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(traffic, "downloads", Mock(side_effect=OSError))
+    result = traffic.snapshot(tmp_path, TIME)
+    (query,) = calls
+    for term in traffic.SEARCHES:
+        assert f"{term} is:public" in query
+    assert result["search"][traffic.SEARCHES[0]] == {"position": 2, "matches": 2}
+    assert result["search"][traffic.SEARCHES[1]] == {"position": None, "matches": 81}
+    assert result["search"][traffic.SEARCHES[2]] == {"position": None, "matches": 0}
+    assert "other/pitstop" not in json.dumps(result)
+    report = traffic.report(result)
+    assert "#2 of 2" in report and f"outside top {traffic.DEPTH}" in report and "no matches" in report
+
+
+def test_search_failure_does_not_hide_traffic(tmp_path, monkeypatch):
+    def api(path):
+        if path == "graphql":
+            return {"data": {"q0": None}}
+        if path == "traffic/views":
+            return {"count": 12, "uniques": 10, "views": []}
+        raise TimeoutError
+
+    monkeypatch.setattr(traffic, "github", api)
+    monkeypatch.setattr(traffic, "downloads", Mock(side_effect=TimeoutError))
+    result = traffic.snapshot(tmp_path, TIME)
+    assert result["search"] is None and result["views"]["count"] == 12
+    assert "search unavailable" in traffic.report(result)

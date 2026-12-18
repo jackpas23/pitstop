@@ -467,14 +467,13 @@ def _bar(run: dict[str, Any], width: int = 24) -> str:
 
 def cmd_list(args: argparse.Namespace) -> int:
     run = state.read(_root(args))
+    rows = ((i, task) for i, task in enumerate(run["tasks"]) if not args.status or task["status"] == args.status)
     if getattr(args, "json", False):
-        print(json.dumps(run["tasks"], indent=2, sort_keys=True))
+        print(json.dumps([task for _, task in rows], indent=2, sort_keys=True))
         return 0
     tty = sys.stdout.isatty()
     cursor = run.get("cursor", 0)
-    for index, task in enumerate(run["tasks"]):
-        if args.status and task["status"] != args.status:
-            continue
+    for index, task in rows:
         marker = "▶" if index == cursor else " "
         tag = _colour(tty, STATUS_COLOUR.get(task["status"], ""), f"{task['status']:<8}")
         note = (
