@@ -1,0 +1,11 @@
+{
+  "name": "pitstop-tools",
+  "owner": { "name": "jackpas23" },
+  "plugins": [
+    {
+      "name": "pitstop-brief",
+      "source": "./",
+      "description": "Inspect a Pitstop task or paused Claude Code Focus checkpoint. Requires pitstop-queue 0.3 or later."
+    }
+  ]
+}

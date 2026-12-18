@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pitstop-brief",
+  "version": "0.1.0",
+  "description": "Review one Pitstop queue assignment or the latest paused Claude Code Focus checkpoint. Uses the local pitstop-queue CLI.",
+  "author": {
+    "name": "jackpas23",
+    "url": "https://github.com/jackpas23"
+  },
+  "repository": "https://github.com/jackpas23/pitstop",
+  "homepage": "https://jackpas23.github.io/pitstop/",
+  "license": "MIT",
+  "keywords": ["context-management", "handoff", "task-queue", "claude-code"]
+}

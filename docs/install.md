@@ -306,6 +306,17 @@ Choose the client that will read the handoff.
 | Codex | `npx skills add jackpas23/pitstop --skill pitstop-brief -a codex` |
 | Gemini CLI | `gemini extensions install https://github.com/jackpas23/pitstop --ref main` |
 | Claude Code | Included with the [Claude Code plugin](#install-the-claude-code-plugin) from 0.2.0 as `/pitstop:pitstop-brief`. |
+| GitHub Copilot CLI | Add the project marketplace and install the skill with the commands below. |
+
+```bash
+copilot plugin marketplace add jackpas23/pitstop
+copilot plugin install pitstop-brief@pitstop-tools
+copilot plugin list
+```
+
+Look for `pitstop-brief` in the enabled plugins. The Copilot plugin uses
+the Agent Plugins 1.0 format and provides one skill. The Claude Code
+hooks stay with the separate Claude plugin.
 
 Open the project that owns the queue and ask, “Use pitstop-brief to show
 my current assignment.” For interrupted work, get the ID with
@@ -322,8 +333,10 @@ The receiving agent can send the displayed brief to its model provider.
 Review the [privacy notes](../PRIVACY.md) before switching clients.
 
 To remove the standalone skill use `npx skills remove pitstop-brief -a codex`
-in the same project or `gemini extensions uninstall pitstop-brief`. This
-leaves the source queue and checkpoints intact.
+in the same project or `gemini extensions uninstall pitstop-brief`. For
+Copilot CLI run `copilot plugin uninstall pitstop-brief@pitstop-tools`
+and then `copilot plugin marketplace remove pitstop-tools`. These commands
+leave the source queue and checkpoints intact.
 
 ## Other agents
 

@@ -169,7 +169,7 @@ Setup creates local hooks and a new queue. It leaves an existing run intact.
 ## What can I use Pitstop for?
 
 Working across tools? [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
-lets Codex or Gemini CLI review one task or the latest paused Claude Code
+lets GitHub Copilot CLI, Codex or Gemini CLI review a task or a paused Claude Code
 checkpoint. For example, check which invoices Claude has reconciled before
 you pick up the report in another editor.
 
@@ -324,7 +324,7 @@ conversation with a summary. Use `/batch` for parallel changes in separate
 worktrees. Pitstop automates repeated `/clear` calls for a sequential queue
 you can watch and steer in one pane. [Compare workflows](docs/alternatives.md).
 
-### Does this work with Codex or Gemini CLI?
+### Does this work with Codex, GitHub Copilot CLI or Gemini CLI?
 
 Yes, for read-only handoffs. With `pitstop-queue` installed, add
 [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
@@ -336,6 +336,10 @@ npx skills add jackpas23/pitstop --skill pitstop-brief -a codex
 
 # Gemini CLI
 gemini extensions install https://github.com/jackpas23/pitstop --ref main
+
+# GitHub Copilot CLI
+copilot plugin marketplace add jackpas23/pitstop
+copilot plugin install pitstop-brief@pitstop-tools
 ```
 
 Ask for the current Pitstop assignment or give a Focus ID. Automatic
