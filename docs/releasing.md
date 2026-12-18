@@ -96,26 +96,14 @@ checked on every release rather than assumed.
 
 ## Moving the repository
 
-Use the [distribution register](distribution.csv) before changing owners.
-Each row includes a public URL, the last UTC check, what it relies on and
-how to update it. Filter by `repo`, `pages`, `raw`, `marketplace`, `package`
-or `gist` in `depends_on`. Keep edit credentials, private links, contact
-details and submission receipts outside the repository.
+Keep the list of external publications, contact details, analytics and
+submission receipts in private maintainer storage.
 
-- `owned` covers the project, releases and directly maintained publications.
-- `mirror` means a third party renders or indexes an existing publication.
-- `live` means a public directory entry was observed on the recorded date.
-  Some entries expire or opt out of search indexing.
-- `open-pr` means a proposed catalog entry still needs review. On acceptance,
-  replace its URL with the actual entry and confirm the install path before
-  marking it live. Record closed proposals as `closed`.
-
-1. Save a private baseline with `python3 tools/traffic.py`. Export the current
-   register and inventory of pending requests. Give the new maintainers
-   access to the project accounts through the relevant services.
+1. Export the current metrics and inventory of pending requests privately.
+   Give the new maintainers access through the relevant services.
 2. Run `git grep -n -e jackpas23 -e github.io -e raw.githubusercontent.com`.
    Update install commands, badge and raw URLs, `hatch_build.py`, package
-   metadata, both plugin manifests, tests and the traffic tool. Preserve
+   metadata, both plugin manifests and tests. Preserve
    the marketplace ID `jackpas23-pitstop` for existing installs unless
    publishing a migration plan for a new ID.
 3. Update the repository guard and base URL in `.github/workflows/pages.yml`.
@@ -132,36 +120,3 @@ details and submission receipts outside the repository.
    For Claude Mods, check the pinned revision and regenerate the marketplace
    using the catalog's sync and build scripts. Verify public destinations
    without signing in, then update the register and take a new snapshot.
-
-## Check discovery after a release
-
-From a trusted checkout with GitHub CLI signed in, run `python3 -m tools.dashboard`.
-It writes a private snapshot and an offline report in
-`~/.local/state/pitstop/traffic/dashboard.html`. Use `--directory` to change the
-output location. Keep these files outside the repository. The dashboard is a
-maintainer tool and never runs when someone installs or uses Pitstop.
-
-- Compare the current search positions with the last sample on an earlier UTC
-  date. A missing response appears as unavailable. GitHub returns the first
-  20 public repositories by relevance. Other search engines rank independently.
-- Check the latest reported UTC dates for visits and clones. A missing day
-  has no published data yet. GitHub deduplicates visitors and cloners across
-  the whole 14-day window. Keep those totals separate from daily counts.
-- The website row counts visits to the repository referred by the GitHub
-  Pages domain. It covers every project on that domain. The site itself
-  collects no page views. GitHub only supplies its top referrers.
-- Downloads across published releases include the latest release and repeat
-  requests. The totals cover uploaded files, excluding automatic source
-  archives. Check the sample ZIP link on both the homepage and the video page
-  when the examples change.
-- [PyPI Stats](https://pypistats.org/faqs) excludes known mirrors in rolling
-  totals. The daily breakdown uses counts for the same UTC date. Automated
-  installs and tests can still contribute to those counts.
-- Review catalog PR states. For a merged submission, verify its public listing
-  before replacing the PR in the register. Other destinations use the most
-  recent manual check. Keep private submission receipts out of source control.
-
-To collect history, run the command hourly or daily from a trusted copy of the two
-tools and `docs/distribution.csv` with their directory layout intact.
-Refreshing the report only reads from GitHub and PyPI Stats. The local
-PyPI cache expires at 01:30 UTC, after the scheduled daily update.

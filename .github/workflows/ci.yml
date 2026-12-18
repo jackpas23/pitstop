@@ -96,6 +96,13 @@ jobs:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.12"
+      - name: Reject tracked files covered by repository ignore rules
+        run: |
+          ignored="$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)" || exit 1
+          if [ -n "$ignored" ]; then
+            echo "Remove ignored files from the Git index before committing." >&2
+            exit 1
+          fi
       - run: pip install ruff
-      - run: ruff check src tests benchmarks assets tools hatch_build.py
-      - run: ruff format --check src tests benchmarks assets tools hatch_build.py
+      - run: ruff check src tests benchmarks assets hatch_build.py
+      - run: ruff format --check src tests benchmarks assets hatch_build.py
