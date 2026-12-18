@@ -2,6 +2,7 @@
 
 Use Python 3.10 or newer on Linux or macOS. Choose one installation method.
 
+- For handoffs with no separate CLI install, use the [Claude Code plugin](#install-the-claude-code-plugin).
 - With uv, run `uv tool install pitstop-queue`. If your shell can’t find the command, run `uv tool update-shell` and open a new terminal.
 - In an active virtual environment, run `python3 -m pip install pitstop-queue`. Keep it active when launching Claude.
 
@@ -9,6 +10,34 @@ Check `pitstop --version`. The queue uses only the Python standard library.
 For automatic handoffs, install [Claude Code](https://code.claude.com/docs/en/setup)
 and tmux. On macOS use `brew install tmux`. On Ubuntu or Debian use
 `sudo apt install tmux`. Check `tmux -V` and open `claude` once to sign in.
+
+## Install the Claude Code plugin
+
+With Claude Code 2.1.292 or newer, Python 3.10+ available as `python3`, and
+tmux installed, run:
+
+```bash
+claude plugin install pitstop --marketplace jackpas23/pitstop
+tmux new -s work  # skip if already inside tmux
+claude            # or ccode
+```
+
+The plugin bundles its Python hook, so this needs no `pip`, `uv`, or Pitstop
+CLI install. It enables manual `/compact` handoffs and the automatic
+turn-boundary check at 160,000 recent tokens. For a specific handoff, type
+`/pitstop:pitstop Read PLAN.md and finish the draft.` The plugin's skill is
+namespaced by Claude Code. If the last completed exchange is unavailable or
+the pane cannot be verified, native `/compact` remains available.
+
+Use `claude plugin details pitstop` to inspect the loaded skill and hooks.
+To change the automatic threshold, set the plugin's `auto_at` option in
+Claude Code's `/config` panel, then restart Claude. Set it to `0`
+for manual handoffs only.
+To remove it, run `claude plugin uninstall pitstop@jackpas23-pitstop` and
+restart Claude Code. If you already use the CLI integration below, remove it
+with `pitstop integrate claude --remove` before installing the plugin, so one
+hook set handles each event. The plugin does not install the `pitstop` shell
+command or the task queue; install `pitstop-queue` separately for those.
 
 ## Use Pitstop in your usual Claude Code command
 

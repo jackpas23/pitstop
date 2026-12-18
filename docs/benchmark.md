@@ -80,6 +80,24 @@ Use the same launcher and model settings for both paths.
 
 </details>
 
+## Claude Code plugin live check
+
+On December 18, 2026, we installed the 0.1.0 plugin from a local Claude Code
+marketplace and ran Claude Code 2.1.352 through `ccode` in a new empty folder.
+`claude plugin details pitstop` showed the skill and all five hooks. The hook
+used the Python source bundled with the plugin, without a PyPI install.
+
+Claude acknowledged a code that existed only in the chat: `MARIGOLD-517`.
+Typing `/compact` cleared to a fresh idle prompt. The next no-tools request
+asked for the code; Claude answered `MARIGOLD-517`. The plugin's explicit
+`/pitstop:pitstop` command then cleared and answered a new instruction.
+
+For the automatic path, we temporarily set the plugin's `auto_at` option to
+`1`. After Claude acknowledged `WILLOW-684`, the next user request triggered
+a clear, was delivered to the new session, and received `WILLOW-684` with no
+tools. We restored the default 160,000-token threshold afterward. This proves
+the handoff in that environment; it is not a speed or billing benchmark.
+
 ## What does `/pitstop` skip?
 
 We tested `pitstop chat` in a regular terminal and inside an existing tmux

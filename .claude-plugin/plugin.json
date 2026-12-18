@@ -1,0 +1,29 @@
+{
+  "name": "pitstop",
+  "displayName": "Pitstop",
+  "version": "0.1.0",
+  "description": "Fresh Claude Code context without a summary request: direct /compact handoffs, automatic turn-boundary switches, and explicit /pitstop instructions.",
+  "author": {
+    "name": "jackpas23",
+    "url": "https://github.com/jackpas23"
+  },
+  "homepage": "https://jackpas23.github.io/pitstop/",
+  "repository": "https://github.com/jackpas23/pitstop",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/jackpas23/pitstop/blob/main/docs/install.md",
+  "supportUrl": "https://github.com/jackpas23/pitstop/issues",
+  "privacyPolicyUrl": "https://github.com/jackpas23/pitstop/blob/main/PRIVACY.md",
+  "license": "MIT",
+  "keywords": ["context-management", "compact-alternative", "claude-code", "task-automation"],
+  "userConfig": {
+    "auto_at": {
+      "type": "number",
+      "title": "Automatic handoff threshold",
+      "description": "Recent Claude Code tokens before a turn-boundary handoff. Set to 0 for manual handoffs only.",
+      "default": 160000,
+      "min": 0,
+      "max": 2000000
+    }
+  },
+  "skills": ["./src/pitstop/skills/"]
+}

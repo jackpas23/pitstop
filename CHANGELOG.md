@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+The Claude Code plugin has its own version, separate from the PyPI package.
+
+## Claude Code plugin 0.1.0 - 2026-12-18
+
+- Publish a self-hosted Claude Code marketplace in this repository. The plugin
+  bundles the Python hook and `/pitstop:pitstop` skill, so handoffs need no
+  PyPI install.
+- Enable bounded manual `/compact` handoffs and automatic turn-boundary
+  handoffs. The default threshold is 160,000 recent tokens; the `auto_at`
+  plugin option can change it or disable the automatic path with `0`.
+- Add an icon, local-data privacy notes, a one-command install guide and a
+  live Claude Code plugin check.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

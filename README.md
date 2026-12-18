@@ -2,7 +2,7 @@
 
 **Start a fresh Claude Code context without waiting for a conversation summary.**
 
-Install the optional direct integration once and use your usual `claude` command
+Install the Claude Code plugin or the optional direct integration once and use your usual `claude` command
 or a wrapper such as `ccode`. A completed `/compact` becomes a handoff built from
 the last exchange, and `--auto` can start a fresh session before the next user
 turn. Or start `pitstop chat` and type an explicit `/pitstop` instruction.
@@ -19,7 +19,7 @@ results and runs `/clear` between jobs. Each starts with its own brief.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
 
-[Interactive demo](https://jackpas23.github.io/pitstop/) · [Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+[Interactive demo](https://jackpas23.github.io/pitstop/) · [Claude Code plugin](docs/install.md#install-the-claude-code-plugin) · [Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
 
 <img src="assets/demo.gif" alt="Pitstop steps through quotes, meeting notes, expenses, translation, an email draft and a code review. Five automatic clears leave all six example notes available." width="960">
 
@@ -27,13 +27,24 @@ The animation shows example answers. [Explore all six tasks in your browser](htt
 
 ## Quickstart
 
-Install on Linux or macOS with Python 3.10+. Use `uv tool install pitstop-queue`
-or `python3 -m pip install pitstop-queue` in a virtual environment.
-
-### Use your usual Claude Code command
+On Linux or macOS with Python 3.10+ and tmux, install the Claude Code plugin in one command:
 
 ```bash
-pitstop integrate claude --auto  # one-time user setup
+claude plugin install pitstop --marketplace jackpas23/pitstop
+tmux new -s work
+claude  # or ccode
+```
+
+This bundles Pitstop's hook and `/pitstop:pitstop` skill, so a separate PyPI
+install is unnecessary for handoffs. It enables the 160,000-token turn-boundary
+switch. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
+For the task queue and CLI, use `uv tool install pitstop-queue` or
+`python3 -m pip install pitstop-queue` in a virtual environment.
+
+### Use your usual Claude Code command with the CLI
+
+```bash
+pitstop integrate claude --auto  # one-time user setup after installing the CLI
 tmux new -s work
 claude                        # or ccode
 ```
@@ -41,7 +52,8 @@ claude                        # or ccode
 After a complete text exchange, typing `/compact` starts a fresh session with
 the last user request and assistant answer as a bounded handoff. It returns to
 an idle prompt without a model request. Type
-`/pitstop Read PLAN.md and finish the outline.` to give your own instruction.
+`/pitstop Read PLAN.md and finish the outline.` to give your own instruction
+(or `/pitstop:pitstop ...` with the plugin).
 With `--auto`, Pitstop checks recent token usage before each new user turn and
 hands off when it reaches 160,000 tokens. The new request goes with the handoff.
 If there is no safe checkpoint or verified tmux pane, native `/compact` stays
