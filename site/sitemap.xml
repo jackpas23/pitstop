@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://jackpas23.github.io/pitstop/</loc></url>
   <url><loc>https://jackpas23.github.io/pitstop/claude-code-compact.html</loc></url>
   <url><loc>https://jackpas23.github.io/pitstop/claude-code-long-tasks.html</loc></url>
+  <url>
+    <loc>https://jackpas23.github.io/pitstop/claude-code-demo.html</loc>
+    <video:video>
+      <video:thumbnail_loc>https://jackpas23.github.io/pitstop/social-preview.png</video:thumbnail_loc>
+      <video:title>Claude Code demo · checkpoints, /compact and task queues | Pitstop</video:title>
+      <video:description>Watch Pitstop keep an invoice correction across Claude Code context windows, queue six independent jobs and continue a short chat after /compact in 24 seconds.</video:description>
+      <video:content_loc>https://jackpas23.github.io/pitstop/pitstop-claude-code.mp4</video:content_loc>
+      <video:duration>24</video:duration>
+    </video:video>
+  </url>
 </urlset>

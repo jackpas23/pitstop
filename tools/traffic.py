@@ -42,21 +42,39 @@ SOURCES = {
     "referrers": "traffic/popular/referrers",
     "paths": "traffic/popular/paths",
     "search": "graphql",
+    "release": "releases/latest",
 }
 
 
-def github(path: str):
-    if path == "graphql":
-        fields = " ".join(
-            f'q{i}: search(type: REPOSITORY, first: {DEPTH}, query: "{term} is:public") '
-            "{ repositoryCount nodes { ... on Repository { nameWithOwner } } }"
-            for i, term in enumerate(SEARCHES)
-        )
-        args = [path, "-f", f"query=query {{ {fields} }}"]
-    else:
-        args = [f"repos/{REPO}/{path}".rstrip("/")]
+def _request(*args: str) -> dict:
     result = subprocess.run(["gh", "api", *args], capture_output=True, check=True, timeout=20)
     return json.loads(result.stdout)
+
+
+def _search(start: int, terms: tuple[str, ...]) -> dict:
+    fields = " ".join(
+        f'q{i}: search(type: REPOSITORY, first: {DEPTH}, query: "{term} is:public") '
+        "{ repositoryCount nodes { ... on Repository { nameWithOwner } } }"
+        for i, term in enumerate(terms, start)
+    )
+    return _request("graphql", "-f", f"query=query {{ {fields} }}")
+
+
+def github(path: str):
+    if path != "graphql":
+        return _request(f"repos/{REPO}/{path}".rstrip("/"))
+    try:
+        return _search(0, SEARCHES)
+    except subprocess.CalledProcessError as error:
+        if not any(code in (error.stderr or b"") for code in (b"HTTP 502", b"HTTP 504")):
+            raise
+    except subprocess.TimeoutExpired:
+        pass
+    # Broad repository searches can exceed the gateway timeout in a single query.
+    data = {}
+    for start in range(0, len(SEARCHES), 5):
+        data.update(_search(start, SEARCHES[start : start + 5])["data"])
+    return {"data": data}
 
 
 def positions(data: dict) -> dict:
@@ -89,6 +107,9 @@ def snapshot(directory: Path, now: datetime) -> dict:
                 }
             elif name in ("views", "clones"):
                 data = {key: data[key] for key in ("count", "uniques", name)}
+            elif name == "release":
+                assets = {a["name"]: a["download_count"] for a in data["assets"]}
+                data = {"tag": data["tag_name"], "assets": assets}
             elif name == "search":
                 data = positions(data["data"])
             else:
@@ -140,6 +161,9 @@ def report(data: dict) -> str:
     package = data["downloads"]
     counts = "   ".join(f"{period} {value}" for period, value in package.items()) if package else "unavailable"
     lines.append(f"PyPI downloads · {counts}")
+    if release := data.get("release"):
+        lines.append(f"GitHub release downloads · {release['tag']}")
+        lines.extend(f"  {name!r} · {count}" for name, count in release["assets"].items())
     if search := data.get("search"):
         lines.append("GitHub public repository search · default relevance")
         for term, row in search.items():

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code demo · checkpoints, /compact and task queues | Pitstop</title>
+  <meta name="description" content="Watch Pitstop keep an invoice correction across Claude Code context windows, queue six independent jobs and continue a short chat after /compact in 24 seconds.">
+  <meta name="robots" content="max-image-preview:large, max-video-preview:-1">
+  <link rel="canonical" href="https://jackpas23.github.io/pitstop/claude-code-demo.html">
+  <link rel="alternate" type="application/atom+xml" title="Pitstop releases" href="https://github.com/jackpas23/pitstop/releases.atom">
+  <link rel="icon" href="flag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="video.other">
+  <meta property="og:url" content="https://jackpas23.github.io/pitstop/claude-code-demo.html">
+  <meta property="og:title" content="Claude Code demo · checkpoints, /compact and task queues | Pitstop">
+  <meta property="og:description" content="Watch Pitstop keep an invoice correction across Claude Code context windows, queue six independent jobs and continue a short chat after /compact in 24 seconds.">
+  <meta property="og:video" content="https://jackpas23.github.io/pitstop/pitstop-claude-code.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1080">
+  <meta property="og:video:height" content="540">
+  <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference in a fresh context.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Claude Code demo · checkpoints, /compact and task queues | Pitstop">
+  <meta name="twitter:description" content="Watch Pitstop keep an invoice correction across Claude Code context windows, queue six independent jobs and continue a short chat after /compact in 24 seconds.">
+  <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta name="twitter:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference in a fresh context.">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      "@id": "https://jackpas23.github.io/pitstop/claude-code-demo.html#video",
+      "url": "https://jackpas23.github.io/pitstop/claude-code-demo.html",
+      "name": "Claude Code demo · checkpoints, /compact and task queues | Pitstop",
+      "description": "Watch Pitstop keep an invoice correction across Claude Code context windows, queue six independent jobs and continue a short chat after /compact in 24 seconds.",
+      "about": {"@id": "https://jackpas23.github.io/pitstop/#software"},
+      "thumbnailUrl": "https://jackpas23.github.io/pitstop/social-preview.png",
+      "contentUrl": "https://jackpas23.github.io/pitstop/pitstop-claude-code.mp4",
+      "duration": "PT23.7S",
+      "uploadDate": "2026-12-18T21:16:34Z",
+      "inLanguage": "en"
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="flag.svg" width="38" height="32" alt="">pitstop</a>
+      <nav aria-label="Project">
+        <a href="https://pypi.org/project/pitstop-queue/">PyPI</a>
+        <a class="github" href="https://github.com/jackpas23/pitstop">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap watch">
+    <h1><span class="label"><span class="stripe"></span> Pitstop for Claude Code · 24 s</span>
+      What survives a <em>context switch?</em></h1>
+    <video id="video" controls playsinline preload="metadata" width="1080" height="540"
+      poster="https://jackpas23.github.io/pitstop/social-preview.png" src="pitstop-claude-code.mp4" aria-label="Pitstop checkpoint and queue demonstration" aria-describedby="summary">
+      <a href="pitstop-claude-code.mp4">Download the MP4</a>
+    </video>
+    <div class="underfilm">
+      <span id="summary">Silent illustration · <a href="#transcript">Read the transcript</a></span>
+      <a href="pitstop-claude-code.mp4" download>Download MP4 ↓</a>
+    </div>
+    <p class="intro">Follow shipment RT-384 through a fresh Claude Code session. Then see how Pitstop handles six unrelated tasks and a short chat.</p>
+    <div class="actions">
+      <a href="claude-code-long-tasks.html">Walk through it step by step →</a>
+      <a href="https://jackpas23.github.io/pitstop/#queue">Try the queue in your browser</a>
+    </div>
+    <section id="transcript">
+      <h2>Video transcript</h2>
+      <dl>
+        <dt>00:00 · Give Claude one goal</dt>
+        <dd><code>pitstop focus "Reconcile this shipment"</code> starts a review of shipment RT-384 with an invoice subtotal of CAD 500.</dd>
+        <dt>00:03 · Keep the correction</dt>
+        <dd>Claude records the corrected subtotal of CAD 620 and the next step, applying fees. Pitstop switches at the checkpoint and skips the summary request.</dd>
+        <dt>00:06 · Continue the calculation</dt>
+        <dd>The new session adds CAD 62 and subtracts CAD 12 to reach <strong>CAD 670</strong>. Claude reads each of three files once. In this trial, the next request started 0.867 seconds after the report. That interval excludes the time to generate the next answer.</dd>
+        <dt>00:10 · Queue six independent jobs</dt>
+        <dd><code>pitstop demo</code> creates a sample queue. Run <code>cd pitstop-demo</code> and <code>pitstop run</code> to compare quotes, summarize a meeting, check expenses, translate an invitation, draft an email and review code.</dd>
+        <dt>00:14 · Measure the next brief</dt>
+        <dd>Adding 1 MB of notes to the first five jobs leaves the sixth brief at 464 bytes. Earlier results stay on disk. Use <code>pitstop list</code> to see them. This experiment measures text size. Model charges depend on actual usage.</dd>
+        <dt>00:18 · Use the plugin for short chats</dt>
+        <dd>The <a href="claude-code-compact.html">Claude Code plugin</a> carries an $84 quote into a draft reply after <code>/compact</code>. Longer chats can still need a native summary.</dd>
+        <dt>00:21 · Try a task of your own</dt>
+        <dd>Review papers, check receipts or migrate an app. Install the CLI with <code>uv tool install pitstop-queue</code>. Live tasks require Linux or macOS, Python 3.10+, tmux and Claude Code access.</dd>
+      </dl>
+      <p><a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md">See trial details and limits ↗</a>
+        · <a href="https://github.com/jackpas23/pitstop/releases.atom">Follow releases via Atom ↗</a></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="index.html">Pitstop for Claude Code</a><a href="llms.txt">Docs index</a><a href="https://github.com/jackpas23/pitstop">Source ↗</a></footer>
+</body>
+</html>

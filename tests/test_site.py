@@ -14,6 +14,7 @@ SITE = ROOT / "site"
 URL = "https://jackpas23.github.io/pitstop/"
 GITHUB = "https://github.com/jackpas23/pitstop"
 LONG_TASKS = "claude-code-long-tasks.html"
+WATCH = "claude-code-demo.html"
 
 
 class Page(HTMLParser):
@@ -85,7 +86,7 @@ def test_share_cards_reference_the_deployed_png(page):
     assert struct.unpack(">II", image[16:24]) == dimensions == (1280, 640)
 
 
-@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html", LONG_TASKS])
+@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html", LONG_TASKS, WATCH])
 def test_no_dead_navigation_or_third_party_scripts(path):
     page = Page(path)
     ids = [el["id"] for _, el in page.tags if "id" in el]
@@ -113,8 +114,8 @@ def test_search_pages_and_text_index_are_staged_and_linked(page):
     guide = "claude-code-compact.html"
     sitemap = {node.text for node in ET.parse(SITE / "sitemap.xml").findall(".//{*}loc")}
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
-    assert sitemap == {URL, URL + guide, URL + LONG_TASKS}
-    for file in (guide, LONG_TASKS, "llms.txt"):
+    assert sitemap == {URL, URL + guide, URL + LONG_TASKS, URL + WATCH}
+    for file in (guide, LONG_TASKS, WATCH, "llms.txt"):
         assert file in [a["href"] for a in page.elements("a")]
         assert f"site/{file}" in workflow
     comparison = Page(guide)
@@ -186,7 +187,7 @@ def test_long_task_guide_is_discoverable_and_matches_the_measurements(page):
 
 
 def test_share_cards_cover_every_public_page():
-    pages = ["index.html", "claude-code-compact.html", LONG_TASKS]
+    pages = ["index.html", "claude-code-compact.html", LONG_TASKS, WATCH]
     titles, descriptions = set(), set()
     for path in pages:
         page = Page(path)
@@ -218,3 +219,47 @@ def test_story_jobs_match_the_runnable_demo():
     assert len(tasks) == 6
     for task in tasks:
         assert f"<div>{task['title']}</div>" in text
+
+
+def test_video_is_playable_without_javascript_and_matches_the_video_sitemap(page):
+    watch = Page(WATCH)
+    address = URL + WATCH
+    assert [el["href"] for el in watch.elements("link") if el["rel"] == "canonical"] == [address]
+    assert len(watch.elements("h1")) == len(watch.elements("title")) == 1
+    (video,) = watch.elements("video")
+    assert "controls" in video and "autoplay" not in video and "playsinline" in video
+    assert (SITE / video["src"]).read_bytes()[4:8] == b"ftyp"
+    assert video["poster"] == URL + "social-preview.png"
+    (data,) = watch.schema
+    assert data["@type"] == "VideoObject" and data["about"]["@id"] == page.schema[0]["@id"]
+    assert data["contentUrl"] == URL + video["src"] and data["url"] == address
+    assert data["thumbnailUrl"] == video["poster"] and data["duration"] == "PT23.7S"
+    assert data["uploadDate"] == "2026-12-18T21:16:34Z"
+    raw = (SITE / WATCH).read_text()
+    assert data["name"] in raw.split("</title>")[0]
+    assert "noindex" not in raw.lower()
+    for term in ["RT-384", "CAD 670", "0.867", "464 bytes", "/compact", "pitstop focus", "pitstop demo"]:
+        assert term in raw.split("<body")[1]
+    (sitemap_video,) = ET.parse(SITE / "sitemap.xml").findall(".//{*}video")
+    for field, tag in (
+        ("thumbnailUrl", "thumbnail_loc"),
+        ("contentUrl", "content_loc"),
+        ("name", "title"),
+        ("description", "description"),
+    ):
+        assert sitemap_video.findtext("{*}" + tag) == data[field]
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+    assert "${base}" + WATCH in workflow
+    assert f"site/{video['src']}" in workflow
+    assert address in (SITE / "llms.txt").read_text() and address in (ROOT / "README.md").read_text()
+
+
+@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html", LONG_TASKS, WATCH])
+def test_release_feed_and_navigation(path):
+    page = Page(path)
+    feed = GITHUB + "/releases.atom"
+    assert [link["href"] for link in page.elements("link") if link.get("type") == "application/atom+xml"] == [feed]
+    if path != WATCH:
+        assert WATCH in [link["href"] for link in page.elements("a")]
+    else:
+        assert feed in [link["href"] for link in page.elements("a")]

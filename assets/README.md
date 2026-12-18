@@ -62,3 +62,12 @@ Keep the install commands and key findings visible in HTML with JavaScript
 disabled. The [plain-text index](../site/llms.txt) links readers and
 assistants to source documents and the experiment. Check that those links
 still work whenever the documentation moves.
+
+## Publish the video
+
+The [video page](../site/claude-code-demo.html) uses the MP4 from the
+0.3.0 release. Its poster is the deployed preview image. When replacing
+the video, regenerate it from the walkthrough and check playback with
+JavaScript disabled. Keep the visible transcript, file, duration,
+publication date, VideoObject and video sitemap entry in sync. Preserve
+the GitHub Atom feed link on every public page.

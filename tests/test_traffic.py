@@ -126,3 +126,43 @@ def test_search_failure_does_not_hide_traffic(tmp_path, monkeypatch):
     result = traffic.snapshot(tmp_path, TIME)
     assert result["search"] is None and result["views"]["count"] == 12
     assert "search unavailable" in traffic.report(result)
+
+
+def test_search_recovers_from_a_gateway_timeout_with_small_queries(monkeypatch):
+    import re
+
+    calls = []
+
+    def run(args, **kwargs):
+        query = args[-1]
+        calls.append(query)
+        if len(calls) == 1:
+            raise subprocess.CalledProcessError(1, args, stderr=b"gh: HTTP 502\n")
+        indexes = re.findall(r"(q\d+): search", query)
+        assert 0 < len(indexes) <= 5
+        return Mock(
+            stdout=json.dumps(
+                {
+                    "data": {
+                        key: {"repositoryCount": int(key[1:]) + 1, "nodes": [{"nameWithOwner": traffic.REPO}]}
+                        for key in indexes
+                    }
+                }
+            )
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    observed = traffic.positions(traffic.github("graphql")["data"])
+    assert list(observed) == list(traffic.SEARCHES)
+    assert observed[traffic.SEARCHES[-1]] == {"matches": len(traffic.SEARCHES), "position": 1}
+    assert len(calls) == 1 + (len(traffic.SEARCHES) + 4) // 5
+
+
+def test_search_does_not_repeat_auth_failures(monkeypatch):
+    import pytest
+
+    run = Mock(side_effect=subprocess.CalledProcessError(1, [], stderr=b"gh: HTTP 403\n"))
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        traffic.github("graphql")
+    assert run.call_count == 1
