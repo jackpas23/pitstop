@@ -11,3 +11,19 @@ venv/
 .pitstop/
 .coverage
 htmlcov/
+
+# Keep maintainer reports, private submission records and their tooling local.
+# Store any other maintainer-only files under .pitstop-maintainer/.
+.pitstop-maintainer/
+traffic/
+listings/
+dashboard.html
+tracker.csv
+distribution.csv
+????-??-??T??????.*Z.json
+pitstop-traffic.service
+pitstop-traffic.timer
+**/tools/dashboard.py
+**/tools/traffic.py
+**/tests/test_dashboard.py
+**/tests/test_traffic.py

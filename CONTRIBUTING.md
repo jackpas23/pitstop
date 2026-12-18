@@ -5,7 +5,7 @@
 ```bash
 python -m venv .venv && .venv/bin/pip install -e . pytest pytest-cov ruff
 .venv/bin/python -m pytest
-.venv/bin/ruff check src tests benchmarks assets tools hatch_build.py
+.venv/bin/ruff check src tests benchmarks assets hatch_build.py
 ```
 
 The suite has no network and no model. Three parts of it touch real things:
@@ -70,36 +70,12 @@ turns them into GitHub links for the PyPI description. Include a trailing
 slash on directory links such as `examples/`. Run `python -m pytest
 tests/test_readme.py` after changing the quickstart or links.
 
-## Repository traffic for maintainers
+## Keep maintainer data local
 
-Run `python3 tools/traffic.py` from a checkout with GitHub CLI authenticated
-and access to the repository's traffic. This separate, on-demand tool reads
-GitHub and PyPI Stats. It never reads `.pitstop/` or calls a model. Installing
-the package does not install or run it.
+Keep reporting scripts, traffic exports and submission records outside this
+repository. If you need a temporary working directory here, use the ignored
+`.pitstop-maintainer/` folder. Leave ignored files out of commits, including
+when preparing a change with Claude Code or Codex.
 
-Each invocation saves a timestamped JSON snapshot under
-`~/.local/state/pitstop/traffic/`. Keep snapshots out of the repository and
-public CI logs. Missing permissions or data show as unavailable. A missing
-source does not prevent collection from the others.
-
-[GitHub traffic](https://docs.github.com/en/rest/metrics/traffic) covers a
-rolling 14 days. Capture at least weekly to retain the daily series. Use the
-latest observation for each UTC day. Adding snapshots would double count
-overlapping periods. [PyPI Stats](https://pypistats.org/api/) refreshes daily,
-so the tool checks once per UTC day per directory. Downloads can include CI
-and repeated installs.
-
-The same command checks six fixed GitHub repository searches in one GraphQL
-request. Each uses default relevance and `is:public`. It saves only the
-query, total matches and Pitstop's position in the first 20. A null position
-means Pitstop was absent from that page. A null search means the request
-failed. Compare the same queries over time. The results measure GitHub
-visibility only. They can fluctuate even if nothing changed.
-
-For citations in AI answers, record the exact question, service, date and
-source URL when you observe one. A crawler request or successful IndexNow
-response alone cannot demonstrate a citation.
-
-See [public listings](docs/distribution.csv), the
-[transfer checklist](docs/releasing.md#moving-the-repository) and
-[site deployment](assets/README.md).
+See the [transfer checklist](docs/releasing.md#moving-the-repository) and
+[site deployment guide](assets/README.md).
