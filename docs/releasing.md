@@ -132,3 +132,26 @@ details and submission receipts outside the repository.
    For Claude Mods, check the pinned revision and regenerate the marketplace
    using the catalog's sync and build scripts. Verify public destinations
    without signing in, then update the register and take a new snapshot.
+
+## Check discovery after a release
+
+From a trusted checkout with GitHub CLI signed in, run `python3 -m tools.dashboard`.
+It writes a private snapshot and an offline report in
+`~/.local/state/pitstop/traffic/dashboard.html`. Use `--directory` to change the
+output location. Keep these files outside the repository. The dashboard is a
+maintainer tool and never runs when someone installs or uses Pitstop.
+
+- Compare the current search positions with the last sample on an earlier UTC
+  date. A missing response appears as unavailable. GitHub returns the first
+  20 public repositories by relevance. Other search engines rank independently.
+- Check daily visits, clones and referring sites. The headline totals use
+  overlapping windows. Downloads of the latest release assets include repeat
+  requests. PyPI counts can include CI and mirrors. These numbers cannot tell
+  you how many people use Pitstop.
+- Review catalog PR states. For a merged submission, verify its public listing
+  before replacing the PR in the register. Other destinations use the most
+  recent manual check. Keep private submission receipts out of source control.
+
+To collect history, run the command daily from a trusted copy of the two
+tools and `docs/distribution.csv` with their directory layout intact.
+Refreshing the report only reads from GitHub and PyPI Stats.

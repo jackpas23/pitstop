@@ -14,6 +14,8 @@ Focus reads a local JSON checkpoint from ~/.local/state/pitstop/focus/ID/task.js
 
 ## Setup and examples
 
+- [Claude Code demo and timed transcript](https://jackpas23.github.io/pitstop/claude-code-demo.html): A corrected invoice, a six-task queue, a 1 MB context experiment and a plugin handoff.
+- [Release feed](https://github.com/jackpas23/pitstop/releases.atom): GitHub Atom feed for the CLI and plugin.
 - [Long-running tasks across Claude Code context windows](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html) shows a correction carried into a new session and the limits of four measured refreshes.
 - [Long tasks and recovery](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/focus.md) covers the Focus CLI, checkpoint contents, token thresholds, failure modes and resuming after an interruption.
 

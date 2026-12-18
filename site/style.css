@@ -139,3 +139,11 @@ pre code { font-size: 14px; font-weight: 400 }
 .inputs span { font-size: 14px; font-weight: 400 }
 #difference { padding-top: 12px; border-top: 1px solid var(--line) }
 pre.note { white-space: pre-wrap; overflow-wrap: anywhere }
+
+.watch { max-width: 940px; padding-block: 38px 50px }
+.watch h1 { font-size: clamp(36px, 5.5vw, 68px); margin-bottom: 24px; text-wrap: balance }
+.watch video { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--ink) }
+.underfilm { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font: 14px/1.5 var(--mono); margin: 12px 0 28px }
+.watch .intro, .watch section { max-width: 70ch }
+.watch section { padding-top: 42px }
+.watch dd { margin-bottom: 22px; overflow-wrap: anywhere }

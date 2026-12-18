@@ -43,6 +43,7 @@ jobs:
           mkdir _site
           cp site/index.html site/claude-code-compact.html site/llms.txt site/style.css site/flag.svg \
             site/claude-code-long-tasks.html site/story.css site/story.js site/car.svg \
+            site/claude-code-demo.html site/pitstop-claude-code.mp4 \
             site/demo.js site/sitemap.xml site/indexnow.txt assets/social-preview.png _site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
       - id: deploy
@@ -72,7 +73,7 @@ jobs:
         run: |
           # This public verification file covers only the project URL prefix.
           base=https://jackpas23.github.io/pitstop/
-          for url in "$base" "${base}claude-code-compact.html" "${base}claude-code-long-tasks.html"; do
+          for url in "$base" "${base}claude-code-compact.html" "${base}claude-code-long-tasks.html" "${base}claude-code-demo.html"; do
             code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -G https://api.indexnow.org/indexnow \
               --data-urlencode "url=$url" --data-urlencode "key=$(cat site/indexnow.txt)" \
               --data-urlencode "keyLocation=${base}indexnow.txt") || code=unavailable

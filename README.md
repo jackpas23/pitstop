@@ -12,7 +12,7 @@ For everyday chats, the **Claude Code plugin** offers a [`/compact` alternative]
 
 [<img src="assets/demo.gif" width="1080" alt="Pitstop for Claude Code keeps a corrected shipment total across a context switch, then queues quotes, meeting notes, receipts, translation, email and code review.">](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html)
 
-[Walk through the demo at your pace](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html) · [Try six jobs in your browser](https://jackpas23.github.io/pitstop/) · [Install the plugin](docs/install.md#install-the-claude-code-plugin) · [See the measurements](docs/benchmark.md)
+[Watch in 24 seconds](https://jackpas23.github.io/pitstop/claude-code-demo.html) · [Step through the demo](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html) · [Try six jobs in your browser](https://jackpas23.github.io/pitstop/) · [Install the plugin](docs/install.md#install-the-claude-code-plugin) · [See the measurements](docs/benchmark.md)
 
 ## Quickstart
 
