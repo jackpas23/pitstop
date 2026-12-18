@@ -41,7 +41,7 @@ def session(tmp_path, monkeypatch, capsys):
     return emit, project, private
 
 
-@pytest.mark.parametrize("launcher", [None, "ccode"])
+@pytest.mark.parametrize("launcher", [None, "custom-launcher"])
 def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatch, launcher):
     monkeypatch.setenv("TMUX", "tmux,1,0")
     monkeypatch.setattr(shutil, "which", lambda name: "/bin/" + name)
@@ -52,7 +52,7 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
     def launch(command, cwd, check):
         assert command[0] == "/bin/" + (launcher or "claude") and cwd == root
         assert os.environ.get("PITSTOP_CHAT_SESSION") == "1"
-        # Wrappers such as ccode own --settings and reject an override.
+        # A launcher can own --settings and reject an override.
         assert "--settings" not in command
         plugin = Path(command[command.index("--plugin-dir") + 1])
         assert plugin.name == "pitstop"
@@ -239,18 +239,26 @@ def test_manual_compact_uses_the_last_complete_exchange_once(session, no_detache
     assert state.read(private)["handoff"] == ""
 
 
-def test_manual_compact_stops_at_a_fresh_prompt_without_an_extra_model_turn(session, no_detached_waiters):
+def test_manual_compact_submits_one_continuation_after_a_verified_clear(session, no_detached_waiters, monkeypatch):
     _, project, private = session
     chat._save(private, {"session_id": "old", "user": "Remember ORCHID-931", "assistant": "READY"})
     payload = {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "manual"}
     assert chat.handle(private, payload)["decision"] == "block"
     with state.transaction(private) as run:
         run["phase"] = machine.CLEAR_SENT
+    sent = []
+    monkeypatch.setattr(machine, "readiness", lambda owner: (True, ""))
+    monkeypatch.setattr(machine, "send", lambda owner, text: sent.append(text))
     reply = chat.handle(
         private, {"cwd": str(project), "session_id": "new", "hook_event_name": "SessionStart", "source": "clear"}
     )
     assert "ORCHID-931" in reply["hookSpecificOutput"]["additionalContext"]
-    assert state.read(private)["phase"] == machine.COMPLETE
+    assert "unfinished" in reply["hookSpecificOutput"]["additionalContext"]
+    assert state.read(private)["phase"] == machine.RUNNING
+    assert (
+        chat.handle(private, dict(payload, hook_event_name="SessionStart", session_id="new", source="clear")) is None
+    )
+    assert sent == [machine.HANDOFF_PROMPT] and "ORCHID-931" not in sent[0]
     assert len(no_detached_waiters) == 1
 
 
@@ -396,6 +404,95 @@ def test_usage_skips_non_object_transcript_records(tmp_path):
         + "\n[]\n"
     )
     assert chat._usage(str(transcript), "old") == 60
+
+
+def test_opted_in_auto_does_not_discard_earlier_turns(session, monkeypatch, no_detached_waiters):
+    _, project, private = session
+    base = {"cwd": str(project), "session_id": "old"}
+    monkeypatch.setattr(chat, "_usage", lambda *_: 10)
+    for request, reply in [("The destination is Cedar.", "Ready."), ("Use blue labels.", "Done.")]:
+        assert chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt=request), 100) is None
+        assert chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message=reply), 100) is None
+    monkeypatch.setattr(chat, "_usage", lambda *_: 405292)
+    for request in ("What destination did I give you?", "Continue with the same work."):
+        assert chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt=request), 100) is None
+        assert chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Cedar."), 100) is None
+    assert not state.exists(private) and not no_detached_waiters
+    # A deliberate manual switch must preserve both earlier instructions.
+    assert chat.handle(private, dict(base, hook_event_name="PreCompact", trigger="manual"))["decision"] == "block"
+    note = state.read(private)["handoff"]
+    assert "blue labels" in note and "destination is Cedar" in note
+
+
+@pytest.mark.parametrize("source", ["resume", "compact", "fork"])
+def test_resuming_an_existing_conversation_protects_its_history(session, source, monkeypatch, no_detached_waiters):
+    _, project, private = session
+    base = {"cwd": str(project), "session_id": "old"}
+    monkeypatch.setattr(chat, "_usage", lambda *_: 405292)
+    chat.handle(private, dict(base, hook_event_name="SessionStart", source=source), 100)
+    chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt="Continuing here."), 100)
+    chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Ready."), 100)
+    followup = dict(base, hook_event_name="UserPromptSubmit", prompt="Continue.")
+    assert chat.handle(private, followup, 100) is None
+    assert not state.exists(private) and not no_detached_waiters
+    chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Ready."), 100)
+    assert chat.handle(private, dict(base, hook_event_name="PreCompact", trigger="manual")) is None
+
+
+@pytest.mark.parametrize("large", ["x" * 3500, "🌱" * 2100])
+def test_compact_never_silently_drops_turns_when_the_budget_runs_out(session, large, no_detached_waiters):
+    _, project, private = session
+    base = {"cwd": str(project), "session_id": "old"}
+    for request in [large, large, "Small request.", "Another small request."]:
+        chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt=request))
+        chat.handle(
+            private, dict(base, hook_event_name="Stop", last_assistant_message=large if request == large else "OK")
+        )
+        assert (private / "checkpoint.json").stat().st_size <= chat.MAX_NOTE
+    assert chat.handle(private, dict(base, hook_event_name="PreCompact", trigger="manual")) is None
+    assert not state.exists(private) and not no_detached_waiters
+
+
+def test_manual_resume_gives_the_user_a_recovery_id_and_preserves_focus(session):
+    _, project, private = session
+    original = "12345678-1234-4567-abcd-0123456789ab"
+    base = {"cwd": str(project), "session_id": original}
+    chat._save(private, dict(session_id=original, user="Review the notes", assistant="Checked the first file."))
+    compact = dict(base, hook_event_name="PreCompact", trigger="manual", custom_instructions="Keep the room name.")
+    assert chat.handle(private, compact)["decision"] == "block"
+    with state.transaction(private) as run:
+        run["phase"] = machine.CLEAR_SENT
+    start = dict(base, hook_event_name="SessionStart", source="clear", session_id="next")
+    result = chat.handle(private, start)
+    assert f"claude --resume {original}" in result["systemMessage"]
+    context = result["hookSpecificOutput"]["additionalContext"]
+    assert "Keep the room name." in context and "Checked the first file." in context
+    assert "do not repeat" in context.lower() and original not in context
+    assert chat.handle(private, start) is None
+
+
+def test_after_a_pending_user_message_native_compaction_keeps_the_missing_turn(session):
+    _, project, private = session
+    base = {"cwd": str(project), "session_id": "old"}
+    for prompt in ["Start the first part.", "One more point before you answer."]:
+        chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt=prompt))
+    chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Recorded both."))
+    assert chat.handle(private, dict(base, hook_event_name="PreCompact", trigger="manual")) is None
+    assert not state.exists(private)
+
+
+@pytest.mark.parametrize("prompt, attachments", [("x" * 4001, []), ("Review it", [{"type": "image"}])])
+def test_unsupported_turn_cannot_pair_an_old_prompt_with_a_new_answer(
+    session, prompt, attachments, no_detached_waiters
+):
+    _, project, private = session
+    base = {"cwd": str(project), "session_id": "old"}
+    chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt="First job."))
+    chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Ready."))
+    chat.handle(private, dict(base, hook_event_name="UserPromptSubmit", prompt=prompt, attachments=attachments))
+    chat.handle(private, dict(base, hook_event_name="Stop", last_assistant_message="Second answer."))
+    assert chat.handle(private, dict(base, hook_event_name="PreCompact", trigger="manual")) is None
+    assert not state.exists(private) and not no_detached_waiters
 
 
 @pytest.mark.parametrize("source", ["/compact", "text"])

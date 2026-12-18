@@ -1,8 +1,8 @@
 {
   "name": "pitstop",
-  "displayName": "Pitstop",
-  "version": "0.1.0",
-  "description": "Fresh Claude Code context without a summary request: direct /compact handoffs, automatic turn-boundary switches, and explicit /pitstop instructions.",
+  "displayName": "Pitstop for Claude Code",
+  "version": "0.1.1",
+  "description": "Skip the summary request with manual /compact handoffs or an explicit /pitstop:pitstop instruction. Automatic switches are opt-in.",
   "author": {
     "name": "jackpas23",
     "url": "https://github.com/jackpas23"
@@ -19,8 +19,8 @@
     "auto_at": {
       "type": "number",
       "title": "Automatic handoff threshold",
-      "description": "Recent Claude Code tokens before a turn-boundary handoff. Set to 0 for manual handoffs only.",
-      "default": 160000,
+      "description": "Off at 0. A positive token threshold can clear before the next request after a single exchange, even on the same task. Only the last request and reply carry over.",
+      "default": 0,
       "min": 0,
       "max": 2000000
     }

@@ -1,10 +1,16 @@
 """The Claude marketplace bundle can run without a PyPI install."""
 
+import io
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
+
+from pitstop import chat, machine, state, terminal
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = {"UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact"}
@@ -17,7 +23,7 @@ def test_marketplace_points_at_self_contained_plugin():
     assert marketplace["plugins"][0]["name"] == manifest["name"]
     assert marketplace["plugins"][0]["source"] == "./"
     assert manifest["skills"] == ["./src/pitstop/skills/"]
-    assert manifest["userConfig"]["auto_at"]["default"] == 160000
+    assert manifest["userConfig"]["auto_at"]["default"] == 0
     assert manifest["userConfig"]["auto_at"]["min"] == 0
     assert (ROOT / "src/pitstop/skills/pitstop/SKILL.md").is_file()
 
@@ -51,3 +57,43 @@ def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
+
+
+@pytest.mark.parametrize("option", [None, "", "invalid", "0", "-1", "160000"])
+def test_plugin_requires_opt_in_before_clearing_an_ordinary_followup(
+    option, tmp_path, monkeypatch, capsys, no_detached_waiters
+):
+    owner = terminal.Owner("/tmp/fake", "%1", 1, "a", 2, "b")
+    monkeypatch.setattr(machine, "discover_owner", lambda: owner)
+    monkeypatch.setattr(machine, "is_live", lambda owner: True)
+    monkeypatch.setenv("PITSTOP_STATE_HOME", str(tmp_path))
+    monkeypatch.delenv("PITSTOP_CHAT_SESSION", raising=False)
+    monkeypatch.delenv("CLAUDE_PLUGIN_OPTION_AUTO_AT", raising=False)
+    if option is not None:
+        monkeypatch.setenv("CLAUDE_PLUGIN_OPTION_AUTO_AT", option)
+    monkeypatch.setenv("PYTHONPATH", "")
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    transcript = tmp_path / "example.jsonl"
+    usage = {"input_tokens": 292, "cache_creation_input_tokens": 5000, "cache_read_input_tokens": 400000}
+    transcript.write_text(json.dumps({"type": "assistant", "sessionId": "example", "message": {"usage": usage}}))
+
+    def hook(event, **kwargs):
+        payload = dict(session_id="example", cwd=str(tmp_path), hook_event_name=event, **kwargs)
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+        with pytest.raises(SystemExit) as exit_info:
+            runpy.run_path(str(ROOT / "scripts/plugin_hook.py"), run_name="__main__")
+        assert exit_info.value.code == 0
+        return capsys.readouterr().out
+
+    assert not hook("UserPromptSubmit", prompt="Remember the meeting room Cedar.")
+    assert not hook("Stop", last_assistant_message="Ready.")
+    followup = "Which room did we pick?"
+    result = hook("UserPromptSubmit", prompt=followup, transcript_path=str(transcript))
+    private = chat.direct_path(owner)
+    if option == "160000":
+        assert json.loads(result)["continue"] is False
+        assert state.read(private)["next_user"] == followup
+        assert len(no_detached_waiters) == 1
+    else:
+        assert not result and not state.exists(private) and not no_detached_waiters
+        assert chat._checkpoint(private, "example")["user"] == followup

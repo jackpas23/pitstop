@@ -2,7 +2,7 @@
 
 > Pitstop (jackpas23/pitstop) is an MIT-licensed Claude Code plugin for context handoffs and a separate Python task queue for independent work. The PyPI distribution is pitstop-queue. The shell command is pitstop.
 
-The plugin can replace a manual /compact after a complete text exchange in a verified tmux pane. It carries the last request and reply within size limits, skips the summary request and waits at the new prompt. The automatic check runs between turns at 160,000 recent tokens by default. Claude Code can still auto-compact mid-turn. Use native compaction when you need a summary of decisions across many turns.
+The plugin can replace a manual /compact in a verified tmux pane. It carries completed text exchanges in a 10,000-byte checkpoint, skips the summary and asks Claude to continue unfinished work in a new model turn. Tool results and shell state are excluded. Incomplete or oversized history uses native compaction. Automatic switches are off by default and require a single complete exchange when enabled. Claude Code can still auto-compact mid-turn.
 
 For Linux or macOS with Python 3.10+, tmux and Claude Code 2.1.292+, install the plugin with `claude plugin install pitstop --marketplace jackpas23/pitstop`. The plugin bundles the hooks. Use the CLI integration or the plugin for handoffs, never both together.
 

@@ -8,7 +8,7 @@ and reading it takes time. Here is how to measure both sides.
 
 We timed two pairs of independent tasks on December 17, 2026 using
 Pitstop 0.1.10 and a hosted model in Claude Code 2.1.352. Each trial
-started in a fresh `pitstop chat --launcher ccode` session on Linux.
+started in a fresh `pitstop chat` session with a local Claude Code launcher on Linux.
 Claude read the same 120-order CSV and reported the last order and amount.
 We then switched to a question that needed none of the order history.
 
@@ -29,11 +29,29 @@ skip. If you need earlier decisions, the summary does useful work that
 Pitstop leaves to you. Model latency, history, caching and hooks vary.
 We didn't measure token or billing differences in these trials.
 
+## Continuation and context checks
+
+We tested the 0.2.2 CLI and 0.1.1 plugin candidate with Claude Code
+2.1.352 in isolated tmux sessions on December 18, 2026. A local launcher
+started the normal Claude binary. These are functional checks.
+
+| Test | Observed result |
+| --- | --- |
+| Manual `/compact` | The first turn set a fictional room and color. The second changed the color and paused. After `/compact`, Claude replied `RAVEN-832, plum` in a new session without a third question. The UI showed the old session ID for recovery. |
+| Explicit plugin skill | `/pitstop:pitstop` started a new session and returned the requested `SUNSET-918`. |
+| Opt-in threshold | With a one-token test threshold, a follow-up after one completed exchange moved to a fresh session and returned `BIRCH-341, coral`. The next turn stayed in that session and reversed the pair correctly. |
+| Resumed conversation | With the same low threshold, the resumed session kept three details across further turns and returned `LARK-582, violet, Maple`. |
+| Independent queue | A calculation and translation recorded `42` and `pomme` with one intervening clear and zero open jobs. |
+
+These examples use fictional text. Tool output, shell state and older
+history outside the checkpoint are separate concerns. The continuation
+uses a model turn. Compare the historical results below by version.
+
 ## Direct integration live check
 
 On December 18, 2026, we installed the project integration from the 0.2.0
 source in a temporary folder and ran Claude Code 2.1.352 through an
-authenticated `ccode` wrapper. The wrapper launches the normal Claude Code
+authenticated local launcher. It starts the normal Claude Code
 binary. A fictional `brief.txt` contained a room name and access code. We
 tested three switches in one tmux pane:
 
@@ -82,8 +100,12 @@ Use the same launcher and model settings for both paths.
 
 ## Claude Code plugin live check
 
+This test describes the original 0.1.0 behavior. The
+[current checks](#continuation-and-context-checks) cover opt-in automatic
+switches and continuation after manual compaction.
+
 On December 18, 2026, we installed the 0.1.0 plugin from a local Claude Code
-marketplace and ran Claude Code 2.1.352 through `ccode` in a new empty folder.
+marketplace and ran Claude Code 2.1.352 through a local launcher in a new empty folder.
 `claude plugin details pitstop` showed the skill and all five hooks. The hook
 used the Python source bundled with the plugin, without a PyPI install.
 
@@ -153,7 +175,7 @@ Claude fetches the new brief. A slow final response or a busy pane can
 increase the time. Pitstop uses completed pairs of events from the last
 200 history entries and discards incomplete or manually reset intervals.
 
-Running `pitstop run --launcher ccode` with the hosted model and
+Running `pitstop run` through a local launcher with the hosted model and
 [six sample tasks](../examples/everyday/) produced six saved answers in
 six distinct sessions. The median of five automatic handoffs was **3.80
 seconds**. All six source files stayed byte-for-byte identical.

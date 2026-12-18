@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pitstop for Claude Code – /compact alternative and task queue</title>
-  <meta name="description" content="Skip the summary wait with a Claude Code plugin that hands off the last exchange. Queue independent tasks with a fresh context per job. Try six examples.">
+  <meta name="description" content="Continue from a small text checkpoint without waiting for a summary. Try the Claude Code plugin or queue independent tasks with a fresh context per job.">
   <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://jackpas23.github.io/pitstop/">
   <link rel="alternate" type="text/plain" title="Pitstop documentation index" href="llms.txt">
@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#faf9f2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pitstop for Claude Code – /compact alternative and task queue">
-  <meta property="og:description" content="Keep the last exchange without waiting for a summary. Or run six separate jobs with a clean context for each. Try the interactive demo.">
+  <meta property="og:description" content="Continue unfinished work from a text checkpoint or run six separate jobs with a clean context for each. Try the interactive demo.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -31,7 +31,7 @@
       "name": "Pitstop for Claude Code",
       "alternateName": ["Pitstop", "pitstop-queue", "jackpas23/pitstop"],
       "author": {"@type": "Person", "name": "jackpas23", "url": "https://github.com/jackpas23"},
-      "description": "A Claude Code plugin for last-exchange handoffs and a Python task queue that clears context between independent jobs.",
+      "description": "A Claude Code plugin for bounded text handoffs and a Python task queue that clears context between independent jobs.",
       "image": "https://jackpas23.github.io/pitstop/social-preview.png",
       "url": "https://jackpas23.github.io/pitstop/",
       "codeRepository": "https://github.com/jackpas23/pitstop",
@@ -60,7 +60,7 @@
       <div>
         <h1><span class="label"><span class="stripe"></span> Pitstop for Claude Code</span>
           Fresh context.<br><em>Every task.</em></h1>
-        <p class="intro">Keep the last exchange without waiting for <code>/compact</code> to write a summary. Or queue up work, from checking receipts to reviewing code, with a fresh conversation for each task.</p>
+        <p class="intro">Continue from a small text checkpoint without waiting for <code>/compact</code> to write a summary. Or queue up work, from checking receipts to reviewing code, with fresh context for each task.</p>
         <div class="actions">
           <a href="#compact">Install the plugin ↓</a>
           <a href="#queue">Try the task queue ↓</a>
@@ -89,9 +89,9 @@
     <section class="guide" id="setup">
       <div class="wrap">
         <h2 id="compact">A <code>/compact</code> alternative for Claude Code</h2>
-        <p>When the last exchange is enough, the Pitstop plugin can skip the summary request.
-          It carries a limited copy of the last request and answer into a fresh session and waits for you.
-          If you need decisions from earlier in the conversation, keep native compaction.</p>
+        <p>When the recorded text fits, the Pitstop plugin skips the summary request.
+          It carries completed requests and replies into a fresh session, then asks Claude to continue unfinished work.
+          The continuation uses one model turn. Tool output and shell state stay behind.</p>
         <p>Install the plugin from <a href="https://github.com/jackpas23/pitstop">jackpas23/pitstop</a>
           with Claude Code 2.1.292 or newer. The plugin includes the hooks. No pip install is required.</p>
         <div class="install">
@@ -102,7 +102,8 @@
           Without a usable checkpoint or verified pane, Claude Code handles it normally.
           To specify the next step, use the plugin skill.</p>
         <pre class="note"><code>/pitstop:pitstop We chose Oak Print at $84. Read email.txt and draft the order.</code></pre>
-        <p>The plugin also checks for 160,000 recent tokens before the next user turn.
+        <p>Automatic switches are off by default. Set <code>auto_at</code> to a threshold such as
+          160,000 recent tokens to allow a switch after one exchange. The threshold cannot tell whether you changed tasks.
           Claude Code can still auto-compact during a long turn.
           <a href="claude-code-compact.html">See what each option keeps and compare switch times ↗</a></p>
         <p>Already using the <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#use-pitstop-in-your-usual-claude-code-command">direct CLI integration</a>?

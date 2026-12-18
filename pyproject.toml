@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.2.1"
-description = "Fresh Claude Code context without a summary request: direct /compact handoffs, optional turn-boundary auto clears, and a task queue for any kind of work."
+version = "0.2.2"
+description = "Pitstop for Claude Code continues eligible /compact handoffs without a summary request and runs independent tasks in a fresh-context queue."
 dynamic = ["readme"]
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
