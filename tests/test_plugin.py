@@ -39,6 +39,22 @@ def test_only_claude_loads_claude_hooks():
     assert list(ROOT.glob("skills/*/SKILL.md")) == [ROOT / "skills/pitstop-brief/SKILL.md"]
 
 
+def test_copilot_marketplace_installs_only_the_portable_skill():
+    manifest = json.loads((ROOT / "plugin.json").read_text())
+    marketplace = json.loads((ROOT / ".github/plugin/marketplace.json").read_text())
+    gemini = json.loads((ROOT / "gemini-extension.json").read_text())
+    assert manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+    assert manifest["name"] == gemini["name"] == "pitstop-brief"
+    assert manifest["version"] == gemini["version"]
+    assert marketplace["name"] == "pitstop-tools"
+    (entry,) = marketplace["plugins"]
+    assert entry["name"] == manifest["name"]
+    assert (ROOT / entry["source"]).resolve() == ROOT
+    assert not manifest.get("extensions")
+    assert not (ROOT / "com.github.copilot/hooks/hooks.json").exists()
+    assert not (ROOT / "mcp.json").exists()
+
+
 def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):
     manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     hooks = json.loads((ROOT / manifest["hooks"]).read_text())["hooks"]
