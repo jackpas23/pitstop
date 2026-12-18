@@ -16,12 +16,12 @@ GITHUB = "https://github.com/jackpas23/pitstop"
 
 
 class Page(HTMLParser):
-    def __init__(self):
+    def __init__(self, path="index.html"):
         super().__init__()
         self.tags = []
         self.schema = []
         self.in_schema = False
-        self.feed((SITE / "index.html").read_text(encoding="utf-8"))
+        self.feed((SITE / path).read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
@@ -55,6 +55,22 @@ def test_canonical_page_identifies_the_project(page):
     assert source["url"] == URL
 
 
+def test_product_identity_and_install_paths(page):
+    identity = "Pitstop for Claude Code"
+    (source,) = page.schema
+    assert source["name"] == identity
+    assert {"pitstop-queue", "jackpas23/pitstop"} <= set(source["alternateName"])
+    meta = {el.get("property", el.get("name")): el.get("content") for el in page.elements("meta")}
+    assert meta["og:title"] == meta["twitter:title"]
+    assert meta["og:title"].startswith(identity)
+    raw = (SITE / "index.html").read_text(encoding="utf-8")
+    assert f"<title>{meta['og:title']}</title>" in raw
+    assert "claude plugin install pitstop --marketplace jackpas23/pitstop" in raw
+    assert "/pitstop:pitstop " in raw and "pitstop-queue" in raw
+    assert "auto-compact" in raw and "160,000" in raw
+    assert (ROOT / "README.md").read_text(encoding="utf-8").startswith(f"# {identity}")
+
+
 def test_share_cards_reference_the_deployed_png(page):
     meta = {el.get("property", el.get("name")): el.get("content") for el in page.elements("meta")}
     assert "Claude Code" in meta["description"]
@@ -68,7 +84,9 @@ def test_share_cards_reference_the_deployed_png(page):
     assert struct.unpack(">II", image[16:24]) == dimensions == (1280, 640)
 
 
-def test_no_dead_navigation_or_third_party_scripts(page):
+@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html"])
+def test_no_dead_navigation_or_third_party_scripts(path):
+    page = Page(path)
     ids = [el["id"] for _, el in page.tags if "id" in el]
     assert len(ids) == len(set(ids))
     links = [el["href"] for el in page.elements("a")]
@@ -86,6 +104,39 @@ def test_no_dead_navigation_or_third_party_scripts(page):
     for script in page.elements("script"):
         if "src" in script:
             assert (SITE / script["src"]).is_file()
+
+
+def test_search_pages_and_text_index_are_staged_and_linked(page):
+    import re
+
+    guide = "claude-code-compact.html"
+    sitemap = {node.text for node in ET.parse(SITE / "sitemap.xml").findall(".//{*}loc")}
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    assert sitemap == {URL, URL + guide}
+    for file in (guide, "llms.txt"):
+        assert file in [a["href"] for a in page.elements("a")]
+        assert f"site/{file}" in workflow
+    comparison = Page(guide)
+    assert [el["href"] for el in comparison.elements("link") if el["rel"] == "canonical"] == [URL + guide]
+    assert len(comparison.elements("h1")) == 1
+    assert comparison.schema[0]["about"]["@id"] == page.schema[0]["@id"]
+    assert comparison.schema[0]["url"] == URL + guide
+    quick = (SITE / "llms.txt").read_text(encoding="utf-8")
+    assert quick.startswith("# Pitstop for Claude Code\n")
+    assert URL + guide in quick and "pitstop-queue" in quick
+    files = re.findall(r"https://raw.githubusercontent.com/jackpas23/pitstop/main/([^)]+)", quick)
+    assert {"docs/benchmark.md", "docs/install.md", "docs/alternatives.md"} <= set(files)
+    assert all((ROOT / file).is_file() for file in files)
+    assert "noindex" not in (SITE / guide).read_text(encoding="utf-8").lower()
+
+
+def test_comparison_uses_recorded_trials_and_cites_the_method():
+    guide = (SITE / "claude-code-compact.html").read_text(encoding="utf-8")
+    source = (ROOT / "docs/benchmark.md").read_text(encoding="utf-8")
+    assert GITHUB + "/blob/main/docs/benchmark.md#live-task-switches" in guide
+    for time in ("3.97 s", "29.90 s", "3.93 s", "39.16 s"):
+        assert time in source and time in guide
+    assert "0.1.10" in guide and "mid-turn" in guide and "160,000" in guide
 
 
 def test_browser_demo_matches_the_runnable_queue(page):

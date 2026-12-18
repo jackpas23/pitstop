@@ -1,17 +1,16 @@
-# Pitstop · Fresh context and task queues for Claude Code
+# Pitstop for Claude Code
 
-**Start a fresh Claude Code context without waiting for a conversation summary.**
+**Skip the wait for a summary when you only need the last exchange.**
 
-Install the Claude Code plugin or the optional direct integration once and use your usual `claude` command
-or a wrapper such as `ccode`. A completed `/compact` becomes a handoff built from
-the last exchange, and `--auto` can start a fresh session before the next user
-turn. Or start `pitstop chat` and type an explicit `/pitstop` instruction.
-The old transcript is not sent to the new session. Skipping a
-[summary request](https://code.claude.com/docs/en/costs) can save time and input tokens.
+**Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
+After a complete exchange, `/compact` hands off the last request and reply to a fresh session.
+Skipping the [summary request](https://code.claude.com/docs/en/costs) can save time and input tokens.
+Pitstop also checks context usage between turns. Claude Code can still auto-compact mid-turn.
 
-**Have a whole to-do list?** Compare quotes, summarize a meeting, check receipts,
-translate an invitation, draft a reply and review code. Pitstop saves the
-results and runs `/clear` between jobs. Each starts with its own brief.
+**Task queue** · The separate [`pitstop-queue` CLI](https://pypi.org/project/pitstop-queue/)
+can compare quotes, summarize a meeting, check receipts, translate an invitation, draft a reply
+and review code. It saves each result and runs `/clear` between jobs.
+[Try the 1 MB experiment](https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb) to see exactly what the next task receives.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -41,7 +40,10 @@ switch. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin
 For the task queue and CLI, use `uv tool install pitstop-queue` or
 `python3 -m pip install pitstop-queue` in a virtual environment.
 
-### Use your usual Claude Code command with the CLI
+### Alternative setup with the CLI
+
+Use this if you want handoffs through the CLI. Skip it if you installed the plugin.
+Only one set of hooks should handle each exchange.
 
 ```bash
 pitstop integrate claude --auto  # one-time user setup after installing the CLI

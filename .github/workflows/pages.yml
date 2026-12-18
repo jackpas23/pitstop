@@ -41,7 +41,8 @@ jobs:
       - name: Stage only the project site and preview
         run: |
           mkdir _site
-          cp site/index.html site/style.css site/flag.svg site/demo.js site/sitemap.xml site/indexnow.txt assets/social-preview.png _site/
+          cp site/index.html site/claude-code-compact.html site/llms.txt site/style.css site/flag.svg \
+            site/demo.js site/sitemap.xml site/indexnow.txt assets/social-preview.png _site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
@@ -65,15 +66,17 @@ jobs:
               sleep 6
             done
           done
-      - name: Notify IndexNow about the published page
+      - name: Notify IndexNow about the published pages
         if: github.event_name == 'push' && github.run_attempt == '1'
         run: |
           # This public verification file covers only the project URL prefix.
           base=https://jackpas23.github.io/pitstop/
-          code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -G https://api.indexnow.org/indexnow \
-            --data-urlencode "url=$base" --data-urlencode "key=$(cat site/indexnow.txt)" \
-            --data-urlencode "keyLocation=${base}indexnow.txt") || code=unavailable
-          echo "IndexNow response for $base was $code" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$code" != 200 && "$code" != 202 ]]; then
-            echo "::warning::IndexNow returned $code. The verified site is still live."
-          fi
+          for url in "$base" "${base}claude-code-compact.html"; do
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -G https://api.indexnow.org/indexnow \
+              --data-urlencode "url=$url" --data-urlencode "key=$(cat site/indexnow.txt)" \
+              --data-urlencode "keyLocation=${base}indexnow.txt") || code=unavailable
+            echo "IndexNow response for $url was $code" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$code" != 200 && "$code" != 202 ]]; then
+              echo "::warning::IndexNow returned $code. The verified site is still live."
+            fi
+          done

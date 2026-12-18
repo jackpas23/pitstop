@@ -3,21 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pitstop – Claude Code /compact replacement and task queue</title>
-  <meta name="description" content="Install the Pitstop Claude Code plugin to replace eligible /compact calls with fast fresh-context handoffs. Add turn-boundary auto clears, or queue everyday and coding tasks.">
+  <title>Pitstop for Claude Code – /compact alternative and task queue</title>
+  <meta name="description" content="Skip the summary wait with a Claude Code plugin that hands off the last exchange. Queue independent tasks with a fresh context per job. Try six examples.">
+  <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://jackpas23.github.io/pitstop/">
+  <link rel="alternate" type="text/plain" title="Pitstop documentation index" href="llms.txt">
   <link rel="icon" href="flag.svg" type="image/svg+xml">
   <meta name="theme-color" content="#faf9f2">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pitstop – Fresh context without waiting for /compact">
-  <meta property="og:description" content="Use /compact or /pitstop for a bounded handoff, enable proactive clears between turns, or run a queue of everyday and coding tasks.">
+  <meta property="og:title" content="Pitstop for Claude Code – /compact alternative and task queue">
+  <meta property="og:description" content="Keep the last exchange without waiting for a summary. Or run six separate jobs with a clean context for each. Try the interactive demo.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="Pitstop's Claude Code queue with quotes, meetings, expenses, translation, email and code review.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pitstop – Fresh context without waiting for /compact">
+  <meta name="twitter:title" content="Pitstop for Claude Code – /compact alternative and task queue">
   <meta name="twitter:description" content="One-time Claude Code setup for /compact handoffs, proactive clears and a task queue for everyday work or code.">
   <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta name="twitter:image:alt" content="Pitstop demo with six tasks, from comparing quotes to reviewing code.">
@@ -25,9 +27,12 @@
     {
       "@context": "https://schema.org",
       "@type": "SoftwareSourceCode",
-      "name": "Pitstop",
-      "alternateName": "pitstop-queue",
-      "description": "Start fresh Claude Code conversations from /compact or /pitstop, enable proactive turn-boundary clears, or queue independent everyday and coding tasks.",
+      "@id": "https://jackpas23.github.io/pitstop/#software",
+      "name": "Pitstop for Claude Code",
+      "alternateName": ["Pitstop", "pitstop-queue", "jackpas23/pitstop"],
+      "author": {"@type": "Person", "name": "jackpas23", "url": "https://github.com/jackpas23"},
+      "description": "A Claude Code plugin for last-exchange handoffs and a Python task queue that clears context between independent jobs.",
+      "image": "https://jackpas23.github.io/pitstop/social-preview.png",
       "url": "https://jackpas23.github.io/pitstop/",
       "codeRepository": "https://github.com/jackpas23/pitstop",
       "programmingLanguage": "Python",
@@ -53,14 +58,14 @@
   <main>
     <section class="hero wrap">
       <div>
-        <p class="label"><span class="stripe"></span> Fresh context and task queues for Claude Code</p>
-        <h1>Fresh context.<br><em>Every task.</em></h1>
-        <p class="intro">Compare quotes. Find a duplicate receipt. Draft a reply. Pitstop gives Claude Code one task at a time, saves progress and runs <code>/clear</code> before the next.</p>
-        <div class="install">
-          <code id="command">pip install pitstop-queue</code>
-          <button id="copy" hidden aria-live="polite">Copy</button>
+        <h1><span class="label"><span class="stripe"></span> Pitstop for Claude Code</span>
+          Fresh context.<br><em>Every task.</em></h1>
+        <p class="intro">Keep the last exchange without waiting for <code>/compact</code> to write a summary. Or queue up work, from checking receipts to reviewing code, with a fresh conversation for each task.</p>
+        <div class="actions">
+          <a href="#compact">Install the plugin ↓</a>
+          <a href="#queue">Try the task queue ↓</a>
         </div>
-        <p class="requirements">Python 3.10+ &nbsp; / &nbsp; Linux &amp; macOS &nbsp; / &nbsp; MIT</p>
+        <p class="requirements">Python 3.10+ · tmux · Linux &amp; macOS · MIT</p>
       </div>
       <div class="demo" aria-label="Interactive example with illustrative answers" role="group">
         <div class="toolbar label"><span>Queue demo</span><span id="count" aria-live="polite">0 done · 0 clears</span></div>
@@ -83,18 +88,34 @@
     </section>
     <section class="guide" id="setup">
       <div class="wrap">
-        <h2 id="compact">Make <code>/compact</code> a quick handoff</h2>
-        <p>After a complete exchange, Pitstop can carry the last request and answer into a fresh Claude Code session without asking a model to summarize the old chat. It returns to an idle prompt without another model turn. The full transcript stays behind.</p>
-        <p>For handoffs, install the <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#install-the-claude-code-plugin">Claude Code plugin</a> with one command. It bundles the hook and needs no separate PyPI install:</p>
-        <pre><code>claude plugin install pitstop --marketplace jackpas23/pitstop</code></pre>
-        <p>For the CLI and task queue, install with <code>uv tool install pitstop-queue</code> or the pip command above in an active virtual environment. Then run this once:</p>
-        <pre><code>pitstop integrate claude --auto</code></pre>
-        <p>Launch your usual <code>claude</code> command or wrapper inside tmux. Type <code>/compact</code> for a bounded handoff, or give an exact next step with <code>/pitstop</code>:</p>
-        <pre class="note"><code>/pitstop We chose Oak Print at $84. Read email.txt and draft the order.</code></pre>
-        <p><code>--auto</code> can clear before the next user turn when recent usage crosses its threshold. Claude Code still controls in-flight auto-compaction. You can also run <code>pitstop chat</code> for a single session with no persistent settings.</p>
-        <p><a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#use-pitstop-in-your-usual-claude-code-command">Set up the direct integration ↗</a></p>
-        <h2>Run the six tasks above</h2>
-        <p>For a whole list of jobs, try the sample in any folder. You don’t need Git.</p>
+        <h2 id="compact">A <code>/compact</code> alternative for Claude Code</h2>
+        <p>When the last exchange is enough, the Pitstop plugin can skip the summary request.
+          It carries a limited copy of the last request and answer into a fresh session and waits for you.
+          If you need decisions from earlier in the conversation, keep native compaction.</p>
+        <p>Install the plugin from <a href="https://github.com/jackpas23/pitstop">jackpas23/pitstop</a>
+          with Claude Code 2.1.292 or newer. The plugin includes the hooks. No pip install is required.</p>
+        <div class="install">
+          <code>claude plugin install pitstop --marketplace jackpas23/pitstop</code>
+          <button hidden aria-live="polite">Copy</button>
+        </div>
+        <p>Start <code>claude</code> inside tmux. Use <code>/compact</code> after a complete text exchange.
+          Without a usable checkpoint or verified pane, Claude Code handles it normally.
+          To specify the next step, use the plugin skill.</p>
+        <pre class="note"><code>/pitstop:pitstop We chose Oak Print at $84. Read email.txt and draft the order.</code></pre>
+        <p>The plugin also checks for 160,000 recent tokens before the next user turn.
+          Claude Code can still auto-compact during a long turn.
+          <a href="claude-code-compact.html">See what each option keeps and compare switch times ↗</a></p>
+        <p>Already using the <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#use-pitstop-in-your-usual-claude-code-command">direct CLI integration</a>?
+          Use only one set of handoff hooks. <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#install-the-claude-code-plugin">Plugin settings and removal ↗</a></p>
+        <h2 id="queue">Try the Claude Code task queue</h2>
+        <p>The separate <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a> package provides the
+          <code>pitstop</code> command. Install it with uv, or use <code>python3 -m pip install pitstop-queue</code>
+          in a virtual environment. You can try the sample without the plugin.</p>
+        <div class="install">
+          <code>uv tool install pitstop-queue</code>
+          <button hidden aria-live="polite">Copy</button>
+        </div>
+        <p>Preview the six tasks from the demo in any empty folder.</p>
         <pre><code>pitstop demo
 cd pitstop-demo
 pitstop list</code></pre>
@@ -103,7 +124,7 @@ pitstop list</code></pre>
           Pitstop opens Claude in tmux. Review any permission requests as usual.</p>
         <p><a href="https://github.com/jackpas23/pitstop/tree/main/examples/everyday">Inspect the sample files ↗</a>
           &nbsp; · &nbsp; <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md">Full setup guide ↗</a></p>
-        <h2>Bring your own to-do list</h2>
+        <h2 id="checklist">Bring your own to-do list</h2>
         <p>In a different folder, write one request per line in <code>todo.txt</code>.
           A Markdown checklist works too. Pitstop picks up the unchecked boxes and skips completed items.</p>
         <pre><code>pitstop setup todo.txt --dry-run
@@ -116,12 +137,15 @@ pitstop run</code></pre>
   --briefing "Keep the originals intact."</code></pre>
         <p>Prefer a script? Pipe a list to <code>pitstop setup -</code> or load tasks from JSON or JSONL.
           <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#customize-a-queue">See custom workflows ↗</a></p>
-        <h2>How can this save time and tokens?</h2>
+        <h2 id="tokens">How can this save time and tokens?</h2>
         <p>When Claude finishes a quote comparison, why make it read those prices again to draft an email?
           <a href="https://code.claude.com/docs/en/costs">Claude Code’s <code>/compact</code> reads the conversation to write a summary</a>.
           Pitstop runs <code>/clear</code> between jobs. You skip the wait for that summary and avoid carrying it into the next job.</p>
         <p>Pitstop sends a short command. The next brief contains the task, its data and your standing instructions.
           Your earlier answers stay in <code>.pitstop/run.json</code>. Review all six notes with <code>pitstop list</code>.</p>
+        <p>We added <strong>1,000,000 bytes</strong> of notes to five finished tasks.
+          The sixth brief stayed at <strong>464 bytes</strong> with identical text.
+          <a href="https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb">Inspect the experiment and run it yourself ↗</a></p>
         <div class="handoffs" id="savings" hidden>
           <label for="tasks">Tasks in your queue</label>
           <input id="tasks" type="range" min="1" max="100" value="6">
@@ -166,6 +190,7 @@ pitstop run</code></pre>
   </main>
   <footer class="wrap">
     <span>Pitstop &nbsp; / &nbsp; MIT</span>
+    <a href="llms.txt">Docs index</a>
     <a href="https://github.com/jackpas23/pitstop/discussions">Ask a question ↗</a>
   </footer>
 </body>

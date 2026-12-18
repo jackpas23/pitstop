@@ -1,4 +1,4 @@
-"""Save private, aggregate GitHub traffic and PyPI download snapshots locally."""
+"""Save private GitHub traffic, search positions and PyPI download snapshots locally."""
 
 from __future__ import annotations
 
@@ -12,19 +12,47 @@ from urllib.request import Request, urlopen
 
 REPO = "jackpas23/pitstop"
 STATS = "https://pypistats.org/api/packages/pitstop-queue/recent"
+DEPTH = 20
+SEARCHES = (
+    "pitstop claude-code",
+    "pitstop topic:claude-code-plugin",
+    "claude code compact alternative in:name,description",
+    "claude code auto-compact in:name,description,topics",
+    "claude code task queue in:name,description",
+    "claude-code topic:context-compaction",
+)
 SOURCES = {
     "repo": "",
     "views": "traffic/views",
     "clones": "traffic/clones",
     "referrers": "traffic/popular/referrers",
     "paths": "traffic/popular/paths",
+    "search": "graphql",
 }
 
 
 def github(path: str):
-    endpoint = f"repos/{REPO}/{path}".rstrip("/")
-    result = subprocess.run(["gh", "api", endpoint], capture_output=True, check=True, timeout=20)
+    if path == "graphql":
+        fields = " ".join(
+            f'q{i}: search(type: REPOSITORY, first: {DEPTH}, query: "{term} is:public") '
+            "{ repositoryCount nodes { ... on Repository { nameWithOwner } } }"
+            for i, term in enumerate(SEARCHES)
+        )
+        args = [path, "-f", f"query=query {{ {fields} }}"]
+    else:
+        args = [f"repos/{REPO}/{path}".rstrip("/")]
+    result = subprocess.run(["gh", "api", *args], capture_output=True, check=True, timeout=20)
     return json.loads(result.stdout)
+
+
+def positions(data: dict) -> dict:
+    result = {}
+    for i, term in enumerate(SEARCHES):
+        page = data[f"q{i}"]
+        names = [row["nameWithOwner"] for row in page["nodes"]]
+        position = next((n for n, name in enumerate(names, 1) if name.lower() == REPO.lower()), None)
+        result[term] = {"position": position, "matches": page["repositoryCount"]}
+    return result
 
 
 def downloads() -> dict:
@@ -47,13 +75,15 @@ def snapshot(directory: Path, now: datetime) -> dict:
                 }
             elif name in ("views", "clones"):
                 data = {key: data[key] for key in ("count", "uniques", name)}
+            elif name == "search":
+                data = positions(data["data"])
             else:
                 if not isinstance(data, list):
                     raise TypeError("expected a list of traffic sources")
                 field = "referrer" if name == "referrers" else "path"
                 data = [{key: row[key] for key in (field, "count", "uniques")} for row in data]
             result[name] = data
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError) as error:
             print(f"{name} unavailable ({type(error).__name__})", file=sys.stderr)
             result[name] = None
 
@@ -96,6 +126,19 @@ def report(data: dict) -> str:
     package = data["downloads"]
     counts = "   ".join(f"{period} {value}" for period, value in package.items()) if package else "unavailable"
     lines.append(f"PyPI downloads · {counts}")
+    if search := data.get("search"):
+        lines.append("GitHub public repository search · default relevance")
+        for term, row in search.items():
+            count = row["matches"]
+            if row["position"]:
+                label = f"#{row['position']} of {count}"
+            elif count > DEPTH:
+                label = f"outside top {DEPTH} of {count}"
+            else:
+                label = f"absent from {count} matches" if count else "no matches"
+            lines.append(f"  {term} · {label}")
+    else:
+        lines.append("GitHub search unavailable")
     return "\n".join(lines)
 
 

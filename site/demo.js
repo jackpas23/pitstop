@@ -50,19 +50,21 @@ advance.addEventListener("click", () => {
   showTask();
 });
 showTask();
-const copy = document.getElementById("copy");
-const command = document.getElementById("command");
-copy.hidden = false;
-copy.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(command.textContent);
-    copy.textContent = "Copied";
-  } catch {
-    window.getSelection().selectAllChildren(command);
-    copy.textContent = "Selected";
-  }
-  setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-});
+for (const install of document.querySelectorAll(".install")) {
+  const copy = install.querySelector("button");
+  const command = install.querySelector("code");
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      copy.textContent = "Copied";
+    } catch {
+      window.getSelection().selectAllChildren(command);
+      copy.textContent = "Selected";
+    }
+    setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+  });
+}
 
 const tasks = document.getElementById("tasks");
 const previous = document.getElementById("previous");
