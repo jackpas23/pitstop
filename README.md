@@ -5,7 +5,8 @@
 **Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
 When the completed text exchanges fit, `/compact` carries them into a fresh session
 and asks Claude to continue unfinished work. Skipping the [summary request](https://code.claude.com/docs/en/costs)
-can save time and input tokens. Automatic context switches are **off by default**.
+can save time and input tokens. For longer chats Claude writes its usual summary,
+then Pitstop asks it to continue in place. Automatic context switches are **off by default**.
 
 **Task queue** · The separate [`pitstop-queue` CLI](https://pypi.org/project/pitstop-queue/)
 can compare quotes, summarize a meeting, check receipts, translate an invitation, draft a reply
@@ -259,7 +260,10 @@ and use `/compact` after a complete exchange. Pitstop can skip the summary
 when the recorded text fits. [Compare what carries over](https://jackpas23.github.io/pitstop/claude-code-compact.html).
 For an exact next step, use `/pitstop We picked Oak Print. Read quotes.csv and
 draft a purchase request.` If the earlier backstory matters, put it in a file
-or use native compaction when Pitstop has no safe checkpoint.
+or use native compaction when Pitstop has no safe checkpoint. After a successful
+manual summary, Pitstop submits one continuation in the same verified pane.
+Submitting your own request first cancels the pending continuation. Background
+auto-compaction never triggers this extra turn.
 
 ### How do I stop Claude Code from auto-compacting?
 

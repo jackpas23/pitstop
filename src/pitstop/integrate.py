@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import state
 
-EVENTS = ("UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact")
+EVENTS = ("UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact", "PostCompact")
 SKILL = Path(__file__).with_name("skills") / "pitstop" / "SKILL.md"
 MARKER = "\n<!-- pitstop-managed:"
 
@@ -126,7 +126,7 @@ def configure(root: Path, scope: str, *, auto_at: int | None = None, remove: boo
         groups = _strip(hooks.get(event, []))
         if not remove:
             entry = {"hooks": [{"type": "command", "command": hook_command}]}
-            if event == "PreCompact":
+            if event in ("PreCompact", "PostCompact"):
                 entry["matcher"] = "manual"
             groups.append(entry)
         if groups:

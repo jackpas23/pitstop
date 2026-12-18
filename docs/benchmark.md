@@ -39,6 +39,7 @@ started the normal Claude binary. These are functional checks.
 | --- | --- |
 | Manual `/compact` | The first turn set a fictional room and color. The second changed the color and paused. After `/compact`, Claude replied `RAVEN-832, plum` in a new session without a third question. The UI showed the old session ID for recovery. |
 | Explicit plugin skill | `/pitstop:pitstop` started a new session and returned the requested `SUNSET-918`. |
+| Manual native fallback | After an explicit handoff, we asked Claude to pause until compaction and then return a fictional ID. It replied `PAUSED`. We ran `/compact` and Claude wrote its own summary. One automatic continuation returned `CLEARWATER-52 RESUMED` in the same session. |
 | Opt-in threshold | With a one-token test threshold, a follow-up after one completed exchange moved to a fresh session and returned `BIRCH-341, coral`. The next turn stayed in that session and reversed the pair correctly. |
 | Resumed conversation | With the same low threshold, the resumed session kept three details across further turns and returned `LARK-582, violet, Maple`. |
 | Independent queue | A calculation and translation recorded `42` and `pomme` with one intervening clear and zero open jobs. |

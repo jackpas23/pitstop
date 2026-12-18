@@ -89,7 +89,9 @@ Change the color to plum. After this pause, print the room and updated color. Pa
         <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#continuation-and-context-checks">See our plugin checks ↗</a></p>
       <p>The hook needs a verified tmux pane and a usable checkpoint. Each saved message is limited to
         4,000 characters and the serialized checkpoint must fit in 10,000 bytes.
-        Without those conditions, native compaction remains available. For long outputs, save a file and use
+        If the chat exceeds those limits, Claude writes its usual summary. After successful manual compaction
+        Pitstop asks Claude to continue once in the same idle, verified pane. Submitting a new request first
+        cancels that continuation. For long outputs, save a file and use
         <code>/pitstop:pitstop Read PLAN.md and draft the order.</code></p>
       <h2 id="auto">Does Pitstop replace auto-compact?</h2>
       <p>Automatic switches are off by default. With an opt-in threshold such as 160,000 tokens,

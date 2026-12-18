@@ -58,8 +58,9 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
         assert plugin.name == "pitstop"
         assert (plugin / "skills" / "pitstop" / "SKILL.md").is_file()
         hooks = json.loads((plugin / "hooks" / "hooks.json").read_text())["hooks"]
-        assert set(hooks) == {"SessionStart", "SessionEnd", "UserPromptSubmit", "PreCompact", "Stop"}
+        assert set(hooks) == {"SessionStart", "SessionEnd", "UserPromptSubmit", "PreCompact", "PostCompact", "Stop"}
         assert hooks["PreCompact"][0]["matcher"] == "manual"
+        assert hooks["PostCompact"][0]["matcher"] == "manual"
         for group in hooks.values():
             args = shlex.split(group[0]["hooks"][0]["command"])
             assert args[:4] == [sys.executable, "-m", "pitstop", "hook"]
@@ -383,6 +384,108 @@ def test_auto_handoff_uses_current_prompt_only_at_a_verified_turn_boundary(sessi
     note = state.read(private)["handoff"]
     assert "Oak Print costs $84." in note and "Draft the reply with that price." in note
     assert len(no_detached_waiters) == 1
+
+
+def test_native_manual_summary_gets_one_continuation_and_no_second_clear(session, monkeypatch, no_detached_waiters):
+    _, project, private = session
+    event = dict(
+        cwd=str(project),
+        hook_event_name="PostCompact",
+        session_id="old",
+        trigger="manual",
+        compact_summary="Continue the unfinished blue draft.",
+    )
+    assert chat.handle(private, event) is None
+    assert chat.handle(private, event) is None
+    assert len(no_detached_waiters) == 1
+    assert "blue draft" not in state.run_path(private).read_text()
+    assert state.read(private)["phase"] == machine.RESUME_PENDING
+    chat.handle(private, dict(event, hook_event_name="SessionStart", source="compact"))
+    assert state.read(private)["phase"] == machine.RESUME_PENDING
+    sent = []
+    monkeypatch.setattr(machine, "readiness", lambda owner: (True, ""))
+    monkeypatch.setattr(machine, "send", lambda owner, text: sent.append(text))
+    assert waiter.watch(private, no_detached_waiters[0], deadline=1) == "acted"
+    assert sent == [machine.NATIVE_PROMPT] and "unfinished" in sent[0]
+    assert state.read(private)["phase"] == machine.RUNNING
+    assert chat.handle(private, event) is None
+    assert len(no_detached_waiters) == 1
+    assert chat.handle(private, dict(event, compact_summary="Different summary.")) is None
+    assert len(no_detached_waiters) == 2
+
+
+@pytest.mark.parametrize(
+    "trigger, summary", [("auto", "Summary"), ("unknown", "Summary"), ("manual", ""), ("manual", None)]
+)
+def test_no_continuation_after_background_or_failed_compaction(session, no_detached_waiters, trigger, summary):
+    _, project, private = session
+    event = dict(
+        cwd=str(project), hook_event_name="PostCompact", session_id="old", trigger=trigger, compact_summary=summary
+    )
+    assert chat.handle(private, event) is None
+    assert not state.exists(private) and not no_detached_waiters
+
+
+def test_user_input_cancels_pending_native_continuation(session, no_detached_waiters):
+    _, project, private = session
+    payload = {"cwd": str(project), "session_id": "old"}
+    chat.handle(private, dict(payload, hook_event_name="PostCompact", trigger="manual", compact_summary="A summary"))
+    assert len(no_detached_waiters) == 1
+    chat.handle(private, dict(payload, hook_event_name="UserPromptSubmit", prompt="A newer request"))
+    assert waiter.watch(private, no_detached_waiters[0], deadline=1) == "settled"
+
+
+@pytest.mark.parametrize("source", ["clear", "resume", "fork", "startup"])
+def test_leaving_compacted_session_cancels_pending_continuation(session, no_detached_waiters, source):
+    _, project, private = session
+    event = dict(
+        cwd=str(project), session_id="old", hook_event_name="PostCompact", trigger="manual", compact_summary="A"
+    )
+    chat.handle(private, event)
+    chat.handle(private, dict(event, hook_event_name="SessionStart", source=source, session_id="next"))
+    assert waiter.watch(private, no_detached_waiters[0], deadline=1) == "settled"
+
+
+def test_session_only_chat_end_cancels_pending_continuation(session, no_detached_waiters):
+    _, project, private = session
+    event = dict(
+        cwd=str(project), session_id="old", hook_event_name="PostCompact", trigger="manual", compact_summary="A"
+    )
+    chat.handle(private, event)
+    chat.handle(private, dict(event, hook_event_name="SessionEnd"))
+    assert waiter.watch(private, no_detached_waiters[0], deadline=1) == "settled"
+
+
+def test_ending_compacted_session_drops_pending_continuation(session, no_detached_waiters, monkeypatch):
+    _, project, private = session
+    monkeypatch.setattr(chat, "direct_path", lambda owner: private)
+    event = dict(
+        cwd=str(project), session_id="old", hook_event_name="PostCompact", trigger="manual", compact_summary="A"
+    )
+    chat.direct(event)
+    assert len(no_detached_waiters) == 1
+    chat.direct(dict(event, hook_event_name="SessionEnd"))
+    assert not private.exists()
+
+
+def test_native_continuation_needs_a_verified_pane_and_no_running_queue(session, monkeypatch, no_detached_waiters):
+    _, project, private = session
+    event = dict(
+        cwd=str(project),
+        hook_event_name="PostCompact",
+        session_id="old",
+        trigger="manual",
+        compact_summary="A summary",
+    )
+    monkeypatch.setattr(machine, "is_live", lambda owner: False)
+    chat.handle(private, event)
+    assert not state.exists(private) and not no_detached_waiters
+    monkeypatch.setattr(machine, "is_live", lambda owner: True)
+    run = queue.new_run()
+    run["phase"] = machine.RUNNING
+    state.write(project, run)
+    chat.handle(private, event)
+    assert not state.exists(private) and not no_detached_waiters
 
 
 def test_usage_skips_non_object_transcript_records(tmp_path):

@@ -28,13 +28,14 @@ def options(private: Path, auto_at: int | None = None) -> list[str]:
     shutil.copytree(Path(__file__).with_name("skills"), plugin / "skills")
     (plugin / "hooks").mkdir()
     command = {"type": "command", "command": integrate.command(private=private, auto_at=auto_at)}
-    hooks = {name: [{"hooks": [command]}] for name in ("UserPromptSubmit", "SessionStart", "Stop", "SessionEnd")}
-    hooks["PreCompact"] = [{"matcher": "manual", "hooks": [command]}]
+    hooks = {name: [{"hooks": [command]}] for name in integrate.EVENTS}
+    for name in ("PreCompact", "PostCompact"):
+        hooks[name][0]["matcher"] = "manual"
     (plugin / "hooks" / "hooks.json").write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
     return ["--plugin-dir", str(plugin)]
 
 
-def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "") -> str:
+def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "", native: str = "") -> str:
     if not note or payload.get("attachments"):
         return "Use a text handoff, e.g. /pitstop Read PLAN.md and finish the draft. Files stay in the project."
     if len("Pitstop handoff from the user:\n" + note) > MAX_NOTE:
@@ -47,11 +48,16 @@ def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "") ->
     if not payload.get("session_id") or not machine.is_live(owner):
         return "Could not verify this Claude session. No clear sent."
     run.update(phase=machine.PREPARED, session_id=payload["session_id"], handoff=note, next_user=next_user)
+    if native:
+        # Claude has already compacted the conversation. Never send another clear.
+        run.update(phase=machine.RESUME_PENDING, native_compaction=native, handoff="")
     with state.locked(private):
         if state.exists(private):
             prior = state.read(private)
             if "handoff" not in prior:
                 return "Handoff unavailable. This folder contains another run."
+            if native and prior.get("native_compaction") == native:
+                return "Already processed this compaction."
             if prior["phase"] in (machine.PREPARED, machine.CLEAR_SENT, machine.RESUME_PENDING):
                 return "A handoff is already in progress."
         state.write(private, run)
@@ -59,6 +65,16 @@ def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "") ->
             state.run_path(private).unlink()
             return "Could not start a handoff. Please retry."
     return STARTED
+
+
+def _cancel_native_resume(private: Path) -> None:
+    """Drop a pending continuation when the user takes over or leaves the session."""
+    if state.exists(private):
+        with state.locked(private):
+            run = state.read(private)
+            if run.get("native_compaction") and run["phase"] == machine.RESUME_PENDING:
+                run["phase"] = machine.COMPLETE
+                state.write(private, run)
 
 
 def direct_path(owner: Owner) -> Path:
@@ -83,6 +99,7 @@ def direct(payload: dict, auto_at: int | None = None) -> dict | None:
     with contextlib.suppress(OSError, state.StateError):
         if payload.get("hook_event_name") == "SessionEnd":
             if private.is_dir() and not private.is_symlink():
+                _cancel_native_resume(private)
                 if state.exists(private) and state.read(private).get("phase") in (
                     machine.PREPARED,
                     machine.CLEAR_SENT,
@@ -246,8 +263,10 @@ def handle(private: Path, payload: dict, auto_at: int | None = None) -> dict | N
     session = str(payload.get("session_id") or "")
     if event == "UserPromptSubmit":
         prompt = str(payload.get("prompt", "")).strip()
-        if prompt == machine.HANDOFF_PROMPT:
+        if prompt in (machine.HANDOFF_PROMPT, machine.NATIVE_PROMPT):
             return None
+        with contextlib.suppress(OSError, state.StateError):
+            _cancel_native_resume(private)
         match = COMMAND.fullmatch(prompt)
         if match:
             try:
@@ -286,6 +305,16 @@ def handle(private: Path, payload: dict, auto_at: int | None = None) -> dict | N
                 message = ""
             if message == STARTED:
                 return {"decision": "block", "reason": "Continuing from a Pitstop checkpoint."}
+    if event == "PostCompact" and payload.get("trigger") == "manual":
+        summary = payload.get("compact_summary")
+        if session and isinstance(summary, str) and summary.strip():
+            # Deduplicate repeat events without copying the host summary to disk.
+            native = hashlib.sha256(f"{session}\n{summary}".encode()).hexdigest()
+            with contextlib.suppress(OSError, state.StateError, TerminalError):
+                _prepare(private, payload, machine.NATIVE_PROMPT, native=native)
+    if event == "SessionEnd" or (event == "SessionStart" and payload.get("source") != "compact"):
+        with contextlib.suppress(OSError, state.StateError):
+            _cancel_native_resume(private)
     if event == "SessionStart" and payload.get("source") == "clear":
         with contextlib.suppress(OSError, state.StateError, TerminalError):
             return _resume(private, session)
