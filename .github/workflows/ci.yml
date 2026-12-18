@@ -104,5 +104,5 @@ jobs:
             exit 1
           fi
       - run: pip install ruff
-      - run: ruff check src tests benchmarks assets hatch_build.py
-      - run: ruff format --check src tests benchmarks assets hatch_build.py
+      - run: ruff check src skills tests benchmarks assets hatch_build.py
+      - run: ruff format --check src skills tests benchmarks assets hatch_build.py

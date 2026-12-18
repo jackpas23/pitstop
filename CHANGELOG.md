@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## Claude Code plugin 0.2.0 and Gemini CLI extension 0.1.0 - 2026-12-18
+
+- Add [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
+  for Codex, Gemini CLI and Claude Code. Check the current queue assignment
+  or a paused Focus checkpoint without advancing the run.
+- Load the six Claude hooks through the Claude plugin manifest so that
+  installing the Gemini extension registers only the read-only skill.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

@@ -28,8 +28,20 @@ def test_marketplace_points_at_self_contained_plugin():
     assert (ROOT / "src/pitstop/skills/pitstop/SKILL.md").is_file()
 
 
+def test_only_claude_loads_claude_hooks():
+    # Both clients load hooks/hooks.json automatically, even without a manifest entry.
+    assert not (ROOT / "hooks/hooks.json").exists()
+    manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    assert (ROOT / manifest["hooks"]).is_file()
+    gemini = json.loads((ROOT / "gemini-extension.json").read_text())
+    assert gemini["name"] == "pitstop-brief"
+    assert not gemini.get("mcpServers")
+    assert list(ROOT.glob("skills/*/SKILL.md")) == [ROOT / "skills/pitstop-brief/SKILL.md"]
+
+
 def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):
-    hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
+    manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    hooks = json.loads((ROOT / manifest["hooks"]).read_text())["hooks"]
     assert set(hooks) == EVENTS
     for event, groups in hooks.items():
         assert len(groups) == 1

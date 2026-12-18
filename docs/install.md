@@ -291,6 +291,40 @@ Outside tmux everything except the automatic lap still works. The queue, the
 briefs and settling tasks all behave normally; you just clear the context
 yourself between tasks.
 
+## Read a handoff in Codex or Gemini CLI
+
+Pitstop Brief brings one queue assignment or a paused Focus checkpoint into
+a second agent on the same machine. It works on macOS and Linux with
+Python 3.10+ and `pitstop-queue` 0.3 or newer on your PATH. If you already
+have the CLI, check with `pitstop --version`. Otherwise run
+`uv tool install pitstop-queue`. Reading a brief needs no tmux session.
+
+Choose the client that will read the handoff.
+
+| Client | Install |
+| --- | --- |
+| Codex | `npx skills add jackpas23/pitstop --skill pitstop-brief -a codex` |
+| Gemini CLI | `gemini extensions install https://github.com/jackpas23/pitstop --ref main` |
+| Claude Code | Included with the [Claude Code plugin](#install-the-claude-code-plugin) from 0.2.0 as `/pitstop:pitstop-brief`. |
+
+Open the project that owns the queue and ask, “Use pitstop-brief to show
+my current assignment.” For interrupted work, get the ID with
+`pitstop focus --list` and ask, “Use pitstop-brief for Focus ID
+`0123456789ab`. What was verified and what still needs checking?”
+Replace the example ID with yours.
+
+The helper filters the CLI output locally. A paused checkpoint includes
+the goal, correction, saved facts, latest result and next step. Active
+Focus tasks show only their ID and status. During a pending automatic
+queue switch the helper withholds the next assignment. It refuses output
+above 10,000 UTF-8 bytes to avoid dropping part of an instruction.
+The receiving agent can send the displayed brief to its model provider.
+Review the [privacy notes](../PRIVACY.md) before switching clients.
+
+To remove the standalone skill use `npx skills remove pitstop-brief -a codex`
+in the same project or `gemini extensions uninstall pitstop-brief`. This
+leaves the source queue and checkpoints intact.
+
 ## Other agents
 
 `PITSTOP_AGENT_NAMES` sets which executables count as an agent CLI. The default

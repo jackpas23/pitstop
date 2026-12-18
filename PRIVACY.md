@@ -25,6 +25,11 @@ temporary session data left by an interrupted launcher. Empty lock files
 can remain.
 Claude's transcripts and any project files have their own lifetimes.
 
+Pitstop Brief runs the local CLI in the project you choose. Its helper reads
+the current queue brief or filters a Focus status report in memory. The
+displayed data enters the receiving agent's context and may go to that
+agent's model provider. Check the project and client before sharing a brief.
+
 Pitstop's task queue stores briefs, status and results in `.pitstop/run.json`
 inside the folder where you start it. Those files can contain your work. Keep
 the folder private or remove the run when you no longer need it.
