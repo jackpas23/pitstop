@@ -10,10 +10,52 @@ For automatic handoffs, install [Claude Code](https://code.claude.com/docs/en/se
 and tmux. On macOS use `brew install tmux`. On Ubuntu or Debian use
 `sudo apt install tmux`. Check `tmux -V` and open `claude` once to sign in.
 
+## Use Pitstop in your usual Claude Code command
+
+Install the integration once for all your projects. It preserves unrelated
+Claude settings and works with the ordinary `claude` executable and wrappers
+that run Claude Code, including `ccode`.
+
+```bash
+pitstop integrate claude --auto
+tmux new -s work  # skip if already inside tmux
+claude            # or ccode
+```
+
+Use `/compact` after a completed text exchange. Pitstop's `PreCompact` hook
+blocks the summary request only when it has a bounded checkpoint and can
+verify the active tmux pane. It then sends `/clear` and passes the last user
+request and assistant answer to the new session. You can use `/pitstop Read
+PLAN.md and finish the draft.` for a specific next step. Files and project
+instructions remain available. Manual `/compact` returns to an idle prompt;
+your next request starts the model turn. The full old transcript is not replayed.
+
+`--auto` checks recent usage before each new user turn and starts a handoff at
+160,000 tokens. The current request is delivered in the new session. Use
+`--auto-at 120000` to choose a different threshold, or omit both flags for
+manual handoffs only. The threshold is a usage signal from Claude's transcript,
+not a guarantee of remaining context. Auto handoffs require a complete prior
+text exchange. Claude's own auto-compaction may still run during a long turn.
+Pitstop does not block it because blocking at the context limit can fail the
+active request. If the hook cannot safely hand off, Claude handles `/compact`
+normally.
+
+For just one project, run `pitstop integrate claude --scope project --auto`
+from that folder. To remove the user integration, run
+`pitstop integrate claude --remove`. Add `--scope project` when removing a
+project install. Restart Claude after changing settings. The integration
+needs tmux for automatic clears; `pitstop chat` below starts tmux for a single
+session. Pitstop stores a short private
+checkpoint under `~/.local/state/pitstop/chat/` or your `XDG_STATE_HOME`.
+`PITSTOP_STATE_HOME` can set a dedicated location. A broken or missing hook
+exits without blocking Claude.
+Reinstalling updates an unchanged Pitstop skill. An edited skill is preserved;
+the command tells you if it cannot safely update or remove it.
+
 ## Start fresh without a queue
 
 Run `pitstop chat` from the directory where you work. This starts Claude Code
-in tmux and loads the bundled `/pitstop` command and two hooks for that session.
+in tmux and loads the bundled `/pitstop` command and its hooks for that session.
 Your project and user settings stay as they were. You can skip `pitstop install`.
 In the chat, enter a short instruction when you want to switch.
 
@@ -30,8 +72,9 @@ Claude Code can still retain session history according to its own settings.
 
 Use text only. Name files directly if you want Claude to read them again.
 Save important decisions first. This skips the summary request and starts
-new work, which uses your Claude account. It leaves `/compact` available
-for conversations where you want Claude to choose what to preserve.
+new work, which uses your Claude account. With a complete checkpoint, a manual
+`/compact` also starts a Pitstop handoff. Otherwise Claude keeps its native
+behavior. Use `pitstop chat --auto` for proactive turn-boundary handoffs.
 
 If the command is missing, start a new session with **`pitstop chat`**. Check `claude --version` and `pitstop --version`.
 This flow was tested with Claude Code 2.1.352. It needs local plugins and
@@ -52,8 +95,9 @@ The launcher must be an executable that forwards arguments to Claude Code.
 If you use a shell alias or function, pass the executable it calls or put
 its options in a wrapper script. Pitstop runs the program directly. For
 chat, it passes `--plugin-dir` and leaves `--settings` to your launcher.
-For queues, it passes the initial prompt. Keep `pitstop` on the launcher's
-`PATH` so Claude Code can run the hooks.
+For queues, it passes the initial prompt. The chat and direct integration hooks
+use the absolute Python interpreter that installed Pitstop, so wrappers may
+set their own `PATH`.
 
 ## Your first queue
 

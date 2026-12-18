@@ -29,6 +29,37 @@ skip. If you need earlier decisions, the summary does useful work that
 Pitstop leaves to you. Model latency, history, caching and hooks vary.
 We didn't measure token or billing differences in these trials.
 
+## Direct integration live check
+
+On December 18, 2026, we installed the project integration from the 0.2.0
+source in a temporary folder and ran Claude Code 2.1.352 through an
+authenticated `ccode` wrapper. The wrapper launches the normal Claude Code
+binary. A fictional `brief.txt` contained a room name and access code. We
+tested three switches in one tmux pane:
+
+| Input | Observed result |
+| --- | --- |
+| `/compact` after a complete exchange | `PreCompact` blocked the summary and Pitstop cleared the session without another model turn. A later request could use the bounded handoff. |
+| A new user request with `--auto-at 1000` | Pitstop moved the request to a new session and Claude answered from `brief.txt`. |
+| `/pitstop Reply with only the room name from brief.txt.` | Claude answered `Cedar Hall` in a new session. |
+
+We then tested what the handoff carries with a detail absent from project
+files. Claude was told to remember `ORCHID-931` and answered `READY`. After
+`/compact`, the new session stayed idle. Asked for the code with tools
+disabled, Claude answered `ORCHID-931` in one second. No project files
+changed. Exiting Claude removed the private checkpoint and run state.
+
+In a separate auto test with `--auto-at 1`, Claude was told `PINE-482` and
+answered `READY`. The next user request crossed the threshold, moved to a
+new session, and returned `PINE-482` without tools. The private checkpoint
+stored that real request and answer, not Pitstop's fixed follow-up prompt.
+
+The low threshold was for this test; the public `--auto` default is 160,000
+tokens. We did not price these switches, and they do not establish a universal
+speedup. The unwrapped `claude` executable loaded the project hooks but its
+separate local login was expired, so the model-backed check used the
+authenticated wrapper.
+
 <details>
 <summary>Recreate the input in an empty folder</summary>
 

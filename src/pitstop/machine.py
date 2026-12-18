@@ -45,6 +45,7 @@ ERROR = "error"
 
 #: Phases where the driver owes the terminal an action.
 ACTIONABLE = frozenset({PREPARED, RESUME_PENDING})
+HANDOFF_PROMPT = "Follow my Pitstop handoff."
 CLEAR_COMMAND = "/clear"
 #: Keep the tail bounded; this is a debugging aid, not an audit log.
 HISTORY_LIMIT = 200
@@ -156,7 +157,7 @@ def continuation(run: dict[str, Any]) -> str:
     """
     task = queue.current(run)
     if "handoff" in run:
-        return "Follow my Pitstop handoff."
+        return HANDOFF_PROMPT
     marker = task["id"] if task else "none"
     return f"pitstop: {marker}. Run `pitstop brief` and follow it."
 

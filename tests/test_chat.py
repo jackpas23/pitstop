@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from pitstop import cli, machine, queue, state, terminal, waiter
+from pitstop import chat, cli, machine, queue, state, terminal, waiter
 
 OWNER = terminal.Owner("/tmp/tmux", "%1", 1, "abc", 2, "def")
 
@@ -50,17 +51,20 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
 
     def launch(command, cwd, check):
         assert command[0] == "/bin/" + (launcher or "claude") and cwd == root
+        assert os.environ.get("PITSTOP_CHAT_SESSION") == "1"
         # Wrappers such as ccode own --settings and reject an override.
         assert "--settings" not in command
         plugin = Path(command[command.index("--plugin-dir") + 1])
         assert plugin.name == "pitstop"
         assert (plugin / "skills" / "pitstop" / "SKILL.md").is_file()
         hooks = json.loads((plugin / "hooks" / "hooks.json").read_text())["hooks"]
-        assert set(hooks) == {"SessionStart", "UserPromptSubmit"}
+        assert set(hooks) == {"SessionStart", "SessionEnd", "UserPromptSubmit", "PreCompact", "Stop"}
+        assert hooks["PreCompact"][0]["matcher"] == "manual"
         for group in hooks.values():
             args = shlex.split(group[0]["hooks"][0]["command"])
-            assert args[:3] == ["pitstop", "hook", "--chat"]
-            folder = Path(args[-1])
+            assert args[:4] == [sys.executable, "-m", "pitstop", "hook"]
+            assert args[4] == "--chat" and args[-2:] == ["||", "true"]
+            folder = Path(args[5])
             directories.append(folder)
             assert folder.is_dir() and folder != root
             assert plugin.parent == folder
@@ -69,6 +73,7 @@ def test_chat_uses_session_only_hooks_and_bundled_slash_command(root, monkeypatc
     monkeypatch.setattr(subprocess, "run", launch)
     options = ["--launcher", launcher] if launcher else []
     assert cli.main(["--root", str(root), "chat", *options]) == 0
+    assert "PITSTOP_CHAT_SESSION" not in os.environ
     assert len(set(directories)) == 1 and not directories[0].exists()
     assert not list(root.iterdir())
 
@@ -190,3 +195,262 @@ def test_chat_never_overwrites_an_unrelated_state_file(session):
     state.write(private, previous)
     assert "unavailable" in emit("/pitstop Review the plan")["stopReason"].lower()
     assert state.read(private) == previous
+
+
+def test_manual_compact_uses_the_last_complete_exchange_once(session, no_detached_waiters):
+    _, project, private = session
+    payload = {"cwd": str(project), "session_id": "old"}
+    assert (
+        chat.handle(private, {**payload, "hook_event_name": "UserPromptSubmit", "prompt": "Finish the budget."})
+        is None
+    )
+    assert (
+        chat.handle(
+            private,
+            {**payload, "hook_event_name": "Stop", "last_assistant_message": "Budget is $84. Next, draft the note."},
+        )
+        is None
+    )
+    saved = json.loads((private / "checkpoint.json").read_text())
+    assert saved == {
+        "session_id": "old",
+        "user": "Finish the budget.",
+        "assistant": "Budget is $84. Next, draft the note.",
+    }
+    assert (private / "checkpoint.json").stat().st_mode & 0o777 == 0o600
+
+    reply = chat.handle(
+        private, {**payload, "hook_event_name": "PreCompact", "trigger": "manual", "custom_instructions": None}
+    )
+    assert reply["decision"] == "block"
+    assert len(no_detached_waiters) == 1
+    run = state.read(private)
+    assert "Finish the budget." in run["handoff"] and "$84" in run["handoff"]
+    with state.transaction(private) as current:
+        current["phase"] = machine.CLEAR_SENT
+    resumed = chat.handle(
+        private, {**payload, "hook_event_name": "SessionStart", "source": "clear", "session_id": "new"}
+    )
+    assert "$84" in resumed["hookSpecificOutput"]["additionalContext"]
+    assert (
+        chat.handle(private, {**payload, "hook_event_name": "SessionStart", "source": "clear", "session_id": "newer"})
+        is None
+    )
+    assert state.read(private)["handoff"] == ""
+
+
+def test_manual_compact_stops_at_a_fresh_prompt_without_an_extra_model_turn(session, no_detached_waiters):
+    _, project, private = session
+    chat._save(private, {"session_id": "old", "user": "Remember ORCHID-931", "assistant": "READY"})
+    payload = {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "manual"}
+    assert chat.handle(private, payload)["decision"] == "block"
+    with state.transaction(private) as run:
+        run["phase"] = machine.CLEAR_SENT
+    reply = chat.handle(
+        private, {"cwd": str(project), "session_id": "new", "hook_event_name": "SessionStart", "source": "clear"}
+    )
+    assert "ORCHID-931" in reply["hookSpecificOutput"]["additionalContext"]
+    assert state.read(private)["phase"] == machine.COMPLETE
+    assert len(no_detached_waiters) == 1
+
+
+def test_synthetic_followup_does_not_replace_the_real_user_checkpoint(session, no_detached_waiters):
+    _, project, private = session
+    run = queue.new_run()
+    run.update(
+        phase=machine.CLEAR_SENT,
+        session_id="old",
+        owner=OWNER.as_dict(),
+        handoff="Current request: Remember ORCHID-931",
+        next_user="Remember ORCHID-931",
+    )
+    state.write(private, run)
+    chat.handle(
+        private, {"cwd": str(project), "session_id": "new", "hook_event_name": "SessionStart", "source": "clear"}
+    )
+    synthetic = machine.continuation(run)
+    chat.handle(
+        private,
+        {"cwd": str(project), "session_id": "new", "hook_event_name": "UserPromptSubmit", "prompt": synthetic},
+    )
+    assert chat._checkpoint(private, "new")["user"] == "Remember ORCHID-931"
+
+
+def test_compact_keeps_native_behavior_without_a_verified_checkpoint(session, monkeypatch, no_detached_waiters):
+    _, project, private = session
+    payload = {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "manual"}
+    assert chat.handle(private, payload) is None
+    chat.handle(private, {**payload, "hook_event_name": "UserPromptSubmit", "prompt": "Incomplete turn"})
+    assert chat.handle(private, payload) is None
+    monkeypatch.setattr(machine, "is_live", lambda owner: False)
+    chat.handle(private, {**payload, "hook_event_name": "Stop", "last_assistant_message": "Done"})
+    assert chat.handle(private, payload) is None
+    assert not state.exists(private) and not no_detached_waiters
+
+
+def test_manual_compact_retains_its_checkpoint_if_the_file_changes_during_prepare(
+    session, monkeypatch, no_detached_waiters
+):
+    _, project, private = session
+    saved = {"session_id": "old", "user": "Read brief.txt", "assistant": "Cedar Hall"}
+    calls = 0
+
+    def changing_checkpoint(_private, _session):
+        nonlocal calls
+        calls += 1
+        return saved if calls == 1 else None
+
+    monkeypatch.setattr(chat, "_checkpoint", changing_checkpoint)
+    reply = chat.handle(
+        private,
+        {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "manual"},
+    )
+    assert reply["decision"] == "block"
+    assert state.read(private)["next_user"] == "Read brief.txt"
+    assert len(no_detached_waiters) == 1
+
+
+def test_manual_compact_blocks_after_preparing_even_if_followup_transactions_fail(
+    session, monkeypatch, no_detached_waiters
+):
+    _, project, private = session
+    chat._save(private, {"session_id": "old", "user": "Read brief.txt", "assistant": "Cedar Hall"})
+
+    def unavailable(*_args, **_kwargs):
+        raise state.StateError("cannot update later")
+
+    monkeypatch.setattr(state, "transaction", unavailable)
+    reply = chat.handle(
+        private,
+        {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "manual"},
+    )
+    assert reply["decision"] == "block"
+    assert state.read(private)["next_user"] == "Read brief.txt"
+    assert len(no_detached_waiters) == 1
+
+
+def test_auto_handoff_uses_current_prompt_only_at_a_verified_turn_boundary(session, tmp_path, no_detached_waiters):
+    _, project, private = session
+    transcript = tmp_path / "old.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {
+                "sessionId": "old",
+                "type": "assistant",
+                "message": {
+                    "usage": {
+                        "input_tokens": 20,
+                        "cache_read_input_tokens": 600,
+                        "cache_creation_input_tokens": 400,
+                    }
+                },
+            }
+        )
+        + "\n"
+    )
+    base = {"cwd": str(project), "session_id": "old"}
+    assert (
+        chat.handle(
+            private, {**base, "hook_event_name": "UserPromptSubmit", "prompt": "Choose a printer."}, auto_at=1000
+        )
+        is None
+    )
+    assert (
+        chat.handle(
+            private,
+            {**base, "hook_event_name": "Stop", "last_assistant_message": "Oak Print costs $84."},
+            auto_at=1000,
+        )
+        is None
+    )
+    followup = {
+        **base,
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "Draft the reply with that price.",
+        "transcript_path": str(transcript),
+    }
+    reply = chat.handle(private, followup, auto_at=1000)
+    assert reply["continue"] is False
+    assert "automatic" in reply["stopReason"].lower()
+    note = state.read(private)["handoff"]
+    assert "Oak Print costs $84." in note and "Draft the reply with that price." in note
+    assert len(no_detached_waiters) == 1
+
+
+def test_usage_skips_non_object_transcript_records(tmp_path):
+    transcript = tmp_path / "old.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {
+                "type": "assistant",
+                "sessionId": "old",
+                "message": {
+                    "usage": {
+                        "input_tokens": 10,
+                        "cache_read_input_tokens": 20,
+                        "cache_creation_input_tokens": 30,
+                    }
+                },
+            }
+        )
+        + "\n[]\n"
+    )
+    assert chat._usage(str(transcript), "old") == 60
+
+
+@pytest.mark.parametrize("source", ["/compact", "text"])
+def test_auto_handoff_never_blocks_host_compaction_or_command_prompts(session, tmp_path, source):
+    _, project, private = session
+    payload = {"cwd": str(project), "session_id": "old", "hook_event_name": "PreCompact", "trigger": "auto"}
+    assert chat.handle(private, payload, auto_at=1) is None
+    prompt = {**payload, "hook_event_name": "UserPromptSubmit", "prompt": source, "attachments": [{"type": "image"}]}
+    assert chat.handle(private, prompt, auto_at=1) is None
+    assert not state.exists(private)
+
+
+def test_direct_hook_is_scoped_to_the_verified_agent_pane(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("PITSTOP_STATE_HOME", str(tmp_path / "pitstop-only"))
+    monkeypatch.setattr(machine, "discover_owner", lambda: OWNER)
+    monkeypatch.setattr(machine, "is_live", lambda owner: True)
+    payload = {
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "Keep this task.",
+        "session_id": "old",
+        "cwd": str(tmp_path),
+    }
+    assert chat.direct(payload) is None
+    private = chat.direct_path(OWNER)
+    assert private.is_relative_to(tmp_path / "pitstop-only")
+    assert json.loads((private / "checkpoint.json").read_text())["user"] == "Keep this task."
+    assert private.stat().st_mode & 0o777 == 0o700
+    chat.direct({**payload, "hook_event_name": "SessionEnd"})
+    assert not private.exists()
+    monkeypatch.setattr(machine, "discover_owner", lambda: (_ for _ in ()).throw(terminal.TerminalError("no pane")))
+    assert chat.direct({**payload, "hook_event_name": "PreCompact", "trigger": "manual"}) is None
+
+
+def test_direct_hook_defers_to_session_only_chat_plugin(tmp_path, monkeypatch):
+    monkeypatch.setenv("PITSTOP_CHAT_SESSION", "1")
+    monkeypatch.setenv("PITSTOP_STATE_HOME", str(tmp_path / "private"))
+    monkeypatch.setattr(machine, "discover_owner", lambda: OWNER)
+    payload = {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "old",
+        "cwd": str(tmp_path),
+        "prompt": "An ordinary request",
+    }
+    assert chat.direct(payload) is None
+    assert not chat.direct_path(OWNER).exists()
+
+
+def test_session_end_preserves_an_in_progress_compact_handoff(tmp_path, monkeypatch):
+    monkeypatch.setenv("PITSTOP_STATE_HOME", str(tmp_path / "private"))
+    monkeypatch.setattr(machine, "discover_owner", lambda: OWNER)
+    private = chat.direct_path(OWNER)
+    run = queue.new_run()
+    run.update(phase=machine.PREPARED, session_id="old", handoff="Read the brief.", owner=OWNER.as_dict())
+    state.write(private, run)
+
+    assert chat.direct({"hook_event_name": "SessionEnd", "session_id": "old"}) is None
+    assert state.read(private) == run
