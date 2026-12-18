@@ -26,3 +26,13 @@ def test_release_checks_tag_version_and_main_ancestry_before_building():
     assert "git rev-parse HEAD" in release and "git rev-parse origin/main" in release
     assert "GITHUB_REF_NAME" in release and "pyproject.toml" in release
     assert "id-token: write" in release and "environment: pypi" in release
+
+
+def test_workflows_do_not_use_actions_with_a_deprecated_node20_runtime():
+    deprecated = (
+        "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+    )
+    for workflow in WORKFLOWS.glob("*.yml"):
+        text = workflow.read_text(encoding="utf-8")
+        assert all(action not in text for action in deprecated), workflow

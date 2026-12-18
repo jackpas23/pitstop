@@ -20,7 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 - Pin GitHub Actions to commit hashes, drop checkout credentials, guard release
-  tags against the package version and main branch, and add Dependabot updates.
+  tags against the package version and main branch, use Node 24 action versions,
+  and add Dependabot updates.
 - Reject symlinked Claude settings directories during direct installation.
 
 ## [0.1.10] - 2026-12-17
