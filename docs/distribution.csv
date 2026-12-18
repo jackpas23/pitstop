@@ -31,3 +31,5 @@ LangGPT Awesome Claude Code,open-pr,2026-12-18,https://github.com/LangGPT/awesom
 Demo video,owned,2026-12-18,https://jackpas23.github.io/pitstop/claude-code-demo.html,pages repo,"Keep the video file, player, transcript, poster and video sitemap in sync with the linked release."
 Release feed,owned,2026-12-18,https://github.com/jackpas23/pitstop/releases.atom,repo pages,"Update the Atom discovery links on each page and verify new entries after transfer."
 Awesome llms.txt,open-pr,2026-12-18,https://github.com/SecretiveShell/Awesome-llms-txt/pull/811,pages,"Keep the full project path and regenerate both JSON indexes after a URL change."
+Get Seen,live,2026-12-18,https://get-seen.live/product/pitstop-for-claude-code,pages,"Verify the destination link and request an update before moving the project site."
+Checkpoint experiment,owned,2026-12-18,https://github.com/jackpas23/pitstop/discussions/49,repo pages raw gist,"Refresh the notebook and walkthrough links. Preserve the versioned demo and reproducible trial."
