@@ -21,21 +21,30 @@ MAX_NOTE = 10000
 STARTED = "Starting fresh with your handoff."
 
 
-def options(private: Path, auto_at: int | None = None) -> list[str]:
+def options(private: Path, auto_at: int | None = None, *, focus: bool = False) -> list[str]:
     # Keep both the skill and its hooks in one session plugin. This leaves
     # --settings available to the user's Claude Code launcher.
     plugin = private / "pitstop"
-    shutil.copytree(Path(__file__).with_name("skills"), plugin / "skills")
-    (plugin / "hooks").mkdir()
-    command = {"type": "command", "command": integrate.command(private=private, auto_at=auto_at)}
-    hooks = {name: [{"hooks": [command]}] for name in integrate.EVENTS}
-    for name in ("PreCompact", "PostCompact"):
-        hooks[name][0]["matcher"] = "manual"
+    if not focus:
+        shutil.copytree(Path(__file__).with_name("skills"), plugin / "skills")
+    (plugin / "hooks").mkdir(parents=True)
+    command = {"type": "command", "command": integrate.command(private=private, auto_at=auto_at, focus=focus)}
+    events = (
+        ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "StopFailure", "Interrupt", "SessionEnd")
+        if focus
+        else integrate.EVENTS
+    )
+    hooks = {name: [{"hooks": [command]}] for name in events}
+    if not focus:
+        for name in ("PreCompact", "PostCompact"):
+            hooks[name][0]["matcher"] = "manual"
     (plugin / "hooks" / "hooks.json").write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
     return ["--plugin-dir", str(plugin)]
 
 
-def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "", native: str = "") -> str:
+def _prepare(
+    private: Path, payload: dict, note: str, *, next_user: str = "", native: str = "", focus: bool = False
+) -> str:
     if not note or payload.get("attachments"):
         return "Use a text handoff, e.g. /pitstop Read PLAN.md and finish the draft. Files stay in the project."
     if len("Pitstop handoff from the user:\n" + note) > MAX_NOTE:
@@ -48,6 +57,8 @@ def _prepare(private: Path, payload: dict, note: str, *, next_user: str = "", na
     if not payload.get("session_id") or not machine.is_live(owner):
         return "Could not verify this Claude session. No clear sent."
     run.update(phase=machine.PREPARED, session_id=payload["session_id"], handoff=note, next_user=next_user)
+    if focus:
+        run["focus"] = True
     if native:
         # Claude has already compacted the conversation. Never send another clear.
         run.update(phase=machine.RESUME_PENDING, native_compaction=native, handoff="")
@@ -77,14 +88,18 @@ def _cancel_native_resume(private: Path) -> None:
                 state.write(private, run)
 
 
-def direct_path(owner: Owner) -> Path:
+def state_home() -> Path:
     base = Path(
         os.environ.get("PITSTOP_STATE_HOME") or os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
     )
     if not base.is_absolute():
         base = Path.home() / ".local" / "state"
+    return base / "pitstop"
+
+
+def direct_path(owner: Owner) -> Path:
     identity = json.dumps(owner.as_dict(), sort_keys=True).encode()
-    return base / "pitstop" / "chat" / hashlib.sha256(identity).hexdigest()
+    return state_home() / "chat" / hashlib.sha256(identity).hexdigest()
 
 
 def direct(payload: dict, auto_at: int | None = None) -> dict | None:
@@ -190,7 +205,7 @@ def _note(private: Path, session: str, next_prompt: str = "", *, automatic: bool
     return (note, str(prior["user"])) if len(note) <= MAX_NOTE else None
 
 
-def _usage(path: object, session: str) -> int | None:
+def _usage(path: object, session: str, *, expected: str | None = None) -> int | None:
     """Read only recent usage metadata. Transcript layouts may change, so fail open."""
     if not isinstance(path, str) or not session or Path(path).name != f"{session}.jsonl":
         return None
@@ -216,8 +231,22 @@ def _usage(path: object, session: str) -> int | None:
         if entry.get("sessionId", entry.get("session_id")) != session:
             continue
         message = entry.get("message")
+        if expected is not None:
+            # Stop may run before the final transcript record is visible.
+            # Never use an earlier tool call or a prior milestone in its place.
+            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(content, list) or not any(
+                isinstance(part, dict)
+                and part.get("type") == "text"
+                and isinstance(part.get("text"), str)
+                and part["text"].rstrip().endswith(expected)
+                for part in content
+            ):
+                return None
         usage = message.get("usage") if isinstance(message, dict) else None
         if not isinstance(usage, dict):
+            if expected is not None:
+                return None
             continue
         fields = (
             usage.get(key) for key in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
@@ -229,7 +258,7 @@ def _usage(path: object, session: str) -> int | None:
     return None
 
 
-def _resume(private: Path, session: str) -> dict | None:
+def _resume(private: Path, session: str, *, focus_brief: str = "") -> dict | None:
     if not session or not state.exists(private):
         return None
     with state.transaction(private) as run:
@@ -237,7 +266,7 @@ def _resume(private: Path, session: str) -> dict | None:
             return None
         if machine.discover_owner().as_dict() != run["owner"]:
             return None
-        note, run["handoff"] = run["handoff"], ""
+        note, run["handoff"] = focus_brief or run["handoff"], ""
         previous = run["session_id"]
         request = run.pop("next_user", "")
         phase = machine.act(run, session_id=session)

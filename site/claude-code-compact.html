@@ -14,8 +14,14 @@
   <meta property="og:description" content="Choose between a summary, a fresh conversation and a text checkpoint. See two timed switches and try a memory check.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/claude-code-compact.html">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
-  <meta property="og:image:alt" content="Pitstop queue with six independent tasks in Claude Code.">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Claude Code /compact vs /clear vs Pitstop – What carries over?">
+  <meta name="twitter:description" content="Choose between a summary, a fresh conversation and a text checkpoint. See two timed switches and try a memory check.">
+  <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta name="twitter:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -94,7 +100,12 @@ Change the color to plum. After this pause, print the room and updated color. Pa
         cancels that continuation. For long outputs, save a file and use
         <code>/pitstop:pitstop Read PLAN.md and draft the order.</code></p>
       <h2 id="auto">Does Pitstop replace auto-compact?</h2>
-      <p>Automatic switches are off by default. With an opt-in threshold such as 160,000 tokens,
+      <p>For one long-running task, <a href="claude-code-long-tasks.html">see how <code>pitstop focus</code> carries decisions across context windows</a>.
+        At a completed milestone it can start fresh and continue without waiting for a summary.
+        In <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#one-task-across-context-windows">three live trials</a>,
+        four refreshes took 0.52–1.10 seconds from the report to the next model request.
+        Native compaction remains enabled during a turn. Focus restores the checkpoint if it runs.</p>
+      <p>In the standalone plugin, automatic switches are off by default. With an opt-in threshold such as 160,000 tokens,
         the plugin can hand off a single completed exchange and the new request to a fresh session.
         It skips this switch if there are earlier turns or inherited history. Token usage cannot tell which task you’re on.
         Native auto-compaction can still run mid-turn. For a lengthy tool call, leave room for its output.</p>

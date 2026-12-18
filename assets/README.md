@@ -1,8 +1,10 @@
 # Project page and preview images
 
-The README animation and share card both come from `site/index.html`.
-The example answers are illustrations based on the fictional files in
-[the sample queue](../examples/everyday/). The browser never runs a shell.
+The README animation, share card and [interactive walkthrough](../site/claude-code-long-tasks.html)
+share the same seven scenes. The shipment and refresh timing come from
+the [hosted trial](../docs/benchmark.md#one-task-across-context-windows).
+The six jobs come from [the sample queue](../examples/everyday/).
+The animation illustrates the steps. The browser never runs a shell.
 [The integration suite](../tests/test_end_to_end.py) verifies the queue handoffs
 with real tmux and a stand-in agent.
 
@@ -18,15 +20,16 @@ python assets/make_demo.py
 python assets/make_social_preview.py
 ```
 
-The GIF records the interactive example in Chromium. `recording.css` lays
-the queue and current brief side by side. Each task has a question, a sample
-note and, while tasks remain, a context clear. Check that all six notes are
-legible on the last frame.
+To include an MP4 for a release, install FFmpeg with libx264 and run
+`python assets/make_demo.py --video /tmp/pitstop-claude-code.mp4`.
+The program captures the same frames for both formats in headless Chromium.
+It uses `recording.css` to hide the controls. The web version is
+reader-paced and respects reduced motion. Check the receipt, the six
+queue items and the commands at desktop and mobile widths.
 
 ## `social-preview.png`
 
-The 1280×640 share card is a screenshot of the project page. Regenerate it
-when the page changes.
+The 1280×640 share card uses the opening scene. Regenerate it with the GIF.
 
 The Pages workflow includes this file as `social-preview.png`. GitHub's own
 repository card requires a separate upload under Settings → General → Social
@@ -36,7 +39,7 @@ preview. See [GitHub's preview requirements](https://docs.github.com/en/reposito
 
 Open `site/index.html` directly or run `python -m http.server --bind 127.0.0.1
 --directory site` from the repository root. No build or backend is required.
-The six-task example works offline.
+The six-task example and the long-task walkthrough work offline.
 
 To deploy the public repository, set Settings → Pages → Source to GitHub Actions
 and run the **Project site** workflow on `main`. It skips private repositories
@@ -47,7 +50,7 @@ covers domain changes, canonical links and external listings.
 
 After deployment the workflow fetches the public page and every staged file
 and compares their contents. On the first attempt of a push, it also submits
-both canonical HTML URLs to [IndexNow](https://www.indexnow.org/documentation).
+all three canonical HTML URLs to [IndexNow](https://www.indexnow.org/documentation).
 The public verification value in `site/indexnow.txt` applies only to the
 `/pitstop/` prefix. A manual redeploy skips the notification.
 

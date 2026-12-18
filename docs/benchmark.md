@@ -29,6 +29,110 @@ skip. If you need earlier decisions, the summary does useful work that
 Pitstop leaves to you. Model latency, history, caching and hooks vary.
 We didn't measure token or billing differences in these trials.
 
+## One task across context windows
+
+On December 18, 2026 we used Claude Code 2.1.352 in disposable tmux sessions
+with the 0.3.0 CLI candidate. A local launcher restricted the test to Read.
+The three inputs contained a reference (RT-384), a CAD 500 subtotal, a
+correction to CAD 620 and a final rule. The expected answer was
+`620 + 62 - 12 = CAD 670`. No single file contained the answer.
+
+The [local verifier](../benchmarks/focus.py) checked the fixture and the
+saved results against the actual tool calls and compaction boundaries in
+the test transcripts. Each row below had three milestones, exactly one
+Read per file in order, no other tool calls and the expected reference and total.
+
+| Test settings | Claude auto-compactions | Focus refresh times | First request to final report |
+| --- | ---: | ---: | ---: |
+| Force a fresh context at each non-final milestone with `--auto-at 1` | 0 | 1.098 s, 0.521 s | 28.967 s |
+| Refresh only at 70,000 recent input tokens | 0 | 0.634 s | 20.230 s |
+| 70,000 threshold plus a reduced Claude auto-compact window | 1 | 0.867 s | 73.349 s |
+
+Each refresh starts at the timestamp of Claude's last `PITSTOP` report in
+the old transcript and ends at the first `api-request` in the new one.
+That includes saving the checkpoint, waiting for the idle prompt, clearing
+and submitting the continuation. The next answer takes additional time.
+The last column includes model and tool time and excludes CLI startup.
+The verifier omits a timing if a required timestamp is missing or reversed.
+
+In the combined run, Claude recorded a 46,869 ms native compaction while
+processing the first large manifest. The three matching input counts were
+62,809, 84,340 and 80,119 tokens, including cached input. Pitstop kept the
+first conversation through the correction, refreshed after milestone two,
+then stopped at completion. The final step kept the reference and correction.
+The native compaction and the Focus refresh happened at different points
+in the same run. The trials used different settings and development builds.
+Dividing those timings would give a misleading speedup. We did not measure
+total billed tokens or cost.
+
+### Did the refresh actually skip a summary request?
+
+We ran Claude Code 2.1.352 against a local scripted Messages endpoint
+with two order slips. Both runs used the same two reads and two milestone
+reports. The endpoint reported 74,000 input tokens for a fresh step and
+96,000 on the next read if the first slip remained in context. The test
+set a 120,000-token auto-compact window and 95% override.
+
+| Focus setting | Work requests | Summary requests | Other background requests | Fresh sessions after startup |
+| --- | ---: | ---: | ---: | ---: |
+| `--auto-at 999999` to let Claude compact | 4 | 1 | 1 | 0 |
+| Automatic threshold of 72,000 | 4 | 0 | 4 | 1 |
+
+The fresh session kept the first decision and omitted the first slip's
+raw content. It skipped a summary request even though Claude made more
+small background requests. A longer scripted run completed 12 milestones
+across 11 refreshes, retaining the first decision through the final step.
+These checks use the real terminal and hooks with scripted responses and
+usage counts. They test which requests happen. Use the hosted trials above
+for observed timing.
+
+### What reaches step 100?
+
+In a separate terminal run with the same local endpoint, we set
+`--max-steps 100` and used 100 different fictional order slips. The
+transcripts recorded 100 distinct reads, 99 fresh sessions after startup,
+200 work requests and zero native compactions. The final session's
+`SessionStart` hook received the batch identifier saved in step one,
+the results of steps 94 through 99 and the next action. The Focus brief
+was 1,547 UTF-8 bytes plus a 31-byte handoff label. The final local JSON
+file held all 100 steps. These byte counts exclude Claude's ordinary
+instructions and any other context it loads.
+
+In a separate interruption test, we paused after milestone one, exited
+Claude and resumed the same ID. The second process used the saved reference
+and only read the two remaining files. A development run also exposed a
+launcher replay after a usage limit. Its repeated read failed the acceptance
+criterion. Regression tests cover refusal of repeated Pitstop prompts, and
+the checkpoint records counts of tool calls since the previous report.
+An external launcher can still act outside Pitstop. Review unfinished work.
+
+### Run the shipment check
+
+Install the CLI and start in this checkout. The fixture generator creates
+a new directory and prints the exact commands to launch the test.
+
+```bash
+python3 benchmarks/focus.py prepare /tmp/pitstop-shipment
+```
+
+Run the printed commands. To force an early refresh, append `--auto-at 1`.
+For the combined trial we used `--auto-at 70000` with
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000` and
+`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=95` only in that test session.
+Model and system context affect when compaction happens.
+These [Claude environment options](https://code.claude.com/docs/en/env-vars)
+are unnecessary in ordinary use.
+
+Use `pitstop focus --list` and `pitstop focus --status ID --json` in the
+fixture directory. Each step records its Claude session ID. Run the verifier
+from that directory with the path to the script and **only** the JSONL files
+from this test, one per distinct session. The verifier prints aggregate
+results locally. Keep transcripts private.
+
+```bash
+python3 /path/to/pitstop/benchmarks/focus.py check ID /path/to/SESSION-A.jsonl /path/to/SESSION-B.jsonl
+```
+
 ## Continuation and context checks
 
 We tested the 0.2.2 CLI and 0.1.1 plugin candidate with Claude Code

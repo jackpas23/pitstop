@@ -1,60 +1,7 @@
-/* Wide view of the browser demo for the README animation. */
-.hero { display: block; padding: 0; width: 100% }
-header, .hero > div:first-child, .demo::before, .guide, footer { display: none }
-.recording {
-  display: grid;
-  grid-template-columns: 40% 60%;
-  grid-template-rows: 72px 316px 76px;
-  padding: 0;
-  border-radius: 0;
-  box-shadow: none;
-  width: 1040px;
-}
-.toolbar { grid-column: 1/-1; padding: 0 32px; font-size: 19px; letter-spacing: .035em }
-.toolbar span:first-child::before { content: "▰▰  "; font-size: 22px }
-#count { font-size: 21px }
-.demo ol { padding: 14px 0; margin: 0 0 0 23px; border: none }
-.demo li {
-  justify-content: flex-start;
-  gap: 16px;
-  font: 600 24px Arial, sans-serif;
-  height: 48px;
-  padding: 0 14px;
-  color: #b6c9c1;
-}
-.demo li::before { font-size: 19px }
-.demo li[aria-current=step] { color: var(--ink); background: var(--lime); border-radius: 6px }
-.demo li[aria-current=step]::before { color: var(--ink) }
-.demo li span { display: none }
-.readout { padding: 6px 26px 0 46px; margin: 28px 0 28px 40px; border-left: 1px solid #42534e }
-#file { margin: 0; font-size: 21px }
-.demo.recording #event { display: block; font: 700 34px/1.14 Arial, sans-serif; letter-spacing: -.025em; margin: 16px 0 0 }
-#answer { font: 700 28px/1.2 Arial, sans-serif; margin-top: 24px }
-#answer::before {
-  content: "EXAMPLE NOTE";
-  display: block;
-  margin: 0 0 7px;
-  color: #b6c9c1;
-  font: 18px var(--mono);
-  letter-spacing: .05em;
-}
-#advance:not([hidden]) {
-  grid-column: 1/-1;
-  background: #253d36;
-  color: white;
-  font-size: 25px;
-  font-weight: 500;
-  padding-inline: 36px;
-  height: 100%;
-  border-radius: 0;
-}
-#advance::before { content: attr(data-command); font: 700 22px var(--mono); color: var(--lime) }
-#advance span { display: none }
-.recording.clearing .readout { padding-top: 70px }
-.clearing #file { font: bold 38px var(--mono) }
-.demo.recording.clearing #event { font-size: 28px }
-.clearing #answer { display: none }
-
-.demo.recording.saved #file::before { content: none }
-#advance:focus-visible { outline: none }
-.recording .ledger { margin: 14px 0 0 55px; font: 600 24px/48px Arial, sans-serif; color: var(--lime) }
+/* Render the same interactive scenes as an edge-to-edge 2:1 media asset. */
+body, main.guide, .guide article.wrap, .story { padding: 0; margin: 0; border: 0; width: 100%; max-width: none }
+header, footer, article > :not(.story), .story-controls:not([hidden]) { display: none }
+.film { border-radius: 0 }
+.track::before, .car { transition: none }
+.pending-stamp .stamp { visibility: hidden }
+.preview #frame { display: none }

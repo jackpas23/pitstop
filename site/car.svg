@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 186 52">
+  <defs>
+    <g id="wheel">
+      <circle r="14" fill="#0b1716" stroke="#8caa9f" stroke-width="1.6"/>
+      <circle r="9.5" fill="#263e39" stroke="#ccfb76" stroke-width="1.5"/>
+      <path stroke="#def2de" stroke-width="2" d="M0-7V7M-7 0H7M-5-5 5 5M-5 5 5-5"/>
+      <circle r="3.2" fill="#0b1716"/>
+    </g>
+  </defs>
+  <path stroke="#79aa88" stroke-width="2" d="M2 23h36M14 29h19M0 36h43"/>
+  <path fill="#c5fa72" d="M26 3h24l2 5H42l5 18 17-5 6-10h17l10 9h17l9 2 26 7 25 3 10 6-1 4H36L29 23l6-4-3-10h-6Z"/>
+  <path fill="#faf9f2" d="M26 3h24l2 4H26zm69 17h19l9 2 26 7-4 4-34-5H91z"/>
+  <path d="m46 23 22-4 7-5h10l9 6 23 4-5 9H64L55 27Zm18 13h64l-1 4H64Z" fill="#00865a"/>
+  <path d="M95 21q0-15 11-15t11 15Z" fill="#14231f" stroke="#faf9f2" stroke-width="2.3"/>
+  <path d="M100 20v-4a6 6 0 1 1 12 0v4Z" fill="#ff985e"/>
+  <path d="M106 14h7v3h-7zM99 26h20l-10 7H94zM36 30h25v10H35zM165 33h15v4h-15z" fill="#122421"/>
+  <path fill="#fff" d="M68 23h6l-3 8h-6zm12 0h6l-3 8h-6zm-7 4h6l2-4h-6Z"/>
+  <use href="#wheel" x="49" y="36"/><use href="#wheel" x="144" y="36"/>
+</svg>

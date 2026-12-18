@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 URL = "https://jackpas23.github.io/pitstop/"
 GITHUB = "https://github.com/jackpas23/pitstop"
+LONG_TASKS = "claude-code-long-tasks.html"
 
 
 class Page(HTMLParser):
@@ -84,7 +85,7 @@ def test_share_cards_reference_the_deployed_png(page):
     assert struct.unpack(">II", image[16:24]) == dimensions == (1280, 640)
 
 
-@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html"])
+@pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html", LONG_TASKS])
 def test_no_dead_navigation_or_third_party_scripts(path):
     page = Page(path)
     ids = [el["id"] for _, el in page.tags if "id" in el]
@@ -112,8 +113,8 @@ def test_search_pages_and_text_index_are_staged_and_linked(page):
     guide = "claude-code-compact.html"
     sitemap = {node.text for node in ET.parse(SITE / "sitemap.xml").findall(".//{*}loc")}
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
-    assert sitemap == {URL, URL + guide}
-    for file in (guide, "llms.txt"):
+    assert sitemap == {URL, URL + guide, URL + LONG_TASKS}
+    for file in (guide, LONG_TASKS, "llms.txt"):
         assert file in [a["href"] for a in page.elements("a")]
         assert f"site/{file}" in workflow
     comparison = Page(guide)
@@ -161,3 +162,59 @@ def test_indexnow_verification_file_is_public_and_scoped_to_the_site():
     assert "site/indexnow.txt" in workflow
     assert f"base={URL}" in workflow
     assert "keyLocation=${base}indexnow.txt" in workflow
+
+
+def test_long_task_guide_is_discoverable_and_matches_the_measurements(page):
+    guide = Page(LONG_TASKS)
+    raw = (SITE / LONG_TASKS).read_text()
+    assert len(guide.elements("h1")) == len(guide.elements("title")) == 1
+    assert [el["href"] for el in guide.elements("link") if el["rel"] == "canonical"] == [URL + LONG_TASKS]
+    assert guide.schema[0]["about"]["@id"] == page.schema[0]["@id"]
+    assert guide.schema[0]["url"] == URL + LONG_TASKS
+    assert URL + LONG_TASKS in (SITE / "llms.txt").read_text()
+    assert LONG_TASKS in [a["href"] for a in Page("claude-code-compact.html").elements("a")]
+    assert "noindex" not in raw.lower()
+    for term in ("pitstop focus", "--resume", "RT-384", "CAD 670", "0.867 s", "1.098 s", "0.521 s", "0.634 s"):
+        assert term in raw
+    for timing in ("0.867 s", "1.098 s", "0.521 s", "0.634 s"):
+        assert timing in (ROOT / "docs/benchmark.md").read_text()
+    assert GITHUB + "/blob/main/docs/benchmark.md#one-task-across-context-windows" in raw
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+    for file in ("story.js", "story.css", "car.svg", LONG_TASKS):
+        assert f"site/{file}" in workflow and (SITE / file).is_file()
+    assert "${base}" + LONG_TASKS in workflow
+
+
+def test_share_cards_cover_every_public_page():
+    pages = ["index.html", "claude-code-compact.html", LONG_TASKS]
+    titles, descriptions = set(), set()
+    for path in pages:
+        page = Page(path)
+        meta = {el.get("property", el.get("name")): el.get("content") for el in page.elements("meta")}
+        assert meta["og:title"] == meta["twitter:title"] and "Claude Code" in meta["og:title"]
+        assert meta["og:url"] == URL + (path if path != "index.html" else "")
+        assert meta["og:image"] == meta["twitter:image"] == URL + "social-preview.png"
+        assert meta["og:image:alt"] == meta["twitter:image:alt"] and "Pitstop" in meta["og:image:alt"]
+        assert meta["og:description"] == meta["twitter:description"]
+        titles.add(meta["og:title"])
+        descriptions.add(meta["description"])
+    assert len(titles) == len(descriptions) == len(pages)
+
+
+def test_readme_animation_has_a_text_alternative_and_small_download():
+    raw = (ROOT / "README.md").read_text()
+    intro = raw.split("## Quickstart")[0]
+    assert URL + LONG_TASKS in intro and 'src="assets/demo.gif"' in intro
+    assert "pitstop focus" in intro and "queue" in intro
+    animation = (ROOT / "assets/demo.gif").read_bytes()
+    assert animation[:6] == b"GIF89a" and b"NETSCAPE2.0" in animation
+    assert struct.unpack("<HH", animation[6:10]) == (1080, 540)
+    assert len(animation) < 800_000
+
+
+def test_story_jobs_match_the_runnable_demo():
+    text = (SITE / LONG_TASKS).read_text()
+    tasks = json.loads((ROOT / "examples/everyday/tasks.json").read_text())
+    assert len(tasks) == 6
+    for task in tasks:
+        assert f"<div>{task['title']}</div>" in text

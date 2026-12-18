@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pitstop for Claude Code – /compact alternative and task queue</title>
-  <meta name="description" content="Continue from a small text checkpoint without waiting for a summary. Try the Claude Code plugin or queue independent tasks with a fresh context per job.">
+  <title>Pitstop for Claude Code – /compact plugin and task queue</title>
+  <meta name="description" content="Try Pitstop, a Claude Code plugin and CLI. Skip summary waits at checkpoints, resume long-running tasks and run a queue with fresh context for each job.">
   <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://jackpas23.github.io/pitstop/">
   <link rel="alternate" type="text/plain" title="Pitstop documentation index" href="llms.txt">
   <link rel="icon" href="flag.svg" type="image/svg+xml">
   <meta name="theme-color" content="#faf9f2">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pitstop for Claude Code – /compact alternative and task queue">
-  <meta property="og:description" content="Continue unfinished work from a text checkpoint or run six separate jobs with a clean context for each. Try the interactive demo.">
+  <meta property="og:title" content="Pitstop for Claude Code – /compact plugin and task queue">
+  <meta property="og:description" content="Try Pitstop, a Claude Code plugin and CLI. Skip summary waits at checkpoints, resume long-running tasks and run a queue with fresh context for each job.">
   <meta property="og:url" content="https://jackpas23.github.io/pitstop/">
   <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Pitstop's Claude Code queue with quotes, meetings, expenses, translation, email and code review.">
+  <meta property="og:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pitstop for Claude Code – /compact alternative and task queue">
-  <meta name="twitter:description" content="One-time Claude Code setup for /compact handoffs, proactive clears and a task queue for everyday work or code.">
+  <meta name="twitter:title" content="Pitstop for Claude Code – /compact plugin and task queue">
+  <meta name="twitter:description" content="Try Pitstop, a Claude Code plugin and CLI. Skip summary waits at checkpoints, resume long-running tasks and run a queue with fresh context for each job.">
   <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
-  <meta name="twitter:image:alt" content="Pitstop demo with six tasks, from comparing quotes to reviewing code.">
+  <meta name="twitter:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -31,11 +31,13 @@
       "name": "Pitstop for Claude Code",
       "alternateName": ["Pitstop", "pitstop-queue", "jackpas23/pitstop"],
       "author": {"@type": "Person", "name": "jackpas23", "url": "https://github.com/jackpas23"},
-      "description": "A Claude Code plugin for bounded text handoffs and a Python task queue that clears context between independent jobs.",
+      "description": "A Claude Code plugin for /compact handoffs and a Python CLI that resumes long tasks from checkpoints or runs independent jobs in fresh contexts.",
       "image": "https://jackpas23.github.io/pitstop/social-preview.png",
       "url": "https://jackpas23.github.io/pitstop/",
       "codeRepository": "https://github.com/jackpas23/pitstop",
       "programmingLanguage": "Python",
+      "identifier": "jackpas23/pitstop",
+      "readme": "https://github.com/jackpas23/pitstop/blob/main/README.md",
       "runtimePlatform": "Python 3.10+ on Linux or macOS",
       "license": "https://github.com/jackpas23/pitstop/blob/main/LICENSE",
       "sameAs": "https://pypi.org/project/pitstop-queue/"
@@ -59,8 +61,8 @@
     <section class="hero wrap">
       <div>
         <h1><span class="label"><span class="stripe"></span> Pitstop for Claude Code</span>
-          Fresh context.<br><em>Every task.</em></h1>
-        <p class="intro">Continue from a small text checkpoint without waiting for <code>/compact</code> to write a summary. Or queue up work, from checking receipts to reviewing code, with fresh context for each task.</p>
+          Fresh context.<br><em>Same goal.</em></h1>
+        <p class="intro">Use the Claude Code plugin to skip the summary wait when a chat fits the checkpoint. With the CLI, <a href="claude-code-long-tasks.html">keep one long task moving</a> or queue independent jobs from checking receipts to reviewing code.</p>
         <div class="actions">
           <a href="#compact">Install the plugin ↓</a>
           <a href="#queue">Try the task queue ↓</a>
@@ -88,7 +90,7 @@
     </section>
     <section class="guide" id="setup">
       <div class="wrap">
-        <h2 id="compact">A <code>/compact</code> alternative for Claude Code</h2>
+        <h2 id="compact">A Claude Code plugin for <code>/compact</code> handoffs</h2>
         <p>When the recorded text fits, the Pitstop plugin skips the summary request.
           It carries completed requests and replies into a fresh session, then asks Claude to continue unfinished work.
           The continuation uses one model turn. Tool output and shell state stay behind.</p>
@@ -111,6 +113,17 @@
           <a href="claude-code-compact.html">See what each option keeps and compare switch times ↗</a></p>
         <p>Already using the <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#use-pitstop-in-your-usual-claude-code-command">direct CLI integration</a>?
           Use only one set of handoff hooks. <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#install-the-claude-code-plugin">Plugin settings and removal ↗</a></p>
+        <h2 id="focus">One long task across context windows</h2>
+        <p>When each step depends on an earlier decision, use the Focus command in
+          <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a>.
+          It saves the goal, decisions and next step. A refresh between milestones
+          skips the summary wait and continues automatically. If Claude auto-compacts
+          mid-step, Focus restores your checkpoint.</p>
+        <pre class="note"><code>pitstop focus "Check the invoices and draft a discrepancy report. No payments."</code></pre>
+        <p>Run <code>pitstop focus --list</code> to find interrupted work.
+          <a href="claude-code-long-tasks.html">Walk through a shipment correction across two sessions ↗</a> ·
+          <a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md">Inspect or resume a task ↗</a>
+          · <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#one-task-across-context-windows">Read the live results ↗</a></p>
         <h2 id="queue">Try the Claude Code task queue</h2>
         <p>The separate <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a> package provides the
           <code>pitstop</code> command. Install it with uv, or use <code>python3 -m pip install pitstop-queue</code>

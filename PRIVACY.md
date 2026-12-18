@@ -13,6 +13,18 @@ checkpoint for the active session. Normal session exit removes it. An
 interrupted process can leave local state behind. Avoid pasting secrets.
 The old Claude transcript remains governed by Claude Code's own settings.
 
+An explicit [Focus session](docs/focus.md) keeps a separate, persistent
+checkpoint under `~/.local/state/pitstop/focus/ID/` by default. It contains
+your goal and resume note, project path, session IDs, reported results,
+facts, next steps, tool counts and recent token counts. Its hooks use the
+latest matching Claude transcript entry for usage. They discard raw tool
+arguments and output. Claude can still include sensitive text in a progress
+report. Avoid secrets in prompts, reports and shell history. Exit the session
+and use `pitstop focus --forget ID` to delete the saved checkpoint and
+temporary session data left by an interrupted launcher. Empty lock files
+can remain.
+Claude's transcripts and any project files have their own lifetimes.
+
 Pitstop's task queue stores briefs, status and results in `.pitstop/run.json`
 inside the folder where you start it. Those files can contain your work. Keep
 the folder private or remove the run when you no longer need it.

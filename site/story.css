@@ -1,0 +1,96 @@
+/* The stage scales to the article, the README GIF and the 2:1 share card. */
+.story { container-type: inline-size; margin: 32px 0 14px }
+.film {
+  --mint: #c4fa71;
+  --gate: repeating-conic-gradient(var(--mint) 0 25%, transparent 0 50%) 0 0 / 1.65cqw 1.65cqw;
+  position: relative;
+  height: 50cqw;
+  overflow: hidden;
+  isolation: isolate;
+  background: #102620;
+  color: var(--paper);
+  border-radius: 12px;
+}
+.film::before, .film::after {
+  position: absolute; z-index: -1; inset: 0 0 0 52%; content: "";
+  background: radial-gradient(#325043 0.8px, transparent 1px) 0 0 / 1.45cqw 1.45cqw;
+  mask-image: linear-gradient(90deg, transparent, black 28%);
+}
+.film::after { inset: -12% 2% -8% 73%; transform: skew(-20deg); background: #194034; opacity: .78 }
+.mast { position: absolute; inset: 3.6cqw 5cqw auto; display: flex; gap: 1.5cqw; align-items: center }
+.mast b { font: italic 900 3.6cqw/1 Arial, sans-serif; letter-spacing: -.07em }
+.mast b::before { content: ""; display: inline-block; width: 3.3cqw; height: 2.5cqw; background: var(--gate); transform: skew(-13deg); margin-right: 1cqw }
+.mast span { font: 600 1.65cqw var(--mono); color: #c9ded5 }
+#frame { margin-left: auto; color: var(--mint); font-size: 1.7cqw }
+.message { position: absolute; inset: 11.6cqw auto auto 5cqw; width: 52cqw }
+.message strong { display: block; font: 900 7.3cqw/.95 Arial, sans-serif; letter-spacing: -.065em }
+.message i { color: var(--mint) }
+.message p { width: 44cqw; margin: 2.1cqw 0 0; font: 500 2.38cqw/1.23 Arial, sans-serif; letter-spacing: -.015em }
+.scene > code, .scene .caption {
+  position: absolute; left: 5cqw; top: 38cqw; max-width: 90cqw;
+  font: 600 2.2cqw/1.3 var(--mono); color: var(--mint); letter-spacing: -.025em;
+}
+.scene > code::before { content: "$ "; color: #c6d3c6 }
+.scene .caption { font: 500 2.35cqw/1.25 Arial, sans-serif; color: var(--paper) }
+.caption b { color: var(--mint); font-family: var(--mono) }
+.paper, .jobs, .exchange { position: absolute; right: 7cqw; top: 10.5cqw; width: 32.4cqw }
+.paper { transform: rotate(4deg) }
+.paper::before {
+  position: absolute; content: ""; inset: 0; transform: rotate(-12deg) translateX(-1cqw); border-radius: 1cqw;
+  background: var(--mint); box-shadow: 0 .75cqw #091b15;
+}
+.slip {
+  font: 1.75cqw/1.2 var(--mono);
+  background: var(--paper); position: relative; color: var(--ink); height: 24.3cqw;
+  padding: 2.4cqw 2.5cqw; border-radius: 1cqw 1cqw 0 0;
+  mask: radial-gradient(circle at bottom, transparent .56cqw, black .6cqw) bottom left / 1.8cqw 100%;
+}
+.slip small { font: bold 1.75cqw var(--mono); color: var(--green); text-transform: uppercase; letter-spacing: .025em }
+.slip b { display: block; font: 900 5.55cqw/1.3 Arial, sans-serif; letter-spacing: -.055em; margin: .27cqw 0 .6cqw }
+.slip s { color: #675952; text-decoration: line-through .45cqw #cc492a }
+.slip .pair { border-top: .18cqw dashed #99a196; padding-top: 1cqw; display: flex; justify-content: space-between; font: 600 2.1cqw/1.22 var(--mono) }
+.slip .pair + .pair { border: none }
+.barcode { margin-top: 1.65cqw; height: 3.2cqw; background: repeating-linear-gradient(90deg,#14231f 0 .28cqw,transparent .28cqw .54cqw,#14231f .54cqw 1cqw,transparent 1cqw 1.44cqw,#14231f 1.44cqw 1.62cqw,transparent 1.62cqw 1.86cqw) }
+.stamp { width: fit-content; margin: 1cqw auto 0; color: var(--green); text-transform: uppercase; border: .27cqw solid; border-radius: .4cqw; padding: .1cqw 1.4cqw; font: 900 2cqw var(--mono); transform: rotate(-9deg) }
+.jobs { top: 9cqw; right: 5cqw; width: 37cqw; font: bold 2.22cqw/4.52cqw Arial, sans-serif; counter-reset: number }
+.jobs div { border-bottom: 1px solid #567365; counter-increment: number }
+.jobs div::before { content: "0" counter(number) " "; font: 1.65cqw var(--mono); color: #c9ded5 }
+.jobs div::after { float: right; color: var(--mint); content: "✓" }
+.jobs .pending { opacity: .55 }
+.jobs .pending::after { content: "·" }
+.exchange { width: 34cqw; font: 600 2.12cqw/1.24 Arial, sans-serif }
+.exchange div { padding: 1.15cqw 2cqw; margin: 0 3cqw 1.45cqw 0; background: var(--paper); border-radius: 1.4cqw 1.4cqw 1.4cqw 0; color: var(--ink) }
+.exchange div:nth-child(even) { margin-inline: 3cqw 0; border-radius: 1.4cqw 1.4cqw 0; background: var(--mint) }
+.ideas { top: 12cqw; font-size: 2.5cqw }
+.track { position: absolute; inset: auto 5cqw 2cqw; height: 4.9cqw; border-bottom: .28cqw solid #47695c }
+.track::before { position: absolute; content: ""; inset: auto 0 -.28cqw; height: .28cqw; transform-origin: left; background: var(--mint); transform: scaleX(var(--position, 0)) }
+.track::after { position: absolute; right: 0; top: .15cqw; height: 4.85cqw; width: 2.47cqw; content: ""; background: var(--gate) }
+.car { position: absolute; bottom: 0; width: 16cqw; left: calc(71cqw * var(--position, 0)) }
+@media (prefers-reduced-motion: no-preference) {
+  .car { transition: left .48s cubic-bezier(.55,.01,.24,1) }
+  .track::before { transition: transform .48s cubic-bezier(.55,.01,.24,1) }
+}
+.story-controls:not([hidden]) { display: flex; align-items: center; justify-content: space-between; margin-top: 12px }
+.story-controls span { font: 15px var(--mono) }
+.story-controls button { padding: 12px 18px; color: var(--paper); background: var(--ink) }
+.story-controls button:disabled { opacity: .5; cursor: default }
+.story-controls button:not(:disabled):hover { background: var(--green) }
+.guide pre { white-space: pre-wrap; overflow-wrap: anywhere }
+@media (max-width: 720px) {
+  .story-controls span { display: none }
+  .guide td, .guide th { white-space: normal; font-size: 14px }
+}
+@container (max-width: 610px) {
+  .film { height: 145cqw }
+  .mast { top: 5cqw }
+  .mast b { font-size: 6cqw }
+  .mast span, #frame { font-size: 3.4cqw }
+  .message { width: 91cqw; top: 16cqw }
+  .message strong { font-size: 11cqw }
+  .message p { width: 89cqw; font-size: 4.7cqw }
+  .paper, .jobs, .exchange { top: 61cqw; right: calc(50% - 16.2cqw); transform: scale(1.77) rotate(3deg); transform-origin: top }
+  .jobs, .exchange { top: 59cqw; right: 31.5cqw; transform: scale(1.86) }
+  .exchange { right: 33cqw; top: 63cqw }
+  .scene > code, .scene .caption { font-size: 4.4cqw; top: 115cqw; overflow-wrap: anywhere }
+  .track { bottom: 4cqw }
+}
