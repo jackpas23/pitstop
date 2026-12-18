@@ -17,8 +17,9 @@ The Claude Code plugin has its own version, separate from the PyPI package.
   The new session shows how to reopen the previous session by ID.
 - Checkpoints now retain bounded text from multiple turns locally. If the
   conversation is incomplete or exceeds the checkpoint budget, manual
-  compaction stays with Claude Code. Use an explicit handoff for a specific
-  next step.
+  compaction stays with Claude Code. After a successful manual summary,
+  Pitstop asks Claude to continue in place once the prompt is idle.
+  Background compaction never triggers this extra turn.
 
 ### Fixed
 - A token threshold alone could interrupt ongoing work. Even when opted in,

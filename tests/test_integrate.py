@@ -34,7 +34,7 @@ def test_integrate_installs_and_removes_only_its_own_hooks_and_skill(root, monke
     assert skill.is_file() and "Pitstop" in skill.read_text()
     assert settings.stat().st_mode & 0o777 == 0o600
     assert skill.stat().st_mode & 0o777 == 0o600
-    for event in ["UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact"]:
+    for event in ["UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact", "PostCompact"]:
         commands = [item["command"] for group in configured["hooks"][event] for item in group["hooks"]]
         assert any(
             shlex.split(command)[:5] == [sys.executable, "-m", "pitstop", "hook", "--direct"]
@@ -42,6 +42,7 @@ def test_integrate_installs_and_removes_only_its_own_hooks_and_skill(root, monke
             for command in commands
         )
     assert configured["hooks"]["PreCompact"][-1]["matcher"] == "manual"
+    assert configured["hooks"]["PostCompact"][-1]["matcher"] == "manual"
     snapshot = settings.read_bytes()
     assert cli.main(["--root", str(root), "integrate", "claude", "--scope", scope, "--auto-at", "160000"]) == 0
     assert settings.read_bytes() == snapshot

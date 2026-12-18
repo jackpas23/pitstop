@@ -92,6 +92,9 @@
         <p>When the recorded text fits, the Pitstop plugin skips the summary request.
           It carries completed requests and replies into a fresh session, then asks Claude to continue unfinished work.
           The continuation uses one model turn. Tool output and shell state stay behind.</p>
+        <p>For longer chats, Claude writes its usual summary. After a successful manual
+          <code>/compact</code>, Pitstop asks Claude to continue in the same session.
+          Background auto-compaction never triggers this extra turn.</p>
         <p>Install the plugin from <a href="https://github.com/jackpas23/pitstop">jackpas23/pitstop</a>
           with Claude Code 2.1.292 or newer. The plugin includes the hooks. No pip install is required.</p>
         <div class="install">

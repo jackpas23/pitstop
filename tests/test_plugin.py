@@ -13,7 +13,7 @@ import pytest
 from pitstop import chat, machine, state, terminal
 
 ROOT = Path(__file__).resolve().parents[1]
-EVENTS = {"UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact"}
+EVENTS = {"UserPromptSubmit", "SessionStart", "Stop", "SessionEnd", "PreCompact", "PostCompact"}
 
 
 def test_marketplace_points_at_self_contained_plugin():
@@ -40,7 +40,7 @@ def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):
                 "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"],
             }
         ]
-        if event == "PreCompact":
+        if event in ("PreCompact", "PostCompact"):
             assert groups[0]["matcher"] == "manual"
 
     # -I ignores the checkout and user site packages. The script must add its

@@ -46,6 +46,7 @@ ERROR = "error"
 #: Phases where the driver owes the terminal an action.
 ACTIONABLE = frozenset({PREPARED, RESUME_PENDING})
 HANDOFF_PROMPT = "Continue my Pitstop handoff. Ask if the request is missing."
+NATIVE_PROMPT = "Continue only unfinished work from the summary. Do not repeat actions."
 CLEAR_COMMAND = "/clear"
 #: Keep the tail bounded; this is a debugging aid, not an audit log.
 HISTORY_LIMIT = 200
@@ -156,6 +157,8 @@ def continuation(run: dict[str, Any]) -> str:
     stops matching.
     """
     task = queue.current(run)
+    if run.get("native_compaction"):
+        return NATIVE_PROMPT
     if "handoff" in run:
         return HANDOFF_PROMPT
     marker = task["id"] if task else "none"

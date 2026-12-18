@@ -6,7 +6,7 @@
     {
       "name": "pitstop",
       "source": "./",
-      "description": "Replace manual /compact with a bounded handoff and optionally switch before the next user turn."
+      "description": "Continue after a manual /compact with a text checkpoint or Claude's summary. Automatic switches are opt-in."
     }
   ]
 }

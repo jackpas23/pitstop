@@ -95,6 +95,13 @@ avoid repeating completed actions. Review the result before authorizing
 anything irreversible. Files stay in the project. Raw tool results,
 environment changes and shell history are outside the checkpoint.
 
+When Claude writes its own summary, Pitstop uses the
+[`PostCompact` hook](https://code.claude.com/docs/en/hooks#postcompact)
+to ask Claude to continue **in the same session**. This happens once after
+a successful manual compaction in a verified, idle tmux pane. Submitting
+another request or leaving the session cancels a pending continuation.
+Background auto-compaction never triggers this extra turn.
+
 Pitstop shows `claude --resume <previous-session-id>` after a successful
 switch when the prior session has a standard UUID. Run it in the original
 directory to revisit an available transcript. Check work done since the
@@ -121,8 +128,9 @@ Claude Code can still retain session history according to its own settings.
 Use text only. Name files directly if you want Claude to read them again.
 Save important decisions first. This skips the summary request and starts
 new work, which uses your Claude account. With a complete checkpoint, a manual
-`/compact` also starts a Pitstop handoff. Otherwise Claude keeps its native
-behavior. Use `pitstop chat --auto` for proactive turn-boundary handoffs.
+`/compact` also starts a Pitstop handoff. Otherwise Claude can summarize the
+conversation and continue in place. Use `pitstop chat --auto` for proactive
+turn-boundary handoffs.
 
 If the command is missing, start a new session with **`pitstop chat`**. Check `claude --version` and `pitstop --version`.
 This flow was tested with Claude Code 2.1.352. It needs local plugins and

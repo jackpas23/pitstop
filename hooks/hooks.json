@@ -5,6 +5,7 @@
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
     "SessionEnd": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
-    "PreCompact": [{ "matcher": "manual", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }]
+    "PreCompact": [{ "matcher": "manual", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "PostCompact": [{ "matcher": "manual", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }]
   }
 }

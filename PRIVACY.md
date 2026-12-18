@@ -5,6 +5,9 @@ of completed user text and assistant replies, up to 10,000 serialized bytes.
 Tool outputs are excluded. With automatic handoffs enabled, the hooks also
 read recent token usage from Claude's local transcript. That option is off
 by default. A successful handoff starts a Claude turn using your account.
+After manual native compaction, Pitstop hashes the session ID and summary
+to recognize duplicate events. It saves the digest locally. The continuation
+is a fixed instruction sent to the same Claude session.
 Pitstop removes the pending handoff at delivery. It keeps a bounded
 checkpoint for the active session. Normal session exit removes it. An
 interrupted process can leave local state behind. Avoid pasting secrets.

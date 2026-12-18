@@ -7,7 +7,8 @@ If you know the decision and the next step, yes. Run
 Code session inside tmux.
 When all recorded text exchanges fit the checkpoint, Pitstop carries them into
 a fresh session and asks Claude to continue unfinished work. An incomplete or
-oversized history uses native compaction. For a specific handoff, use
+oversized history uses native compaction. After a successful manual summary,
+Pitstop asks Claude to continue in the same session. For a specific handoff, use
 `/pitstop Keep the approved price of $84. Read email.txt and draft the reply.`
 The new session can continue in the same project or work on another task.
 
