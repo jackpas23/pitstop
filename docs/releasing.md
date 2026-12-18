@@ -144,14 +144,24 @@ maintainer tool and never runs when someone installs or uses Pitstop.
 - Compare the current search positions with the last sample on an earlier UTC
   date. A missing response appears as unavailable. GitHub returns the first
   20 public repositories by relevance. Other search engines rank independently.
-- Check daily visits, clones and referring sites. The headline totals use
-  overlapping windows. Downloads of the latest release assets include repeat
-  requests. PyPI counts can include CI and mirrors. These numbers cannot tell
-  you how many people use Pitstop.
+- Check the latest reported UTC dates for visits and clones. A missing day
+  has no published data yet. GitHub deduplicates visitors and cloners across
+  the whole 14-day window. Keep those totals separate from daily counts.
+- The website row counts visits to the repository referred by the GitHub
+  Pages domain. It covers every project on that domain. The site itself
+  collects no page views. GitHub only supplies its top referrers.
+- Downloads across published releases include the latest release and repeat
+  requests. The totals cover uploaded files, excluding automatic source
+  archives. Check the sample ZIP link on both the homepage and the video page
+  when the examples change.
+- [PyPI Stats](https://pypistats.org/faqs) excludes known mirrors in rolling
+  totals. The daily breakdown uses counts for the same UTC date. Automated
+  installs and tests can still contribute to those counts.
 - Review catalog PR states. For a merged submission, verify its public listing
   before replacing the PR in the register. Other destinations use the most
   recent manual check. Keep private submission receipts out of source control.
 
-To collect history, run the command daily from a trusted copy of the two
+To collect history, run the command hourly or daily from a trusted copy of the two
 tools and `docs/distribution.csv` with their directory layout intact.
-Refreshing the report only reads from GitHub and PyPI Stats.
+Refreshing the report only reads from GitHub and PyPI Stats. The local
+PyPI cache expires at 01:30 UTC, after the scheduled daily update.

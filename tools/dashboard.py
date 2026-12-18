@@ -83,7 +83,9 @@ def render(data: dict, prior: dict, channels: list[dict]) -> str:
         return [
             repo.get("stars"),
             repo.get("forks"),
+            (sample.get("views") or {}).get("count"),
             (sample.get("views") or {}).get("uniques"),
+            (sample.get("clones") or {}).get("count"),
             (sample.get("clones") or {}).get("uniques"),
             (sample.get("downloads") or {}).get("last_week"),
         ]
@@ -91,7 +93,15 @@ def render(data: dict, prior: dict, channels: list[dict]) -> str:
     stats = "".join(
         f"<div>{label}<strong>{text(current)}</strong>Prior {text(before)}</div>"
         for label, current, before in zip(
-            ("Stars", "Forks", "Visitors · 14d", "Cloners · 14d", "PyPI downloads · 7d"),
+            (
+                "Stars",
+                "Forks",
+                "Views · 14d",
+                "Unique visitors · 14d",
+                "Clones · 14d",
+                "Unique cloners · 14d",
+                "PyPI downloads · 7d",
+            ),
             summary(data),
             summary(prior),
             strict=True,
@@ -119,6 +129,32 @@ th:first-child,td:first-child{{text-align:left}}th{{background:#e7efdb}}
 <article>{stats}</article>
 <p>Traffic and package counts use rolling windows. They can include automation and maintainer tests. Never sum overlapping windows or treat downloads as people.</p>"""
     ]
+    dates = []
+    for key in ("views", "clones"):
+        rows = (data.get(key) or {}).get(key) or []
+        day = max((row["timestamp"][:10] for row in rows), default=None)
+        dates.append(f"{key.title()} through {text(day)}" if day else f"Latest {key[:-1]} date unavailable")
+    parts.append(f"<p>{' · '.join(dates)} (UTC). Newer days have no report yet.</p>")
+    sources = data.get("referrers")
+    site = next((r for r in sources or [] if r["referrer"] == "jackpas23.github.io"), None)
+    referrals = MISSING if sources is None else "No separate row in GitHub's top referrers"
+    if site:
+        referrals = f"{text(site['count'])} repository views · {text(site['uniques'])} unique visitors"
+    parts.append(
+        f"<h2>Website referrals · 14 days</h2><p>{referrals}</p><p>GitHub reports referrals from the entire jackpas23.github.io domain. Website page views are unmeasured.</p>"
+    )
+    package = data.get("downloads") or {}
+    parts.append("<h2>PyPI downloads</h2>")
+    if package:
+        parts.append(table(("Day", "Week", "Month"), [[package[k] for k in ("last_day", "last_week", "last_month")]]))
+        parts.append("<p>Rolling counts exclude known mirrors and can still include automated downloads.</p>")
+    else:
+        parts.append(MISSING)
+    if daily := package.get("daily"):
+        total, filtered = daily["with_mirrors"], daily["without_mirrors"]
+        parts.append(
+            f"<p>{text(daily['date'])} UTC · {total} total · {total - filtered} known mirror downloads · {filtered} remaining</p>"
+        )
     for key in ("views", "clones"):
         sample = data.get(key)
         parts.append(f"<h2>Daily {key}</h2>")
@@ -139,9 +175,24 @@ th:first-child,td:first-child{{text-align:left}}th{{background:#e7efdb}}
             if rows is None
             else table((field.title(), "Views", "Unique"), ((r[field], r["count"], r["uniques"]) for r in rows))
         )
-    release = data.get("release")
-    parts.append("<h2>Latest GitHub release</h2>")
-    parts.append(table((release["tag"], "Lifetime downloads"), release["assets"].items()) if release else MISSING)
+    release, assets = data.get("release"), data.get("release_downloads")
+    parts.append("<h2>GitHub release files</h2>")
+    if assets is not None:
+        parts.append(
+            f"<p>{sum(assets.values())} downloads across published releases. Counts include the latest release and repeat downloads.</p>"
+        )
+    latest = release["assets"] if release else {}
+    parts.append(
+        table(
+            ("File", release["tag"] if release else "Latest", "All releases"),
+            (
+                (name, latest.get(name), (assets or {}).get(name))
+                for name in sorted(latest.keys() | (assets or {}).keys())
+            ),
+        )
+        if release or assets is not None
+        else MISSING
+    )
     parts.append(
         "<h2>GitHub repository search</h2><p>Default relevance among public repositories. Positions can change between searches.</p>"
     )

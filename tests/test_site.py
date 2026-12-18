@@ -263,3 +263,8 @@ def test_release_feed_and_navigation(path):
         assert WATCH in [link["href"] for link in page.elements("a")]
     else:
         assert feed in [link["href"] for link in page.elements("a")]
+
+
+def test_sample_download_is_a_visible_link_on_the_home_and_video_pages(page):
+    for doc in (page, Page(WATCH)):
+        assert GITHUB + "/releases/download/v0.3.0/everyday.zip" in [a.get("href") for a in doc.elements("a")]
