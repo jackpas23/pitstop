@@ -1,0 +1,12 @@
+{
+  "name": "jackpas23-pitstop",
+  "description": "Pitstop: fresh context and task handoffs for Claude Code",
+  "owner": { "name": "jackpas23" },
+  "plugins": [
+    {
+      "name": "pitstop",
+      "source": "./",
+      "description": "Replace manual /compact with a bounded handoff and optionally switch before the next user turn."
+    }
+  ]
+}
