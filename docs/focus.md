@@ -101,11 +101,25 @@ a request for input or outstanding background work pauses automation.
 
 ## What survives
 
+**Does Pitstop search past conversations?** Focus reads the task's local
+JSON file and [selects fields by fixed rules](../src/pitstop/focus.py).
+There is no vector index, embedding service or semantic search. The saved
+history can grow without putting every step back into the model's context.
+In an ongoing session Claude still sees the current conversation. After
+native compaction Claude also has its own summary.
+
 The working brief is bounded to 9,500 UTF-8 bytes. It prioritizes the goal,
 latest user correction, facts and next action, then includes up to six recent
 outcomes that fit. The full step history remains available through
 `--status ID --json`. Goal, correction and cumulative facts have separate
 limits of 2,400, 800 and 3,000 JSON bytes. Keep long evidence in project files.
+
+For example, if step one records a currency as a fact, it survives step
+100 unless a later milestone changes it. A comment that only appears in
+the first result falls out of the recent list. To use it later, review
+`pitstop focus --status ID --json` and include it in a resume note, or
+reference a file Claude can read. Tool counts describe unfinished work
+without storing the original arguments or output.
 
 Claude reports the results. Pitstop cannot verify that a payment, upload or
 other external action occurred exactly once. In particular, a process can

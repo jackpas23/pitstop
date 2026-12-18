@@ -86,6 +86,18 @@ These checks use the real terminal and hooks with scripted responses and
 usage counts. They test which requests happen. Use the hosted trials above
 for observed timing.
 
+### What reaches step 100?
+
+In a separate terminal run with the same local endpoint, we set
+`--max-steps 100` and used 100 different fictional order slips. The
+transcripts recorded 100 distinct reads, 99 fresh sessions after startup,
+200 work requests and zero native compactions. The final session's
+`SessionStart` hook received the batch identifier saved in step one,
+the results of steps 94 through 99 and the next action. The Focus brief
+was 1,547 UTF-8 bytes plus a 31-byte handoff label. The final local JSON
+file held all 100 steps. These byte counts exclude Claude's ordinary
+instructions and any other context it loads.
+
 In a separate interruption test, we paused after milestone one, exited
 Claude and resumed the same ID. The second process used the saved reference
 and only read the two remaining files. A development run also exposed a

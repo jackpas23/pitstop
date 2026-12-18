@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "pitstop-queue"
 version = "0.3.0"
-description = "Keep long Claude Code tasks moving across context windows, resume from checkpoints, or run independent jobs in a fresh-context queue."
+description = "Claude Code CLI for long-running tasks, context checkpoints and a fresh-context task queue. Resume after interruptions or skip the summary wait at a checkpoint."
 dynamic = ["readme"]
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 keywords = [
     "claude-code", "claude-code-plugin", "claude-code-hooks", "coding-agent", "context-window",
     "auto-compact", "compact-alternative", "context-management", "context-engineering", "cli",
-    "task-queue", "tmux", "task-automation", "workflow-automation", "developer-tools",
+    "task-queue", "tmux", "task-automation", "workflow-automation", "developer-tools", "checkpoints", "long-running-tasks",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

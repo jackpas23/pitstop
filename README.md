@@ -1,19 +1,8 @@
 # Pitstop for Claude Code
 
-**Keep one long Claude Code task moving across context windows, or run a checklist one job at a time.**
+**Keep Claude working when the context window fills.** Give `pitstop focus` one goal. It saves progress and continues from a checkpoint in a fresh session, skipping the wait for a summary at that switch.
 
-**Long tasks** · Give [`pitstop focus`](docs/focus.md) one goal. Claude saves decisions as it works, then continues in a fresh context at a checkpoint without waiting for a summary. You can also resume after an interruption.
-
-**Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
-When the completed text exchanges fit, `/compact` carries them into a fresh session
-and asks Claude to continue unfinished work. Skipping the [summary request](https://code.claude.com/docs/en/costs)
-can save time and input tokens. For longer chats Claude writes its usual summary,
-then Pitstop asks it to continue in place. Automatic context switches are **off by default**.
-
-**Task queue** · The separate [`pitstop-queue` CLI](https://pypi.org/project/pitstop-queue/)
-can compare quotes, summarize a meeting, check receipts, translate an invitation, draft a reply
-and review code. It saves each result and runs `/clear` between jobs.
-[Try the 1 MB experiment](https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb) to see exactly what the next task receives.
+For everyday chats, the **Claude Code plugin** offers a [`/compact` alternative](https://jackpas23.github.io/pitstop/claude-code-compact.html). For independent work, the **task queue** gives each job fresh context and keeps the answers on disk.
 
 [![CI](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackpas23/pitstop/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
@@ -21,33 +10,18 @@ and review code. It saves each result and runs `/clear` between jobs.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
 
-[Interactive demo](https://jackpas23.github.io/pitstop/) · [Claude Code plugin](docs/install.md#install-the-claude-code-plugin) · [Six sample tasks](examples/everyday/) · [More workflows](examples/) · [Setup](docs/install.md) · [Compare options](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+[<img src="assets/demo.gif" width="1080" alt="Pitstop for Claude Code keeps a corrected shipment total across a context switch, then queues quotes, meeting notes, receipts, translation, email and code review.">](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html)
 
-<img src="assets/demo.gif" alt="Pitstop steps through quotes, meeting notes, expenses, translation, an email draft and a code review. Five automatic clears leave all six example notes available." width="960">
-
-The animation shows example answers. [Explore all six tasks in your browser](https://jackpas23.github.io/pitstop/).
+[Walk through the demo at your pace](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html) · [Try six jobs in your browser](https://jackpas23.github.io/pitstop/) · [Install the plugin](docs/install.md#install-the-claude-code-plugin) · [See the measurements](docs/benchmark.md)
 
 ## Quickstart
 
-On Linux or macOS with Python 3.10+ and tmux, install the Claude Code plugin in one command:
-
-```bash
-claude plugin install pitstop --marketplace jackpas23/pitstop
-tmux new -s work
-claude
-```
-
-This bundles Pitstop's hook and `/pitstop:pitstop` skill, so a separate PyPI
-install is unnecessary for handoffs. An eligible `/compact` starts one continuation turn
-using your Claude account. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
-For the task queue and CLI, use `uv tool install pitstop-queue` or
-`python3 -m pip install pitstop-queue` in a virtual environment.
-
 ### One long task across context windows
 
-With the CLI installed, start in the folder containing your work.
+On Linux or macOS, install Python 3.10+, tmux and Claude Code. Sign in to Claude once. From the folder containing your work, run the following commands.
 
 ```bash
+uv tool install pitstop-queue
 pitstop focus "Reconcile the invoices in receipts/. Save a discrepancy report. Do not send payments."
 ```
 
@@ -63,12 +37,33 @@ next model request. Claude finished each trial with the correct total and
 zero repeated reads. A large step can still trigger native compaction.
 If it does, Focus restores the checkpoint alongside Claude’s summary.
 
+**What goes back into context?** Focus reads a local JSON checkpoint. It
+keeps the goal, saved facts, latest correction, next step and up to six
+recent results in a [bounded brief](docs/focus.md#what-survives). There is
+no semantic search. Keep older evidence in files Claude can read.
+
 Run `pitstop focus --list` to find the task, then `pitstop focus --status ID`
 to see what Claude recorded. After an interruption, check the files for
 unfinished work before running `pitstop focus --resume ID`.
 
 The default limit is 12 milestones per launch. Model usage and normal
 permission checks apply. [How it works](docs/focus.md) · [Live test and evidence](docs/benchmark.md#one-task-across-context-windows)
+
+Use `python3 -m pip install pitstop-queue` in a virtual environment if you prefer pip. The CLI includes both Focus and the queue.
+
+### Install the Claude Code plugin for everyday chats
+
+For quick handoffs in your regular `claude` session, install the plugin on Linux or macOS with Python 3.10+ and tmux. Skip the second line if you already use tmux.
+
+```bash
+claude plugin install pitstop --marketplace jackpas23/pitstop
+tmux new -s work
+claude
+```
+
+This bundles Pitstop's hook and `/pitstop:pitstop` skill, so a separate PyPI
+install is unnecessary for handoffs. An eligible `/compact` starts one continuation turn
+using your Claude account. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
 
 ### Alternative setup with the CLI
 
@@ -171,6 +166,18 @@ Setup creates local hooks and a new queue. It leaves an existing run intact.
 
 [Customize a queue](docs/install.md#customize-a-queue) · [Add hooks to an existing setup](docs/install.md#wiring-the-hook) · [More recipes](examples/)
 
+## What can I use Pitstop for?
+
+| Goal | What to run |
+| --- | --- |
+| Finish a research report across sessions | `pitstop focus "Compare the papers in sources/. Save citations and draft the report."` |
+| Audit expenses without losing corrections | `pitstop focus "Find duplicate receipts. Keep the exceptions in approved.csv. Do not submit anything."` |
+| Migrate code one module at a time | `pitstop focus "Migrate the modules in PLAN.md. Preserve the public API and run tests after each change."` |
+| Pick up a decision from a previous chat | In the plugin, use `/pitstop:pitstop We chose Oak Print at $84. Draft the order. Do not send it.` |
+| Batch translations, draft replies and review a patch | [Preview the six-task example](examples/everyday/) or [bring your own checklist](examples/). |
+
+[Setup and removal](docs/install.md) · [Compare workflows](docs/alternatives.md) · [Discussions](https://github.com/jackpas23/pitstop/discussions)
+
 ## How much context does Pitstop save?
 
 **How long does a switch take?** In [two live comparisons](docs/benchmark.md#live-task-switches)
@@ -181,7 +188,7 @@ The question needed no earlier context. Timings vary with the conversation and m
 **Six tasks, five automatic clears, six saved notes.** Pitstop keeps prior
 answers out of the next brief. In a [regression test](tests/test_machine.py),
 adding **1 MB of notes** to the first five jobs added **zero bytes** to the
-sixth handoff and brief. In the sample queue, 0.1.9 also sends **37% less
+sixth handoff and brief. [Run the experiment](https://nbviewer.org/gist/jackpas23/837c2d002015105538472d4bcb23421a/pitstop-queue.ipynb) to inspect the exact text. In the sample queue, 0.1.9 also sends **37% less
 brief text** than 0.1.8, measured in UTF-8 bytes.
 
 Clearing unrelated work can save input tokens. You still pay for new prompts,

@@ -1,6 +1,6 @@
 # Pitstop for Claude Code
 
-> Pitstop (jackpas23/pitstop) is an MIT-licensed Claude Code plugin for context handoffs and a separate Python task queue for independent work. The PyPI distribution is pitstop-queue. The shell command is pitstop.
+> Pitstop (jackpas23/pitstop) is an MIT-licensed Claude Code plugin and Python CLI for context management. The plugin can skip a summary when a text checkpoint fits. The CLI handles long-running tasks and queues independent jobs. The PyPI distribution is pitstop-queue. The shell command is pitstop.
 
 The plugin can replace a manual /compact in a verified tmux pane. It carries completed text exchanges in a 10,000-byte checkpoint, skips the summary and asks Claude to continue unfinished work in a new model turn. Tool results and shell state are excluded. For incomplete or oversized history Claude writes its native summary. After successful manual compaction Pitstop asks Claude to continue once in the same session. Background compaction adds no continuation. Automatic switches are off by default and require a single complete exchange when enabled. Claude Code can still auto-compact mid-turn.
 
@@ -10,8 +10,11 @@ For a task queue, install the CLI with `uv tool install pitstop-queue`. Run `pit
 
 For one long-running Claude Code task with dependent steps, use the CLI command `pitstop focus "goal"`. At a completed milestone over the threshold, Focus can skip the summary request and continue in a fresh context with the goal, decisions and next action. If Claude auto-compacts during a turn, Focus restores progress alongside the summary. Use --list, --status ID and --resume ID to recover a task. The default budget is 12 milestones per launch. The standalone plugin handles ordinary chat handoffs separately.
 
+Focus reads a local JSON checkpoint from ~/.local/state/pitstop/focus/ID/task.json by default. It selects fields by fixed rules without semantic search. The working brief is capped at 9,500 UTF-8 bytes, including up to six recent results, the original goal, latest correction, durable facts, unfinished tool counts and next action. In a fresh context an old result outside this window needs an explicit reference or a saved fact.
+
 ## Setup and examples
 
+- [Long-running tasks across Claude Code context windows](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html) shows a correction carried into a new session and the limits of four measured refreshes.
 - [Long tasks and recovery](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/focus.md) covers the Focus CLI, checkpoint contents, token thresholds, failure modes and resuming after an interruption.
 
 - [Pitstop source and releases](https://github.com/jackpas23/pitstop): Canonical repository and plugin marketplace.

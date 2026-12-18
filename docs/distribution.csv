@@ -1,10 +1,11 @@
 channel,status,checked_utc,public_url,depends_on,maintenance
 GitHub,owned,2026-12-18,https://github.com/jackpas23/pitstop,repo pages,"Update About, topics, preview and default branch links."
-GitHub Pages,owned,2026-12-18,https://jackpas23.github.io/pitstop/,repo pages raw package,"Redeploy both HTML pages, llms.txt, preview, sitemap and IndexNow verification."
+GitHub Pages,owned,2026-12-18,https://jackpas23.github.io/pitstop/,repo pages raw package,"Redeploy the home page, comparison and long-task guide, llms.txt, preview, sitemap and IndexNow verification."
+Focus walkthrough,owned,2026-12-18,https://jackpas23.github.io/pitstop/claude-code-long-tasks.html,repo pages raw package,"Keep guide, dashboard examples, README GIF, release video, search links and shared preview in sync."
 Claude Code marketplace,owned,2026-12-18,https://github.com/jackpas23/pitstop/blob/main/.claude-plugin/marketplace.json,repo marketplace,"Keep the marketplace identifier stable. Change the owner and test a clean install."
 Claude Code plugin,owned,2026-12-18,https://github.com/jackpas23/pitstop/blob/main/.claude-plugin/plugin.json,repo pages marketplace,"Change repository, homepage, support, documentation and privacy URLs. Release a new plugin version."
 Plugin release,owned,2026-12-18,https://github.com/jackpas23/pitstop/releases,repo marketplace,"Retain plugin tags from pitstop--v0.1.0 onward. Test install instructions in the release notes."
-GitHub releases,owned,2026-12-18,https://github.com/jackpas23/pitstop/releases/latest,repo pages,"Audit notes and links to everyday.zip at v0.1.9, v0.1.10, v0.2.0, v0.2.1 and v0.2.2. Preserve old tags."
+GitHub releases,owned,2026-12-18,https://github.com/jackpas23/pitstop/releases/latest,repo pages,"Audit notes and links to everyday.zip at v0.1.9, v0.1.10, v0.2.0, v0.2.1, v0.2.2 and v0.3.0. Preserve old tags."
 Plugin announcement,owned,2026-12-18,https://github.com/jackpas23/pitstop/discussions/43,repo pages marketplace,"Update install commands and destination links in the discussion."
 PyPI,owned,2026-12-18,https://pypi.org/project/pitstop-queue/,repo raw pages package,"Rebind Trusted Publishing to the new owner. Ship updated metadata in the next release."
 Notebook,owned,2026-12-18,https://gist.github.com/jackpas23/837c2d002015105538472d4bcb23421a,repo pages package gist,"Edit the public Gist separately. Check its pinned package and links."

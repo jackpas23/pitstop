@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run long tasks in Claude Code across context windows | Pitstop</title>
+  <meta name="description" content="See how Pitstop Focus saves decisions, skips summary waits at checkpoints and resumes interrupted Claude Code tasks. Try the walkthrough and see live timings.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://jackpas23.github.io/pitstop/claude-code-long-tasks.html">
+  <link rel="icon" href="flag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="story.css">
+  <script defer src="story.js"></script>
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Run long tasks in Claude Code across context windows | Pitstop">
+  <meta property="og:description" content="Give Claude one goal. See what survives a context switch, how to resume work and when auto-compact can still run.">
+  <meta property="og:url" content="https://jackpas23.github.io/pitstop/claude-code-long-tasks.html">
+  <meta property="og:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Run long tasks in Claude Code across context windows | Pitstop">
+  <meta name="twitter:description" content="Give Claude one goal. See what survives a context switch, how to resume work and when auto-compact can still run.">
+  <meta name="twitter:image" content="https://jackpas23.github.io/pitstop/social-preview.png">
+  <meta name="twitter:image:alt" content="Pitstop for Claude Code. A shipment keeps its reference as Claude moves into a fresh context.">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Run long tasks in Claude Code across context windows",
+      "url": "https://jackpas23.github.io/pitstop/claude-code-long-tasks.html",
+      "about": {"@id": "https://jackpas23.github.io/pitstop/#software", "name": "Pitstop for Claude Code"},
+      "author": {"@type": "Person", "name": "jackpas23", "url": "https://github.com/jackpas23"},
+      "image": "https://jackpas23.github.io/pitstop/social-preview.png",
+      "citation": "https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#one-task-across-context-windows"
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="flag.svg" width="38" height="32" alt="">pitstop</a>
+      <nav aria-label="Project">
+        <a href="#start">Setup</a>
+        <a href="https://pypi.org/project/pitstop-queue/">PyPI</a>
+        <a class="github" href="https://github.com/jackpas23/pitstop">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="guide">
+    <article class="wrap">
+      <h1>Run long tasks in Claude Code <em>across context windows</em></h1>
+      <p class="intro">A corrected invoice is easy to lose in a long conversation. Give Pitstop Focus one goal and Claude can carry the correction into a fresh session, finish the calculation and show you what changed.</p>
+      <div class="story" role="group" aria-label="Pitstop walkthrough with illustrated examples">
+        <div class="film">
+          <div class="mast"><b>pitstop</b> <span>for Claude Code</span><span id="frame">01 / 07</span></div>
+          <div id="scenes" aria-live="polite" aria-atomic="true">
+            <div class="scene">
+              <div class="message">
+                <strong>Fresh context.<br><i>Same goal.</i></strong>
+                <p>One command keeps Claude working across context windows.</p>
+              </div>
+              <div class="paper">
+                <div class="slip"><small>Shipment invoice</small><b>RT-384</b><div class="pair">Subtotal <span>CAD 500</span></div><div class="barcode"></div></div>
+              </div>
+              <code>pitstop focus "Reconcile this shipment"</code>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>Keep the<br><i>correction.</i></strong>
+                <p>Claude saves the new subtotal and the next step before switching.</p>
+              </div>
+              <div class="paper">
+                <div class="slip"><small>Checkpoint · RT-384</small><b><s>500</s> 620 <small>CAD</small></b><div class="pair">Next <span>Apply fees</span></div><div class="stamp">✓ Saved</div></div>
+              </div>
+              <div class="caption">Pitstop starts fresh and skips the summary request.</div>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>Pick up<br><i>right here.</i></strong>
+                <p>Claude continued automatically. Three files read once each.</p>
+              </div>
+              <div class="paper">
+                <div class="slip"><small>Final total · RT-384</small><b>CAD 670</b><div class="pair">620 + 62 − 12</div><div class="stamp">✓ Verified</div></div>
+              </div>
+              <div class="caption"><b>0.867 s</b> from report to next request in this live trial.</div>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>Six jobs.<br><i>One queue.</i></strong>
+                <p>Save each result. Give the next job a clean conversation.</p>
+              </div>
+              <div class="jobs">
+                <div>Compare quotes</div><div>Summarize a meeting</div><div>Check expenses</div>
+                <div>Translate an invite</div><div>Draft an email</div><div>Review code</div>
+              </div>
+              <code>pitstop demo &amp;&amp; cd pitstop-demo &amp;&amp; pitstop run</code>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>1 MB of notes.<br><i>0 extra bytes.</i></strong>
+                <p>We added notes to five finished jobs. The sixth brief stayed identical.</p>
+              </div>
+              <div class="paper"><div class="slip">
+                <small>Job 06 · Code review</small><b>464 bytes</b>
+                <div class="pair">Before <span>464 bytes</span></div><div class="pair">After <span>464 bytes</span></div>
+              </div></div>
+              <div class="caption">Past answers stay on disk. See them with <b>pitstop list</b>.</div>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>Prefer<br><i>/compact?</i></strong>
+                <p>With the plugin, a short chat can continue without a summary.</p>
+              </div>
+              <div class="exchange"><div>Pick the best quote and draft a reply.</div><div>Oak Print · $84</div><div>✓ Quote kept<br>→ Draft in progress</div></div>
+              <div class="caption">Use your usual <b>claude</b> command in tmux.</div>
+            </div>
+            <div class="scene" hidden>
+              <div class="message">
+                <strong>Start with<br><i>one goal.</i></strong>
+                <p>Install the CLI, then describe your task in plain language.</p>
+              </div>
+              <div class="exchange ideas"><div>Review 30 papers</div><div>Audit my receipts</div><div>Migrate this app</div></div>
+              <code>uv tool install pitstop-queue</code>
+            </div>
+          </div>
+          <div class="track" aria-hidden="true"><img class="car" src="car.svg" alt=""></div>
+        </div>
+        <div class="story-controls" hidden>
+          <button type="button" id="back">← Back</button>
+          <span>Illustrated walkthrough</span>
+          <button type="button" id="next">Next →</button>
+        </div>
+      </div>
+      <h2 id="start">How do I start a long task?</h2>
+      <p>Use the <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue CLI</a> on Linux or macOS with Python 3.10+, tmux and a signed-in Claude Code. From a trusted project folder, install once and give Claude a goal.</p>
+      <pre><code>uv tool install pitstop-queue
+pitstop focus "Check invoices against corrections.csv. Save discrepancies to review.md. No payments."</code></pre>
+      <p>Focus opens Claude with temporary hooks. It leaves ordinary sessions alone. The plugin is optional. Claude’s normal permissions, usage limits and charges apply.</p>
+      <h2>What survives a context switch?</h2>
+      <p>Claude reports a milestone, including any changed facts and what to do next. Pitstop saves the report locally. In the shipment example the original invoice said CAD 500, a separate manifest corrected it to CAD 620, and the last file added 10% and subtracted CAD 12.</p>
+      <p>The next session received the reference <strong>RT-384</strong> and the correction. It returned <strong>CAD 670</strong> without opening the first two files again. Repeated fact keys take the latest value. The brief fits in 9,500 UTF-8 bytes. Keep lengthy work in files.</p>
+      <h2 id="storage">Does Pitstop search my old conversations?</h2>
+      <p>Focus reads a local JSON checkpoint and selects fields by fixed rules. It has no vector database or semantic search. The new brief contains the goal, latest user correction, saved facts, next action, counts of unfinished tool activity and up to six recent results that fit. It excludes raw tool output.</p>
+      <p>In a 100-step test with scripted responses in the Claude Code terminal, the brief for step 100 held the first decision and results 94–99. The brief took 1,547 bytes plus a 31-byte handoff label. The full step history stayed on disk.</p>
+      <p>For an older detail, check <code>pitstop focus --status ID --json</code> or point Claude to a project file. When Claude itself compacts a conversation, its summary is separate from the Pitstop brief. <a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md#what-survives">Checkpoint fields, size limits and storage paths ↗</a></p>
+      <h2 id="timing">How long does a refresh take?</h2>
+      <p>Across three hosted Claude Code trials, the four refreshes took <strong>0.52–1.10 seconds</strong> from the saved milestone report to the next model request. Generating the next answer takes additional time.</p>
+      <table>
+        <caption>Shipment example · Claude Code 2.1.352 · Three correct results</caption>
+        <thead><tr><th>Test</th><th>Refresh time</th><th>Repeat reads</th></tr></thead>
+        <tbody>
+          <tr><td>After each step</td><td>1.098 s, 0.521 s</td><td>0</td></tr>
+          <tr><td>70k threshold</td><td>0.634 s</td><td>0</td></tr>
+          <tr><td>Smaller window</td><td>0.867 s</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>The smaller-window trial also had a 46.869-second native compaction during a large read. These events occurred at different points. Total speed and cost depend on the workload, cache and extra requests.</p>
+      <p><a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#one-task-across-context-windows">See the inputs, trial settings and transcript verifier ↗</a></p>
+      <h2>Can this replace auto-compact?</h2>
+      <p>At a checkpoint, Focus can skip the summary request and start fresh automatically. It usually checks for 120,000 recent input tokens. Smaller windows set in the launch environment can lower that threshold. Use <code>--auto-at 70000</code> to set it yourself.</p>
+      <p>A tool can still fill the window during a step. Claude can then auto-compact, and Focus adds your saved checkpoint alongside the summary. For ongoing chats, <a href="claude-code-compact.html">compare the plugin, /compact and /clear</a>.</p>
+      <h2>How do I resume after a restart?</h2>
+      <p>From the same project, find the task ID and check the saved steps. Verify any unfinished edits or external actions before repeating them. Once the old session has closed, replace ID with the task ID in these commands.</p>
+      <pre><code>pitstop focus --list
+pitstop focus --status ID
+pitstop focus --resume ID --note "Keep the revised delivery date."</code></pre>
+      <p>The note is optional. Focus pauses for input, interrupted work, invalid progress reports or its step limit. It defaults to 12 milestones per launch. Set <code>--max-steps</code> from 1 to 100.</p>
+      <h2>Which tasks work well?</h2>
+      <dl>
+        <dt>Research and writing</dt><dd>Compare studies using one set of inclusion rules. Save citations in a source file so the last chapter can refer to the first.</dd>
+        <dt>Expenses and operations</dt><dd>Reconcile batches of receipts with corrections. Keep the currency, accepted exceptions and last checked row across sessions.</dd>
+        <dt>Software migrations</dt><dd>Update one module at a time. Carry compatibility decisions and the next failing test forward.</dd>
+        <dt>Independent jobs</dt><dd>Try the <a href="https://jackpas23.github.io/pitstop/#queue">six-task queue</a> for quotes, meeting notes, receipts, translation, email drafts and code review. Previous answers stay out of the next brief. <a href="https://jackpas23.github.io/pitstop/#savings">Estimate context saved</a>.</dd>
+      </dl>
+      <p><a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md">Read the full Focus guide ↗</a> · <a href="https://github.com/jackpas23/pitstop/blob/main/PRIVACY.md">Local storage and privacy ↗</a></p>
+    </article>
+  </main>
+  <footer class="wrap"><a href="index.html">Pitstop for Claude Code</a><a href="llms.txt">Docs index</a><a href="https://github.com/jackpas23/pitstop">Source ↗</a></footer>
+</body>
+</html>

@@ -818,3 +818,26 @@ def test_first_tool_can_see_delayed_usage_and_never_waits_on_every_tool(project,
         assert status(s.task)["status"] == "running"
 
     run(monkeypatch, work, GOAL, "--auto-at", "72000")
+
+
+def test_fresh_brief_preserves_durable_facts_and_only_the_six_most_recent_results(project, monkeypatch):
+    def work(s):
+        s.begin()
+        for n in range(1, 10):
+            facts = {"reference": "RT-384"} if n == 1 else {}
+            s.stop(report(n, result=f"Result from step {n}", facts=facts, next_step=f"Read file {n + 1}"))
+        s.emit("PostToolUse", tool_name="Read", tool_response="Raw file text", tool_input={"path": "secret-file"})
+        brief = s.emit("SessionStart", source="compact")["hookSpecificOutput"]["additionalContext"]
+        data = json.loads(brief.splitlines()[-1])
+        assert data["goal"] == GOAL
+        assert data["facts"] == {"reference": "RT-384"}
+        assert data["next"] == "Read file 10"
+        assert data["recent"] == [[n, f"Result from step {n}"] for n in range(4, 10)]
+        assert data["uncheckpointed_tool_counts"] == {"Read": 1}
+        assert "Result from step 1" not in brief
+        assert "Raw file text" not in brief and "secret-file" not in brief
+
+    key = run(monkeypatch, work, GOAL)
+    saved = status(key)
+    assert [s["result"] for s in saved["steps"]] == [f"Result from step {n}" for n in range(1, 10)]
+    assert "Raw file text" not in str(saved) and "secret-file" not in str(saved)
