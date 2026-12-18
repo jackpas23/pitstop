@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.2.0"
+version = "0.2.1"
 description = "Fresh Claude Code context without a summary request: direct /compact handoffs, optional turn-boundary auto clears, and a task queue for any kind of work."
 dynamic = ["readme"]
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 keywords = [
-    "claude-code", "claude-code-hooks", "coding-agent", "context-window",
+    "claude-code", "claude-code-plugin", "claude-code-hooks", "coding-agent", "context-window",
     "auto-compact", "compact-alternative", "context-management", "context-engineering", "cli",
     "task-queue", "tmux", "task-automation", "workflow-automation", "developer-tools",
 ]
