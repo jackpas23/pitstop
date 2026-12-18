@@ -94,6 +94,9 @@ Change the color to plum. After this pause, print the room and updated color. Pa
         cancels that continuation. For long outputs, save a file and use
         <code>/pitstop:pitstop Read PLAN.md and draft the order.</code></p>
       <h2 id="auto">Does Pitstop replace auto-compact?</h2>
+      <p>For one long-running task, start with <a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md"><code>pitstop focus</code></a>.
+        It restores milestone progress after Claude auto-compacts and can refresh the context between steps.
+        Native compaction remains enabled during a turn.</p>
       <p>Automatic switches are off by default. With an opt-in threshold such as 160,000 tokens,
         the plugin can hand off a single completed exchange and the new request to a fresh session.
         It skips this switch if there are earlier turns or inherited history. Token usage cannot tell which task you’re on.

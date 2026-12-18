@@ -124,22 +124,52 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_chat(args: argparse.Namespace) -> int:
-    import os
     import tempfile
 
     from . import chat
 
     _validate_auto_at(args.auto_at)
     with tempfile.TemporaryDirectory(prefix="pitstop-chat-") as private:
-        previous = os.environ.get("PITSTOP_CHAT_SESSION")
-        os.environ["PITSTOP_CHAT_SESSION"] = "1"
-        try:
-            return _launch(_root(args), args.launcher, chat.options(Path(private), args.auto_at))
-        finally:
-            if previous is None:
-                os.environ.pop("PITSTOP_CHAT_SESSION", None)
-            else:
-                os.environ["PITSTOP_CHAT_SESSION"] = previous
+        return _session(args, chat.options(Path(private), args.auto_at))
+
+
+def _session(args: argparse.Namespace, options: list[str]) -> int:
+    import os
+
+    previous = os.environ.get("PITSTOP_CHAT_SESSION")
+    os.environ["PITSTOP_CHAT_SESSION"] = "1"
+    try:
+        return _launch(_root(args), args.launcher, options)
+    finally:
+        if previous is None:
+            os.environ.pop("PITSTOP_CHAT_SESSION", None)
+        else:
+            os.environ["PITSTOP_CHAT_SESSION"] = previous
+
+
+def cmd_focus(args: argparse.Namespace) -> int:
+    from . import focus
+
+    project = _root(args)
+    if args.note is not None and not args.resume:
+        raise RuntimeError("Use --note with --resume ID.")
+    if args.list:
+        rows = focus.list_tasks(project)
+        text = "\n".join(f"{r['id']}  {r['status']:<10} {r['steps']:3} steps  {r['goal']}" for r in rows)
+        return _emit(args, rows, text or "No saved focus tasks in this project.")
+    if args.status:
+        task = focus.inspect(project, args.status)
+        return _emit(args, task, focus.describe(task))
+    if args.forget:
+        focus.forget(project, args.forget)
+        return _emit(args, {"forgotten": args.forget}, f"Removed checkpoint {args.forget}.")
+    if args.json:
+        raise RuntimeError("--json is for --status or --forget.")
+    with focus.session(project, args.goal, args.resume, args.auto_at, args.max_steps, args.note) as (key, options):
+        print(f"Pitstop focus {key} · Check progress with `pitstop focus --status {key}`.", flush=True)
+        result = _session(args, options)
+    print(focus.describe(focus.inspect(project, key)))
+    return result
 
 
 def _launch(root: Path, launcher: str, arguments: list[str]) -> int:
@@ -157,12 +187,30 @@ def _launch(root: Path, launcher: str, arguments: list[str]) -> int:
     # --root changes the child process's working directory.
     command = [os.path.abspath(claude), *arguments]
     if not os.environ.get("TMUX"):
+        if os.environ.get("PITSTOP_CHAT_SESSION") == "1":
+            # A server can predate this command, or outlive this session.
+            # Set the marker only in the new pane, never in the server.
+            env = os.environ.copy()
+            del env["PITSTOP_CHAT_SESSION"]
+            command = [tmux, "new-session", "/usr/bin/env", "PITSTOP_CHAT_SESSION=1", *command]
+            return subprocess.run(command, cwd=root, check=False, env=env).returncode
         command = [tmux, "new-session", *command]
     return subprocess.run(command, cwd=root, check=False).returncode
 
 
 def cmd_hook(args: argparse.Namespace) -> int:
     from . import hook
+
+    if args.focus:
+        try:
+            from . import focus
+
+            reply = focus.handle(args.focus, hook._payload())
+        except Exception:
+            reply = {"systemMessage": "Pitstop could not load the task. Check its status before resuming."}
+        if reply:
+            print(json.dumps(reply))
+        return 0
 
     if args.direct:
         from . import chat
@@ -601,7 +649,31 @@ def build_parser() -> argparse.ArgumentParser:
             )
             auto.add_argument("--auto-at", type=int, metavar="TOKENS", help="choose the automatic handoff threshold")
         child.set_defaults(handler=handler)
+    focus = add("focus", cmd_focus, "Keep one long Claude Code task moving across context windows.")
+    action = focus.add_mutually_exclusive_group(required=True)
+    action.add_argument("goal", nargs="?", help="one goal with any constraints")
+    action.add_argument("--resume", metavar="ID", help="continue a saved task from this project")
+    action.add_argument("--status", metavar="ID", help="show recorded milestones and next action")
+    action.add_argument("--list", action="store_true", help="find task IDs in this project")
+    action.add_argument("--forget", metavar="ID", help="delete the inactive local checkpoint")
+    focus.add_argument("--note", help="give a correction or missing detail when resuming")
+    focus.add_argument("--launcher", default="claude", help="Claude Code executable (default: claude)")
+    focus.add_argument(
+        "--auto-at",
+        type=int,
+        default=120000,
+        metavar="TOKENS",
+        help="refresh after a milestone at this many recent input tokens (default: 120000)",
+    )
+    focus.add_argument(
+        "--max-steps",
+        type=int,
+        default=12,
+        metavar="N",
+        help="pause after N milestones per launch (1 to 100, default: 12)",
+    )
     hook = sub.add_parser("hook", help="Handle a Claude Code hook event from stdin.")
+    hook.add_argument("--focus", type=Path, help=argparse.SUPPRESS)
     hook.add_argument("--chat", type=Path, help=argparse.SUPPRESS)
     hook.add_argument("--direct", action="store_true", help=argparse.SUPPRESS)
     hook.add_argument("--auto-at", type=int, help=argparse.SUPPRESS)

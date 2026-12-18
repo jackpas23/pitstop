@@ -11,6 +11,14 @@ For automatic handoffs, install [Claude Code](https://code.claude.com/docs/en/se
 and tmux. On macOS use `brew install tmux`. On Ubuntu or Debian use
 `sudo apt install tmux`. Check `tmux -V` and open `claude` once to sign in.
 
+## Work on one long task
+
+With the CLI installed and Claude Code signed in, run
+`pitstop focus "Review the design against the checklist. Save a report."`
+from the project folder. This opens one session with temporary hooks.
+No separate marketplace install or `pitstop integrate` step is needed.
+See [long tasks and recovery](focus.md) for limits, examples and local storage.
+
 ## Install the Claude Code plugin
 
 With Claude Code 2.1.292 or newer, Python 3.10+ available as `python3`, and

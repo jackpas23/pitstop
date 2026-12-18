@@ -28,9 +28,9 @@ def _is_managed_skill(content: str) -> bool:
     return bool(marker and trailer == f"{hashlib.sha256(body.encode()).hexdigest()} -->\n")
 
 
-def command(*, private: Path | None = None, auto_at: int | None = None) -> str:
+def command(*, private: Path | None = None, auto_at: int | None = None, focus: bool = False) -> str:
     args = [sys.executable, "-m", "pitstop", "hook"]
-    args += ["--chat", str(private)] if private is not None else ["--direct"]
+    args += ["--focus" if focus else "--chat", str(private)] if private is not None else ["--direct"]
     if auto_at is not None:
         args += ["--auto-at", str(auto_at)]
     # An uninstalled or moved Python environment must never block Claude.

@@ -73,6 +73,11 @@ def watch(root: Path, generation: str, *, deadline: float = DEADLINE_SECONDS) ->
             return "superseded"
         if run.get("phase") not in machine.ACTIONABLE:
             return "settled"
+        if run.get("focus"):
+            from . import focus
+
+            if not focus.can_continue(root):
+                return "settled"
         try:
             phase = machine.tick(root, session_id=run.get("session_id", ""))
         except state.StateError:

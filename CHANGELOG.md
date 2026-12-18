@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- Run `pitstop focus "your goal"` to keep one task moving across context
+  windows. Pitstop records reported results, decisions and the next action
+  locally. It restores them after Claude auto-compacts and can start fresh
+  at a completed milestone.
+- Inspect tasks with `pitstop focus --list` or `--status ID`. Resume an
+  interrupted task with `--resume ID`, add a correction with `--note`, or
+  delete its checkpoint with `--forget ID`.
+- Focus runs in its own CLI session. Existing chats, the standalone plugin
+  and the task queue keep their previous defaults.
+
 ## [0.2.2] and Claude Code plugin 0.1.1 - 2026-12-18
 
 ### Changed

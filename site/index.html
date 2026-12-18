@@ -111,6 +111,15 @@
           <a href="claude-code-compact.html">See what each option keeps and compare switch times ↗</a></p>
         <p>Already using the <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#use-pitstop-in-your-usual-claude-code-command">direct CLI integration</a>?
           Use only one set of handoff hooks. <a href="https://github.com/jackpas23/pitstop/blob/main/docs/install.md#install-the-claude-code-plugin">Plugin settings and removal ↗</a></p>
+        <h2 id="focus">One long task across context windows</h2>
+        <p>When each step depends on an earlier decision, use the Focus command in
+          <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a>.
+          It saves the goal and the milestones Claude reports, restores progress after
+          auto-compaction and can start a fresh session between milestones.</p>
+        <pre class="note"><code>pitstop focus "Check the invoices and draft a discrepancy report. No payments."</code></pre>
+        <p>Run <code>pitstop focus --list</code> to find interrupted work.
+          <a href="https://github.com/jackpas23/pitstop/blob/main/docs/focus.md">Inspect or resume a task ↗</a>
+          · <a href="https://github.com/jackpas23/pitstop/blob/main/docs/benchmark.md#one-task-across-context-windows">Read the live results ↗</a></p>
         <h2 id="queue">Try the Claude Code task queue</h2>
         <p>The separate <a href="https://pypi.org/project/pitstop-queue/">pitstop-queue</a> package provides the
           <code>pitstop</code> command. Install it with uv, or use <code>python3 -m pip install pitstop-queue</code>

@@ -1,6 +1,8 @@
 # Pitstop for Claude Code
 
-**Continue a task in fresh context or run a whole checklist one job at a time.**
+**Keep one long Claude Code task moving across context windows, or run a checklist one job at a time.**
+
+**Long tasks** · [`pitstop focus`](docs/focus.md) saves the goal, decisions and verified steps Claude reports. Resume after an interruption or keep going across compactions.
 
 **Claude Code plugin** · Install from `jackpas23/pitstop` and use your usual `claude` command.
 When the completed text exchanges fit, `/compact` carries them into a fresh session
@@ -40,6 +42,26 @@ install is unnecessary for handoffs. An eligible `/compact` starts one continuat
 using your Claude account. [Plugin setup and limits](docs/install.md#install-the-claude-code-plugin).
 For the task queue and CLI, use `uv tool install pitstop-queue` or
 `python3 -m pip install pitstop-queue` in a virtual environment.
+
+### One long task across context windows
+
+With the CLI installed, start in the folder containing your work.
+
+```bash
+pitstop focus "Reconcile the invoices in receipts/. Save a discrepancy report. Do not send payments."
+```
+
+Pitstop opens Claude Code and records each milestone locally. When Claude
+auto-compacts, the saved goal and progress return. At a completed milestone
+above the token threshold, Pitstop can start fresh and continue without
+waiting for a summary. No permanent hook installation is required.
+
+Run `pitstop focus --list` to find the task, then `pitstop focus --status ID`
+to see what Claude recorded. After an interruption, check the files for
+unfinished work before running `pitstop focus --resume ID`.
+
+The default limit is 12 milestones per launch. Model usage and normal
+permission checks apply. [How it works](docs/focus.md) · [Live test and evidence](docs/benchmark.md#one-task-across-context-windows)
 
 ### Alternative setup with the CLI
 

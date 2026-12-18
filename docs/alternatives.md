@@ -1,5 +1,12 @@
 # When to clear Claude Code context between tasks
 
+## When one task outgrows the context window
+
+Use [`pitstop focus`](focus.md) when later steps depend on earlier results.
+For example, the last step of a reconciliation needs the invoice ID from
+the first file and the correction from the second. Focus saves those facts
+when Claude reports them. A queue works best when each job has its own inputs.
+
 ## Can Pitstop replace `/compact`?
 
 If you know the decision and the next step, yes. Run

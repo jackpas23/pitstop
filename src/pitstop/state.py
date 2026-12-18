@@ -98,6 +98,17 @@ def write(root: Path, run: dict[str, Any]) -> None:
 
 
 @contextmanager
+def file_lock(path: Path, *, wait: bool = True) -> Iterator[None]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+", opener=lambda p, flags: os.open(p, flags | os.O_NOFOLLOW, 0o600)) as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+@contextmanager
 def locked(root: Path) -> Iterator[None]:
     """Hold the run lock for a read-modify-write.
 
@@ -105,14 +116,8 @@ def locked(root: Path) -> Iterator[None]:
     gives both of them a lock on different inodes, which is the classic way to
     make a lock that does nothing.
     """
-    path = lock_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a+", encoding="utf-8") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    with file_lock(lock_path(root)):
+        yield
 
 
 @contextmanager

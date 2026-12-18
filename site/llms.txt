@@ -8,7 +8,11 @@ For Linux or macOS with Python 3.10+, tmux and Claude Code 2.1.292+, install the
 
 For a task queue, install the CLI with `uv tool install pitstop-queue`. Run `pitstop demo`, then `cd pitstop-demo` and `pitstop list` to preview six jobs without an account. With Claude Code signed in, `pitstop run` runs the queue in order. It records results locally and clears the conversation between tasks. Project files and instructions remain shared.
 
+For one long-running Claude Code task with dependent steps, use the CLI command `pitstop focus "goal"`. Focus restores the goal and recorded milestones after native compaction. It can refresh context at a completed milestone. Use --list, --status ID and --resume ID to recover a task. The default budget is 12 milestones per launch. The standalone plugin handles ordinary chat handoffs separately.
+
 ## Setup and examples
+
+- [Long tasks and recovery](https://raw.githubusercontent.com/jackpas23/pitstop/main/docs/focus.md) covers the Focus CLI, checkpoint contents, token thresholds, failure modes and resuming after an interruption.
 
 - [Pitstop source and releases](https://github.com/jackpas23/pitstop): Canonical repository and plugin marketplace.
 - [Interactive queue](https://jackpas23.github.io/pitstop/): Quotes, meeting notes, receipts, translation, email and code review.

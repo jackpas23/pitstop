@@ -29,6 +29,68 @@ skip. If you need earlier decisions, the summary does useful work that
 Pitstop leaves to you. Model latency, history, caching and hooks vary.
 We didn't measure token or billing differences in these trials.
 
+## One task across context windows
+
+On December 18, 2026 we used Claude Code 2.1.352 in disposable tmux sessions
+with the 0.3.0 CLI candidate. A local launcher restricted the test to Read.
+The three inputs contained a reference (RT-384), a CAD 500 subtotal, a
+correction to CAD 620 and a final rule. The expected answer was
+`620 + 62 - 12 = CAD 670`. No single file contained the answer.
+
+The [local verifier](../benchmarks/focus.py) checked the fixture and the
+saved results against the actual tool calls and compaction boundaries in
+the test transcripts. Each row below had three milestones, exactly one
+Read per file in order, no other tool calls and the expected reference and total.
+
+| Test settings | Claude auto-compactions | Pitstop refreshes | Claude sessions |
+| --- | ---: | ---: | ---: |
+| Force a fresh context at each completed milestone with `--auto-at 1` | 0 | 2 | 3 |
+| Refresh only at 70,000 recent input tokens | 0 | 1 | 2 |
+| 70,000 threshold plus a reduced Claude auto-compact window | 1 | 1 | 2 |
+
+In the combined run, Claude recorded a 46,869 ms native compaction while
+processing the first large manifest. The three matching input counts were
+62,809, 84,340 and 80,119 tokens, including cached input. Pitstop kept the
+first conversation through the correction, refreshed after milestone two,
+then stopped at completion. The final step kept the reference and correction.
+These are functional checks with different settings. They establish no
+general speed, billing or token advantage.
+
+In a separate interruption test, we paused after milestone one, exited
+Claude and resumed the same ID. The second process used the saved reference
+and only read the two remaining files. A development run also exposed a
+launcher replay after a usage limit. Its repeated read failed the acceptance
+criterion. Regression tests cover refusal of repeated Pitstop prompts, and
+the checkpoint records counts of tool calls since the previous report.
+An external launcher can still act outside Pitstop. Review unfinished work.
+
+### Run the shipment check
+
+Install the CLI and start in this checkout. The fixture generator creates
+a new directory and prints the exact commands to launch the test.
+
+```bash
+python3 benchmarks/focus.py prepare /tmp/pitstop-shipment
+```
+
+Run the printed commands. To force an early refresh, append `--auto-at 1`.
+For the combined trial we used `--auto-at 70000` with
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000` and
+`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=95` only in that test session.
+Model and system context affect when compaction happens.
+These [Claude environment options](https://code.claude.com/docs/en/env-vars)
+are unnecessary in ordinary use.
+
+Use `pitstop focus --list` and `pitstop focus --status ID --json` in the
+fixture directory. Each step records its Claude session ID. Run the verifier
+from that directory with the path to the script and **only** the JSONL files
+from this test, one per distinct session. The verifier prints aggregate
+results locally. Keep transcripts private.
+
+```bash
+python3 /path/to/pitstop/benchmarks/focus.py check ID /path/to/SESSION-A.jsonl /path/to/SESSION-B.jsonl
+```
+
 ## Continuation and context checks
 
 We tested the 0.2.2 CLI and 0.1.1 plugin candidate with Claude Code
