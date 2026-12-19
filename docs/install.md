@@ -312,10 +312,20 @@ Choose the client that will read the handoff.
 
 | Client | Install |
 | --- | --- |
-| Codex | `npx skills add jackpas23/pitstop --skill pitstop-brief -a codex` |
+| Codex CLI | Install the plugin below or use the standalone skill with `npx skills add jackpas23/pitstop --skill pitstop-brief -a codex`. Choose one. |
 | Gemini CLI | `gemini extensions install https://github.com/jackpas23/pitstop --ref main` |
 | Claude Code | Included with the [Claude Code plugin](#install-the-claude-code-plugin) from 0.2.0 as `/pitstop:pitstop-brief`. |
-| GitHub Copilot CLI | Add the project marketplace and install the skill with the commands below. |
+| GitHub Copilot CLI | Install the plugin below. |
+
+For Codex CLI, run these commands.
+
+```bash
+codex plugin marketplace add jackpas23/pitstop
+codex plugin add pitstop-brief@pitstop-tools
+codex plugin list --marketplace pitstop-tools
+```
+
+For GitHub Copilot CLI, run these commands.
 
 ```bash
 copilot plugin marketplace add jackpas23/pitstop
@@ -323,8 +333,9 @@ copilot plugin install pitstop-brief@pitstop-tools
 copilot plugin list
 ```
 
-Look for `pitstop-brief` in the enabled plugins. The Copilot plugin uses
-the Agent Plugins 1.0 format and provides one skill. The Claude Code
+Look for `pitstop-brief` in the enabled plugins. Both clients use the
+project's own marketplace and load one read-only skill. Codex displays
+the qualified skill name `pitstop-brief:pitstop-brief`. The Claude Code
 hooks stay with the separate Claude plugin.
 
 Open the project that owns the queue and ask, “Use pitstop-brief to show
@@ -341,6 +352,8 @@ above 10,000 UTF-8 bytes to avoid dropping part of an instruction.
 The receiving agent can send the displayed brief to its model provider.
 Review the [privacy notes](../PRIVACY.md) before switching clients.
 
+To remove the Codex plugin run `codex plugin remove pitstop-brief@pitstop-tools`
+and then `codex plugin marketplace remove pitstop-tools`.
 To remove the standalone skill use `npx skills remove pitstop-brief -a codex`
 in the same project or `gemini extensions uninstall pitstop-brief`. For
 Copilot CLI run `copilot plugin uninstall pitstop-brief@pitstop-tools`

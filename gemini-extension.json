@@ -1,5 +1,5 @@
 {
   "name": "pitstop-brief",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read one Pitstop queue task or the latest paused Claude Code Focus checkpoint in Gemini CLI. Requires the pitstop-queue CLI. No hooks or model calls by the helper."
 }
