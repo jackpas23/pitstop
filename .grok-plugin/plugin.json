@@ -1,0 +1,6 @@
+{
+  "name": "pitstop-brief",
+  "version": "0.1.1",
+  "description": "Review one Pitstop queue assignment or the latest paused Claude Code Focus checkpoint. Uses the local pitstop-queue CLI.",
+  "license": "MIT"
+}

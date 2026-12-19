@@ -300,7 +300,9 @@ yourself between tasks.
 without installing hooks or sharing task text. The client starts the server
 for one project you choose.
 
-## Read a handoff in Codex or Gemini CLI
+<a id="read-a-handoff-in-codex-or-gemini-cli"></a>
+
+## Read a handoff with Pitstop Brief
 
 Pitstop Brief brings one queue assignment or a paused Focus checkpoint into
 a second agent on the same machine. It works on macOS and Linux with
@@ -316,6 +318,7 @@ Choose the client that will read the handoff.
 | Gemini CLI | `gemini extensions install https://github.com/jackpas23/pitstop --ref main` |
 | Claude Code | Included with the [Claude Code plugin](#install-the-claude-code-plugin) from 0.2.0 as `/pitstop:pitstop-brief`. |
 | GitHub Copilot CLI | Install the plugin below. |
+| Grok Build | Review the [skill and helper](../skills/pitstop-brief/) first. Run `grok plugin install jackpas23/pitstop --trust` and check `grok plugin details pitstop-brief` for one skill. |
 
 For Codex CLI, run these commands.
 
@@ -338,6 +341,10 @@ project's own marketplace and load one read-only skill. Codex displays
 the qualified skill name `pitstop-brief:pitstop-brief`. The Claude Code
 hooks stay with the separate Claude plugin.
 
+Grok Build installs the skill directly from GitHub. The helper reads
+local Pitstop state through the CLI and needs no network access or
+credentials. It does not register hooks or an MCP server.
+
 Open the project that owns the queue and ask, “Use pitstop-brief to show
 my current assignment.” For interrupted work, get the ID with
 `pitstop focus --list` and ask, “Use pitstop-brief for Focus ID
@@ -357,7 +364,8 @@ and then `codex plugin marketplace remove pitstop-tools`.
 To remove the standalone skill use `npx skills remove pitstop-brief -a codex`
 in the same project or `gemini extensions uninstall pitstop-brief`. For
 Copilot CLI run `copilot plugin uninstall pitstop-brief@pitstop-tools`
-and then `copilot plugin marketplace remove pitstop-tools`. These commands
+and then `copilot plugin marketplace remove pitstop-tools`. For Grok Build
+run `grok plugin uninstall pitstop-brief`. These commands
 leave the source queue and checkpoints intact.
 
 ## Other agents

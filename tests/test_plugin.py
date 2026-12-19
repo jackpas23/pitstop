@@ -75,6 +75,15 @@ def test_only_claude_loads_claude_hooks():
     assert list(ROOT.glob("skills/*/SKILL.md")) == [ROOT / "skills/pitstop-brief/SKILL.md"]
 
 
+def test_grok_catalog_indexes_brief_without_falling_back_to_claude_hooks():
+    # The marketplace indexer checks client manifests before the portable plugin.json.
+    paths = [ROOT / folder / "plugin.json" for folder in (".grok-plugin", ".cursor-plugin", ".claude-plugin")]
+    catalog = json.loads(next(path for path in paths if path.is_file()).read_text())
+    portable = json.loads((ROOT / "plugin.json").read_text())
+    assert catalog["name"] == portable["name"]
+    assert catalog == {key: portable[key] for key in ("name", "version", "description", "license")}
+
+
 def test_copilot_marketplace_installs_only_the_portable_skill():
     manifest = json.loads((ROOT / "plugin.json").read_text())
     marketplace = json.loads((ROOT / ".github/plugin/marketplace.json").read_text())
