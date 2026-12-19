@@ -170,8 +170,8 @@ Setup creates local hooks and a new queue. It leaves an existing run intact.
 
 ## What can I use Pitstop for?
 
-Working across tools? [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
-lets GitHub Copilot CLI, Codex or Gemini CLI review a task or a paused Claude Code
+Working across tools? [Pitstop Brief](docs/install.md#read-a-handoff-with-pitstop-brief)
+lets GitHub Copilot CLI, Codex, Grok Build or Gemini CLI review a task or a paused Claude Code
 checkpoint. For example, check which invoices Claude has reconciled before
 you pick up the report in another editor.
 
@@ -333,10 +333,10 @@ or whether a handoff is pending. By default the app gets progress without
 task text. You can opt in to share the current title and prompt.
 To try it with six sample jobs, [connect Cline to a local queue](llms-install.md).
 
-### Does this work with Codex, GitHub Copilot CLI or Gemini CLI?
+### Does this work with Codex, GitHub Copilot CLI, Grok Build or Gemini CLI?
 
 Yes, for read-only handoffs. With `pitstop-queue` installed, add
-[Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
+[Pitstop Brief](docs/install.md#read-a-handoff-with-pitstop-brief)
 to the client you use.
 
 ```bash
@@ -350,6 +350,9 @@ gemini extensions install https://github.com/jackpas23/pitstop --ref main
 # GitHub Copilot CLI
 copilot plugin marketplace add jackpas23/pitstop
 copilot plugin install pitstop-brief@pitstop-tools
+
+# Grok Build (review the source before granting trust)
+grok plugin install jackpas23/pitstop --trust
 ```
 
 Ask for the current Pitstop assignment or give a Focus ID. Automatic
