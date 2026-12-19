@@ -340,8 +340,9 @@ Yes, for read-only handoffs. With `pitstop-queue` installed, add
 to the client you use.
 
 ```bash
-# Codex
-npx skills add jackpas23/pitstop --skill pitstop-brief -a codex
+# Codex CLI
+codex plugin marketplace add jackpas23/pitstop
+codex plugin add pitstop-brief@pitstop-tools
 
 # Gemini CLI
 gemini extensions install https://github.com/jackpas23/pitstop --ref main

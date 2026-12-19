@@ -86,9 +86,32 @@ def test_copilot_marketplace_installs_only_the_portable_skill():
     (entry,) = marketplace["plugins"]
     assert entry["name"] == manifest["name"]
     assert (ROOT / entry["source"]).resolve() == ROOT
-    assert not manifest.get("extensions")
+    assert set(manifest["extensions"]) == {"com.openai"}
     assert not (ROOT / "com.github.copilot/hooks/hooks.json").exists()
     assert not (ROOT / "mcp.json").exists()
+
+
+def test_codex_discovers_brief_without_falling_back_to_claude_marketplace():
+    marketplace = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text())
+    assert marketplace["name"] == "pitstop-tools"
+    (entry,) = marketplace["plugins"]
+    assert entry["name"] == "pitstop-brief"
+    assert entry["source"] == {"source": "local", "path": "./"}
+    assert entry["policy"]["installation"] == "AVAILABLE"
+    manifest = json.loads((ROOT / entry["source"]["path"] / "plugin.json").read_text())
+    assert manifest["name"] == entry["name"]
+    # The extension contains presentation metadata only. Claude's hooks stay in its manifest.
+    overlay = manifest["extensions"]["com.openai"]
+    assert set(overlay) == {"interface"}
+    ui = overlay["interface"]
+    assert ui["displayName"] == "Pitstop Brief"
+    assert 0 < len(ui["shortDescription"]) <= 30
+    assert "read-only" in ui["longDescription"].lower()
+    icon = ROOT / ui["composerIcon"]
+    assert icon.resolve() == ROOT / "assets/flag.png"
+    assert 0 < icon.stat().st_size < 50 * 1024
+    for extra in ("hooks.json", "hooks/hooks.json", "mcp.json", ".mcp.json", ".app.json"):
+        assert not (ROOT / extra).exists()
 
 
 def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):

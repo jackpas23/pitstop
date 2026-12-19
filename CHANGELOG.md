@@ -4,7 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-The Claude Code plugin has its own version, separate from the PyPI package.
+The Claude Code plugin and Pitstop Brief have their own versions, separate
+from the PyPI package.
+
+## Pitstop Brief 0.1.1 - 2026-12-18
+
+- Install the read-only [Pitstop Brief plugin](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)
+  from the repository in Codex CLI. It exposes one skill without Claude Code hooks.
+- Add a plugin icon and starter prompts for checking one assignment or a paused task.
 
 ## Claude Code plugin 0.2.1 - 2026-12-18
 
