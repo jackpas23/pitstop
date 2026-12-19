@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## Claude Code plugin 0.2.1 - 2026-12-18
+
+- Show all six hook events and the Linux or macOS requirements in plugin catalogs.
+  The same events and manual handoff defaults still apply.
+- Exit the hook before loading Pitstop on unsupported platforms or Python versions.
+
 ## [0.4.0] - 2026-12-18
 
 - Add an optional [MCP server](docs/mcp.md) to check Claude Code queue

@@ -4,6 +4,11 @@ import os
 import sys
 from pathlib import Path
 
+# The installer also runs on native Windows. Leave unsupported sessions alone
+# before importing the POSIX-only queue and terminal modules.
+if sys.platform not in {"linux", "darwin"} or sys.version_info < (3, 10):
+    raise SystemExit(0)
+
 source = Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(source))
 # The detached waiter starts a new Python process and needs the same bundle.

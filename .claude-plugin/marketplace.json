@@ -6,7 +6,7 @@
     {
       "name": "pitstop",
       "source": "./",
-      "description": "Continue after a manual /compact with a text checkpoint or Claude's summary. Automatic switches are opt-in."
+      "description": "Continue after /compact with a local checkpoint. Automatic switches are opt-in. Requires Linux or macOS, Python 3.10+ and tmux."
     }
   ]
 }

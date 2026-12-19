@@ -1,8 +1,8 @@
 {
   "name": "pitstop",
   "displayName": "Pitstop for Claude Code",
-  "version": "0.2.0",
-  "description": "Skip the summary request with manual /compact handoffs or an explicit /pitstop:pitstop instruction. Automatic switches are opt-in.",
+  "version": "0.2.1",
+  "description": "Continue after /compact with a local checkpoint. Automatic switches are opt-in. Requires Linux or macOS, Python 3.10+ and tmux.",
   "author": {
     "name": "jackpas23",
     "url": "https://github.com/jackpas23"
@@ -26,6 +26,13 @@
       "max": 2000000
     }
   },
-  "hooks": "./hooks/claude.json",
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "PreCompact": [{ "matcher": "manual", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }],
+    "PostCompact": [{ "matcher": "manual", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/plugin_hook.py"] }] }]
+  },
   "skills": ["./src/pitstop/skills/"]
 }
