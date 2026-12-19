@@ -1,0 +1,53 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jackpas23/pitstop",
+  "title": "Pitstop for Claude Code",
+  "description": "Check a local Claude Code task queue and handoff progress without loading the chat history.",
+  "repository": {
+    "url": "https://github.com/jackpas23/pitstop",
+    "source": "github"
+  },
+  "websiteUrl": "https://jackpas23.github.io/pitstop/",
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "pitstop-queue",
+      "version": "0.4.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--python",
+          "value": "3.13"
+        },
+        {
+          "type": "named",
+          "name": "--with",
+          "value": "mcp==2.4.0"
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--root",
+          "value": "{project}",
+          "variables": {
+            "project": {
+              "description": "Absolute path of the local Pitstop project containing .pitstop/run.json",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        },
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

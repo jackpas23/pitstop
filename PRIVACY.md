@@ -38,3 +38,14 @@ Pitstop does not send data to a Pitstop server and has no built-in analytics or
 telemetry. Claude Code still sends prompts to the model provider under your
 Claude account and settings. For the exact local paths and removal commands,
 see the [install guide](docs/install.md).
+
+## Optional MCP queue reader
+
+The MCP server only runs when you configure a client to start it. It reads
+one selected project's local queue on each request. By default the client
+receives counts, phase and handoff status. Adding `--include-brief` also
+lets that client request the current title and prompt. As the queue moves
+forward, a later request can see a different task. The client can keep
+results or forward them to its model provider. Choose a trusted project and
+client and keep secrets out of task text. Remove the server entry and stop
+the process to end access.

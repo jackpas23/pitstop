@@ -36,3 +36,21 @@ def test_workflows_do_not_use_actions_with_a_deprecated_node20_runtime():
     for workflow in WORKFLOWS.glob("*.yml"):
         text = workflow.read_text(encoding="utf-8")
         assert all(action not in text for action in deprecated), workflow
+
+
+def test_registry_publisher_uses_reviewed_main_and_verified_publisher_only():
+    workflow = (WORKFLOWS / "mcp-registry.yml").read_text()
+    assert "workflow_dispatch:" in workflow and "pull_request" not in workflow
+    assert "github.ref == 'refs/heads/main'" in workflow
+    assert "github.repository == 'jackpas23/pitstop'" in workflow
+    assert "id-token: write" in workflow and "contents: write" not in workflow
+    assert re.search(r"[a-f0-9]{64}  publisher.tar.gz", workflow)
+    steps = [
+        "pypi.org/",
+        "sha256sum -c",
+        "tar -xzf",
+        "mcp-publisher validate",
+        "login github-oidc",
+        "mcp-publisher publish",
+    ]
+    assert [workflow.index(s) for s in steps] == sorted(workflow.index(s) for s in steps)

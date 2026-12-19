@@ -291,6 +291,12 @@ Outside tmux everything except the automatic lap still works. The queue, the
 briefs and settling tasks all behave normally; you just clear the context
 yourself between tasks.
 
+## Monitor a queue from an MCP client
+
+[Connect the optional read-only MCP server](mcp.md) to check progress
+without installing hooks or sharing task text. The client starts the server
+for one project you choose.
+
 ## Read a handoff in Codex or Gemini CLI
 
 Pitstop Brief brings one queue assignment or a paused Focus checkpoint into

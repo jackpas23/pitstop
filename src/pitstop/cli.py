@@ -350,21 +350,18 @@ def _task_from_object(item: Any) -> dict[str, Any]:
     return queue.new_task(title, prompt, metadata=metadata)
 
 
-def _clear_is_owed(run: dict[str, Any]) -> bool:
-    """A clear is coming and the agent must not be handed more work.
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_queue import serve
 
-    Only true when something can actually deliver it. An unbound run reaches
-    the same phases with no driver behind them, and refusing to show a brief
-    there would strand anyone clearing by hand.
-    """
-    return run.get("phase") in {machine.PREPARED, machine.CLEAR_SENT, machine.RESUME_PENDING} and isinstance(
-        run.get("owner"), dict
-    )
+    if not args.root or not Path(args.root).is_absolute() or not Path(args.root).is_dir():
+        raise RuntimeError("Pass --root /absolute/project before mcp to select one existing project.")
+    serve(_root(args), args.include_brief)
+    return 0
 
 
 def cmd_brief(args: argparse.Namespace) -> int:
     run = state.read(_root(args))
-    holding = _clear_is_owed(run)
+    holding = machine.clear_is_owed(run)
     if getattr(args, "json", False):
         task = None if holding else queue.current(run)
         print(
@@ -709,6 +706,11 @@ def build_parser() -> argparse.ArgumentParser:
     load.add_argument("file", help="path, or - for stdin")
     load.add_argument("--prompt-template", help="for plain lines: a template using {item}")
 
+    mcp = sub.add_parser(
+        "mcp", help="Serve read-only queue progress over MCP stdio. Requires --root and the mcp extra."
+    )
+    mcp.add_argument("--include-brief", action="store_true", help="Also expose the current task title and prompt.")
+    mcp.set_defaults(handler=cmd_mcp)
     add("brief", cmd_brief, "Print the current task brief. This is what the agent reads.")
     add("start", cmd_start, "Begin the run in this context, without clearing first.")
     add("status", cmd_status, "Show run progress.")

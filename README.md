@@ -1,5 +1,7 @@
 # Pitstop for Claude Code
 
+<!-- mcp-name: io.github.jackpas23/pitstop -->
+
 **Keep Claude working when the context window fills.** Give `pitstop focus` one goal. It saves progress and continues from a checkpoint in a fresh session, skipping the wait for a summary at that switch.
 
 For everyday chats, the **Claude Code plugin** offers a [`/compact` alternative](https://jackpas23.github.io/pitstop/claude-code-compact.html). For independent work, the **task queue** gives each job fresh context and keeps the answers on disk.
@@ -8,7 +10,7 @@ For everyday chats, the **Claude Code plugin** offers a [`/compact` alternative]
 [![PyPI](https://img.shields.io/pypi/v/pitstop-queue.svg)](https://pypi.org/project/pitstop-queue/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Zero Python dependencies](https://img.shields.io/badge/Python_dependencies-0-brightgreen.svg)](pyproject.toml)
+[![Zero core dependencies](https://img.shields.io/badge/Core_dependencies-0-brightgreen.svg)](pyproject.toml)
 
 [<img src="assets/demo.gif" width="1080" alt="Pitstop for Claude Code keeps a corrected shipment total across a context switch, then queues quotes, meeting notes, receipts, translation, email and code review.">](https://jackpas23.github.io/pitstop/claude-code-long-tasks.html)
 
@@ -323,6 +325,12 @@ Use `/clear` to start unrelated work. Use `/compact` to continue a long
 conversation with a summary. Use `/batch` for parallel changes in separate
 worktrees. Pitstop automates repeated `/clear` calls for a sequential queue
 you can watch and steer in one pane. [Compare workflows](docs/alternatives.md).
+
+### Can I monitor a Claude Code queue from another app?
+
+Use the [read-only MCP server](docs/mcp.md) to ask how many jobs finished
+or whether a handoff is pending. By default the app gets progress without
+task text. You can opt in to share the current title and prompt.
 
 ### Does this work with Codex, GitHub Copilot CLI or Gemini CLI?
 
