@@ -28,11 +28,47 @@ def test_marketplace_points_at_self_contained_plugin():
     assert (ROOT / "src/pitstop/skills/pitstop/SKILL.md").is_file()
 
 
+def test_catalog_can_inventory_hooks_and_display_platform_limits():
+    manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+    # A catalog reading inline hooks and default hook files must disclose all six events.
+    assert isinstance(manifest["hooks"], dict)
+    assert set(manifest["hooks"]) == EVENTS
+    for listing in (manifest, marketplace["plugins"][0]):
+        for requirement in ("Linux", "macOS", "Python 3.10+", "tmux"):
+            assert requirement in listing["description"]
+
+
+@pytest.mark.parametrize("override", ["sys.platform = 'win32'", "sys.version_info = (3, 9, 18)"])
+def test_incompatible_hook_exits_before_loading_pitstop(tmp_path, override):
+    code = f"""
+import runpy, sys
+{override}
+try:
+    runpy.run_path(sys.argv[1], run_name="__main__")
+except SystemExit as exc:
+    assert exc.code == 0, exc.code
+assert 'pitstop' not in sys.modules
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code, str(ROOT / "scripts/plugin_hook.py")],
+        cwd=tmp_path,
+        input="{}",
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PITSTOP_STATE_HOME": str(tmp_path / "state")},
+    )
+    assert result.returncode == 0, result.stderr
+    assert not result.stdout and not result.stderr
+    assert not list(tmp_path.iterdir())
+
+
 def test_only_claude_loads_claude_hooks():
     # Both clients load hooks/hooks.json automatically, even without a manifest entry.
     assert not (ROOT / "hooks/hooks.json").exists()
     manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
-    assert (ROOT / manifest["hooks"]).is_file()
+    assert set(manifest["hooks"]) == EVENTS
+    assert not (ROOT / "hooks/claude.json").exists()
     gemini = json.loads((ROOT / "gemini-extension.json").read_text())
     assert gemini["name"] == "pitstop-brief"
     assert not gemini.get("mcpServers")
@@ -57,7 +93,7 @@ def test_copilot_marketplace_installs_only_the_portable_skill():
 
 def test_plugin_hooks_use_bundled_source_without_shell_interpolation(tmp_path):
     manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
-    hooks = json.loads((ROOT / manifest["hooks"]).read_text())["hooks"]
+    hooks = manifest["hooks"]
     assert set(hooks) == EVENTS
     for event, groups in hooks.items():
         assert len(groups) == 1

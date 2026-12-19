@@ -21,8 +21,11 @@ See [long tasks and recovery](focus.md) for limits, examples and local storage.
 
 ## Install the Claude Code plugin
 
-With Claude Code 2.1.292 or newer, Python 3.10+ available as `python3`, and
-tmux installed, run:
+On Linux or macOS, install tmux and Claude Code 2.1.292 or newer.
+Check that `python3 --version` reports Python 3.10 or newer. The plugin
+does not support native Windows. Claude Code may still offer it there.
+If `python3` is missing, Claude Code cannot start the hook. On a supported
+system, run the following commands.
 
 ```bash
 claude plugin install pitstop --marketplace jackpas23/pitstop
