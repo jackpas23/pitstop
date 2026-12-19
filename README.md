@@ -331,6 +331,7 @@ you can watch and steer in one pane. [Compare workflows](docs/alternatives.md).
 Use the [read-only MCP server](docs/mcp.md) to ask how many jobs finished
 or whether a handoff is pending. By default the app gets progress without
 task text. You can opt in to share the current title and prompt.
+To try it with six sample jobs, [connect Cline to a local queue](llms-install.md).
 
 ### Does this work with Codex, GitHub Copilot CLI or Gemini CLI?
 

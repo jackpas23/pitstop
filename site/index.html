@@ -195,6 +195,11 @@ pitstop run</code></pre>
         <p>For a separate job like checking receipts, Pitstop waits for a recorded
           outcome, clears the conversation and loads the next brief. The invitation
           stays in your saved notes. The receipt check gets its own context.</p>
+        <h2>Can I check progress from Cline?</h2>
+        <p>Yes. While Claude Code works through six reports, ask Cline how many are done.
+          <a href="https://github.com/jackpas23/pitstop/blob/main/llms-install.md">Connect the local MCP server</a>
+          to one queue. By default, <code>pitstop_status</code> shares counts and handoff state.
+          Job titles, prompts and conversation history stay out of the response.</p>
         <h2>When should I use something else?</h2>
         <p>For an ongoing conversation, <code>/compact</code> preserves a summary.
           For parallel changes in separate Git worktrees, try <code>/batch</code>.

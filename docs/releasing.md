@@ -32,6 +32,8 @@ mismatch means a user's bug report names a version that was never released.
 1. Update `CHANGELOG.md`: move the unreleased section under the new number and
    date it.
 2. Bump both version strings.
+   Keep the package and SDK pins in `server.json`, `docs/mcp.md` and
+   `llms-install.md` in sync.
 3. `python -m pytest` must pass, including the tmux suites. A release that
    skipped them is a release nobody tested on the thing it drives.
 4. Merge a pull request after checks pass. Tag the merged commit on

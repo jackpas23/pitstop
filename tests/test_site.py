@@ -86,6 +86,37 @@ def test_share_cards_reference_the_deployed_png(page):
     assert struct.unpack(">II", image[16:24]) == dimensions == (1280, 640)
 
 
+def test_queue_monitor_install_matches_published_server(page):
+    import shlex
+
+    registry = json.loads((ROOT / "server.json").read_text())
+    (package,) = registry["packages"]
+    guide = (ROOT / "llms-install.md").read_text()
+    (command,) = [line for line in guide.splitlines() if line.startswith("cline mcp add ")]
+    runtime = [value for arg in package["runtimeArguments"] for value in (arg["name"], arg["value"])]
+    assert shlex.split(command) == [
+        "cline",
+        "mcp",
+        "add",
+        "pitstop",
+        "--yes",
+        "--",
+        package["runtimeHint"],
+        *runtime,
+        f"{package['identifier']}@{package['version']}",
+        "--root",
+        "$PWD",
+        "mcp",
+    ]
+    assert "pitstop_status" in guide and "cline mcp remove pitstop" in guide
+    assert "(llms-install.md)" in (ROOT / "README.md").read_text()
+    assert GITHUB + "/blob/main/llms-install.md" in [a["href"] for a in page.elements("a")]
+    assert "main/llms-install.md" in (SITE / "llms.txt").read_text()
+    icon = (ROOT / "assets/flag.png").read_bytes()
+    assert icon.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", icon[16:24]) == (400, 400)
+
+
 @pytest.mark.parametrize("path", ["index.html", "claude-code-compact.html", LONG_TASKS, WATCH])
 def test_no_dead_navigation_or_third_party_scripts(path):
     page = Page(path)
