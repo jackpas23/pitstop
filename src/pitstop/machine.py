@@ -56,6 +56,16 @@ HISTORY_LIMIT = 200
 STALL_SECONDS = 600.0
 
 
+def clear_is_owed(run: dict[str, Any]) -> bool:
+    """A clear is coming and the agent must not be handed more work.
+
+    Only true when something can actually deliver it. An unbound run reaches
+    the same phases with no driver behind them, and refusing to show a brief
+    there would strand anyone clearing by hand.
+    """
+    return run.get("phase") in {PREPARED, CLEAR_SENT, RESUME_PENDING} and isinstance(run.get("owner"), dict)
+
+
 def _now() -> float:
     return time.time()
 

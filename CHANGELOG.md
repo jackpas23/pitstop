@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The Claude Code plugin has its own version, separate from the PyPI package.
 
+## [0.4.0] - 2026-12-18
+
+- Add an optional [MCP server](docs/mcp.md) to check Claude Code queue
+  progress from a desktop or editor. Task text requires explicit opt-in.
+- Support launching the CLI by its distribution name with
+  `uvx pitstop-queue --version`. The base CLI still has no dependencies.
+
 ## Claude Code plugin 0.2.0 and Pitstop Brief 0.1.0 - 2026-12-18
 
 - Add [Pitstop Brief](docs/install.md#read-a-handoff-in-codex-or-gemini-cli)

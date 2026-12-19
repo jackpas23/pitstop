@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pitstop-queue"
-version = "0.3.0"
+version = "0.4.0"
 description = "Claude Code CLI for long-running tasks, context checkpoints and a fresh-context task queue. Resume after interruptions or skip the summary wait at a checkpoint."
 dynamic = ["readme"]
 requires-python = ">=3.10"
@@ -29,6 +29,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+mcp = ["mcp>=2.4,<3"]
+
 [project.urls]
 Homepage = "https://jackpas23.github.io/pitstop/"
 Source = "https://github.com/jackpas23/pitstop"
@@ -39,6 +42,8 @@ Discussions = "https://github.com/jackpas23/pitstop/discussions"
 
 [project.scripts]
 pitstop = "pitstop.cli:main"
+# uvx invokes the command matching the distribution name by default.
+pitstop-queue = "pitstop.cli:main"
 
 # The README on disk uses relative links and images, which GitHub renders and
 # PyPI cannot. hatch_build.py rewrites them while building.
